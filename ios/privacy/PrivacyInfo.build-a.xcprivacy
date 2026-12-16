@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  BUILD A (the App Store 1.0 build: no SUPABASE_URL, no AI_PROXY_URL).
+  BUILD A (the App Store 1.0 build: no SUPABASE_URL).
   This build collects nothing: nothing about the person or their car leaves
   the phone (docs/APP_STORE.md, "App Privacy"), so it matches the App Store
   Connect answer "Data Not Collected". Only the required-reason APIs are

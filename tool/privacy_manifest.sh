@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Puts the right privacy manifest in the iOS app before an archive.
-#   tool/privacy_manifest.sh a      App Store 1.0 build (no accounts, no AI):
+#   tool/privacy_manifest.sh a      App Store 1.0 build (no accounts):
 #                                   collects nothing. This is the committed one.
 #   tool/privacy_manifest.sh full   A build with SUPABASE_URL (accounts,
 #                                   backup, marketing): declares everything.

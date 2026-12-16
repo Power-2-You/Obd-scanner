@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  What My Garage Hero IQ itself collects, and why, in a build with the cloud
-  backend (SUPABASE_URL) and the AI proxy (AI_PROXY_URL) switched on. Without
-  them nothing is collected at all (docs/APP_STORE.md, "App Privacy").
-  Everything except the account and what the person chooses to give is OFF
-  until they switch it on, and a guest sends nothing unless they ask the AI
-  mechanic (see backend/supabase/README.md and backend/ai_proxy/README.md).
+  BUILD B: what My Garage Hero IQ itself collects, and why, in a build with
+  the cloud backend (SUPABASE_URL) switched on. Without it nothing is
+  collected at all (docs/APP_STORE.md, "App Privacy"; that build ships
+  PrivacyInfo.build-a.xcprivacy). Everything except the account and what the
+  person chooses to give is OFF until they switch it on, and a guest sends
+  nothing (see backend/supabase/README.md). Put it in place with
+  `tool/privacy_manifest.sh full` before archiving a build with accounts.
   Plug-ins bring their own manifests; this file covers the app.
 
   Linked = true only for data that is tied to an account the person created
@@ -103,8 +104,7 @@
 				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
 			</array>
 		</dict>
-		<!-- Garage vehicles and nicknames (backup), profile answers, and the
-		     question typed to the AI mechanic. -->
+		<!-- Garage vehicles and nicknames (backup) and profile answers. -->
 		<dict>
 			<key>NSPrivacyCollectedDataType</key>
 			<string>NSPrivacyCollectedDataTypeOtherUserContent</string>
@@ -119,7 +119,7 @@
 			</array>
 		</dict>
 		<!-- The car's data: scan reports, fault codes and readings (account
-		     backup, and the AI mechanic's question context), plus the anonymous
+		     backup), plus the anonymous
 		     fault data a person chooses to share. It describes the vehicle,
 		     not the app, so it is "other data" rather than app diagnostics. -->
 		<dict>
