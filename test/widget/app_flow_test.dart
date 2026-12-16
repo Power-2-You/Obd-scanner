@@ -114,7 +114,7 @@ Future<void> settle(WidgetTester tester, {int steps = 20, int ms = 150}) async {
 
 Future<void> shutdown(WidgetTester tester, AppServices s) async {
   s.live.stop();
-  unawaited(s.connection.disconnect());
+  await tester.runAsync(s.connection.disconnect);
   await settle(tester, steps: 10);
 }
 

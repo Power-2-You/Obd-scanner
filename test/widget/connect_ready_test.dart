@@ -70,7 +70,7 @@ void main() {
       findsOneWidget,
     );
     s.live.stop();
-    unawaited(s.connection.disconnect());
+    await tester.runAsync(s.connection.disconnect);
     await settle(tester, steps: 10);
   });
 
@@ -87,7 +87,7 @@ void main() {
       findsOneWidget,
     );
     s.live.stop();
-    unawaited(s.connection.disconnect());
+    await tester.runAsync(s.connection.disconnect);
     await settle(tester, steps: 10);
   });
 }

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
@@ -125,7 +123,7 @@ void main() {
     }
     expect(find.text('Demo scanner connected'), findsOneWidget);
     s.live.stop();
-    unawaited(s.connection.disconnect());
+    await tester.runAsync(s.connection.disconnect);
     await settle(tester);
     await end(tester, s);
   });

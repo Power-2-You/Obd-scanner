@@ -109,7 +109,7 @@ void main() {
       'a word', (tester) async {
     // Measured with a real typeface: the blocky test font draws every letter
     // a full square wide, so no word longer than a few letters would fit.
-    await loadScreenshotFonts();
+    await tester.runAsync(loadScreenshotFonts);
     tester.view.physicalSize = const Size(640, 1136);
     tester.view.devicePixelRatio = 2;
     tester.platformDispatcher.textScaleFactorTestValue = 2;
