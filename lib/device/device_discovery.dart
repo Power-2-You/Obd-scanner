@@ -11,7 +11,16 @@ import 'discovered_device.dart';
 /// Scans for nearby BLE devices and classifies them. Scanning is passive –
 /// it only listens to advertisements and never connects or writes.
 class DeviceDiscovery extends ChangeNotifier {
-  DeviceDiscovery({required this.gateway, required this.log});
+  DeviceDiscovery({required this.gateway, required this.log}) {
+    // iOS reports the radio's state when it is ready (after the permission
+    // prompt, or when Bluetooth is switched on in Control Centre). Follow it,
+    // so an error shown earlier does not stay on screen once it is fixed.
+    _stateSub = gateway.availabilityChanges.listen(
+      _onAvailability,
+      onError: (Object e) =>
+          log.warn(LogCategory.connection, 'Bluetooth state error: $e'),
+    );
+  }
 
   final BleGateway gateway;
   final DiagnosticLog log;
@@ -26,6 +35,7 @@ class DeviceDiscovery extends ChangeNotifier {
   bool get needsSettings => availability == BleAvailability.unauthorized;
   final Map<String, DiscoveredDevice> _devices = {};
   StreamSubscription<BleScanHit>? _sub;
+  StreamSubscription<BleAvailability>? _stateSub;
   Timer? _timer;
   bool _starting = false;
   bool _disposed = false;
@@ -54,10 +64,27 @@ class DeviceDiscovery extends ChangeNotifier {
     try {
       availability = await gateway.availability();
     } catch (e) {
-      availability = BleAvailability.unsupported;
+      // A failed or timed-out query (iOS sends no state while its permission
+      // prompt is open) says nothing about the hardware: never call it
+      // "unsupported", which would hide the search for good.
+      log.warn(LogCategory.connection, 'Bluetooth state unavailable: $e');
+      availability = BleAvailability.unknown;
     }
     _notify();
     return availability;
+  }
+
+  void _onAvailability(BleAvailability a) {
+    if (_disposed) return;
+    final wasBlocked =
+        error != null && error == bluetoothBlockedMessage(availability);
+    availability = a;
+    if (wasBlocked ||
+        (error == bluetoothPermissionMessage &&
+            a != BleAvailability.unauthorized)) {
+      error = bluetoothBlockedMessage(a);
+    }
+    _notify();
   }
 
   Future<void> start({Duration duration = const Duration(seconds: 12)}) async {
@@ -105,7 +132,10 @@ class DeviceDiscovery extends ChangeNotifier {
     try {
       await gateway.startScan();
     } catch (e) {
-      error = 'Could not start scanning: $e';
+      log.warn(LogCategory.connection, 'BLE scan failed to start: $e');
+      error =
+          'Could not start searching. Turn Bluetooth off and on in '
+          'Control Centre, then try again.';
       await stop();
       return;
     }
@@ -157,6 +187,7 @@ class DeviceDiscovery extends ChangeNotifier {
     _disposed = true;
     _timer?.cancel();
     _sub?.cancel();
+    _stateSub?.cancel();
     super.dispose();
   }
 }
