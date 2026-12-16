@@ -9,7 +9,7 @@ Checks run for this report on a Mac (macOS 26, Flutter 3.47.7 / Dart
 3.13.5) – with no iOS build, no iOS Simulator and no signing identity:
 
 * `flutter analyze` – no issues
-* `flutter test` – all pass (1,336 tests; the 111 screenshot tests are
+* `flutter test` – all pass (1,385 tests; the 108 screenshot tests are
   skipped unless run with `--dart-define=SCREENSHOTS=true`)
 * Screens are checked with the screenshot harness (`test/screenshots/`,
   Roboto rather than San Francisco) at 393 pt and at 200 % text on a
@@ -256,7 +256,7 @@ Wi-Fi scanner, the live store.
 
 ## Review fixes – health score, reports, saved data and copy (27 Oct 2026)
 
-Checked with `flutter analyze` and the full `flutter test` (1,336 pass).
+Checked with `flutter analyze` and the full `flutter test` (1,385 pass).
 Verified against the demo cars and scripted replies only – not a real IQ,
 a real car or an iPhone.
 
