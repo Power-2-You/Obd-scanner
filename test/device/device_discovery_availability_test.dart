@@ -87,6 +87,42 @@ void main() {
     expect(gw.changes.hasListener, isFalse);
   });
 
+  test('a scan-start failure message survives a later radio state', () async {
+    final gw = _StateGateway()..scanError = Exception('boom');
+    final d = DeviceDiscovery(gateway: gw, log: DiagnosticLog());
+    await d.start();
+    final shown = d.error;
+    gw.changes.add(BleAvailability.poweredOn);
+    await Future<void>.delayed(Duration.zero);
+    expect(d.error, shown);
+    d.dispose();
+  });
+
+  test(
+    'after a denial, an in-between state keeps the Settings way out',
+    () async {
+      final gw = _StateGateway()..permissionError = Exception('denied');
+      final d = DeviceDiscovery(gateway: gw, log: DiagnosticLog());
+      await d.start();
+      expect(d.error, bluetoothPermissionMessage);
+      expect(d.needsSettings, isTrue);
+
+      for (final s in [BleAvailability.unknown, BleAvailability.unauthorized]) {
+        gw.changes.add(s);
+        await Future<void>.delayed(Duration.zero);
+        expect(d.error, bluetoothPermissionMessage, reason: '$s');
+        expect(d.needsSettings, isTrue, reason: '$s');
+      }
+
+      // Allowed in Settings and back: the radio reports it is on.
+      gw.changes.add(BleAvailability.poweredOn);
+      await Future<void>.delayed(Duration.zero);
+      expect(d.error, isNull);
+      expect(d.needsSettings, isFalse);
+      d.dispose();
+    },
+  );
+
   test('Settings paths use the home-screen name iOS lists', () {
     expect(bluetoothPermissionMessage, contains('Settings › Garage Hero IQ'));
     expect(

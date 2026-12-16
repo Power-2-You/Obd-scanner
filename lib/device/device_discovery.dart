@@ -76,14 +76,19 @@ class DeviceDiscovery extends ChangeNotifier {
 
   void _onAvailability(BleAvailability a) {
     if (_disposed) return;
-    final wasBlocked =
-        error != null && error == bluetoothBlockedMessage(availability);
-    availability = a;
-    if (wasBlocked ||
-        (error == bluetoothPermissionMessage &&
-            a != BleAvailability.unauthorized)) {
-      error = bluetoothBlockedMessage(a);
+    // After a denial the way out is Settings: only a definite answer from the
+    // radio (on or off) replaces that message; an in-between state does not.
+    if (error == bluetoothPermissionMessage &&
+        a != BleAvailability.poweredOn &&
+        a != BleAvailability.poweredOff) {
+      return;
     }
+    final wasBlocked =
+        error != null &&
+        (error == bluetoothPermissionMessage ||
+            error == bluetoothBlockedMessage(availability));
+    availability = a;
+    if (wasBlocked) error = bluetoothBlockedMessage(a);
     _notify();
   }
 

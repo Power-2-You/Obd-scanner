@@ -216,7 +216,7 @@ of hardware-dependent apps goes faster with one.
 ## App Privacy ("nutrition label")
 
 Derived from `ios/Runner/PrivacyInfo.xcprivacy` and the code paths that send
-data (`lib/cloud/*`, `lib/customer/*`, `lib/account/*`, `lib/ai/*`,
+data (`lib/cloud/*`, `lib/customer/*`, `lib/account/*`,
 `lib/shop/*`). The app has no advertising SDK, no IDFA, and no tracking in
 any build: answer **No** to "used for tracking" everywhere.
 
@@ -343,7 +343,7 @@ To regenerate: build with `flutter build ios --simulator --debug
 and before each launch write `Documents/preview.json` in the app's container
 (`xcrun simctl get_app_container <udid> au.com.mygaragehero.iq data`), e.g.
 `{"screen":"metric","scenario":"turboDiesel","metric":"boost_pressure"}`.
-Screens: dashboard, faults, fault, ai, shop, garage, report, account, connect,
+Screens: dashboard, faults, fault, mechanic, shop, garage, report, account, connect,
 battery, metric, vehicle, disconnected. A Garage shot is worth adding once a
 car has real service history in it.
 
