@@ -33,10 +33,16 @@ class AppConfig {
   /// The My Garage Hero storefront. Products are read from its public
   /// `/products.json` feed (no key needed) and every purchase happens on the
   /// website, so the app never handles payment details.
-  static const String storeUrl = String.fromEnvironment(
+  static const String _storeUrlDefine = String.fromEnvironment(
     'STORE_URL',
-    defaultValue: 'https://mygaragehero.com',
+    defaultValue: _defaultStoreUrl,
   );
+  static const String _defaultStoreUrl = 'https://mygaragehero.com';
+
+  /// The store address in use: the `STORE_URL` build setting when it is a
+  /// valid https address, otherwise the default (see [isSecureEndpoint]).
+  static String get storeUrl =>
+      isSecureEndpoint(_storeUrlDefine) ? _storeUrlDefine : _defaultStoreUrl;
 
   /// The privacy policy and terms. Linked wherever the app collects personal
   /// details (sign-up, profile, lead capture, AI mechanic) and from Data &
@@ -70,7 +76,22 @@ class AppConfig {
 
   static const String appVersion = '1.0.0';
 
-  static bool get aiConfigured => aiProxyUrl.isNotEmpty;
+  /// True for an `https://host...` address without credentials in it.
+  ///
+  /// Every endpoint the app talks to must pass this. Requests made with
+  /// `package:http` and `dart:io` are NOT covered by iOS App Transport
+  /// Security, so an `http://` build setting would really send scan data,
+  /// sign-in tokens and personal details in the clear. A build given one
+  /// treats that feature as not configured instead.
+  static bool isSecureEndpoint(String url) {
+    final uri = Uri.tryParse(url.trim());
+    return uri != null &&
+        uri.scheme.toLowerCase() == 'https' &&
+        uri.host.isNotEmpty &&
+        uri.userInfo.isEmpty;
+  }
+
+  static bool get aiConfigured => isSecureEndpoint(aiProxyUrl);
   static bool get cloudConfigured =>
-      supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
+      isSecureEndpoint(supabaseUrl) && supabasePublishableKey.isNotEmpty;
 }
