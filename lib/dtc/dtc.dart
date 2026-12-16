@@ -153,13 +153,21 @@ class DiagnosticTroubleCode {
     'ecuLabel': ecuLabel,
   };
 
-  factory DiagnosticTroubleCode.fromJson(Map<String, dynamic> j) =>
-      DiagnosticTroubleCode(
-        code: j['code'] as String,
-        status: DtcStatus.values.byName(j['status'] as String),
-        ecu: (j['ecu'] as num?)?.toInt() ?? -1,
-        ecuLabel: j['ecuLabel'] as String? ?? 'Module (address not reported)',
-      );
+  factory DiagnosticTroubleCode.fromJson(Map<String, dynamic> j) {
+    // Stored or synced data is checked like scanner data: a code that is not
+    // a real fault code would break the screens that draw it, so the record
+    // is refused here and the repository sets it aside.
+    final code = j['code'];
+    if (code is! String || !DtcCodec.valid.hasMatch(code)) {
+      throw FormatException('Not a fault code: $code');
+    }
+    return DiagnosticTroubleCode(
+      code: j['code'] as String,
+      status: DtcStatus.values.byName(j['status'] as String),
+      ecu: (j['ecu'] as num?)?.toInt() ?? -1,
+      ecuLabel: j['ecuLabel'] as String? ?? 'Module (address not reported)',
+    );
+  }
 
   @override
   bool operator ==(Object other) =>

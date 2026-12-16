@@ -92,17 +92,22 @@ class SettingsRepository extends ChangeNotifier {
   }
 
   Future<void> _save() async {
-    await _store.write(_key, {
-      'onboardingComplete': onboardingComplete,
-      'aiDisclosureAccepted': aiDisclosureAccepted,
-      'liveDataSafetySeen': liveDataSafetySeen,
-      if (savedDevice != null) 'savedDevice': savedDevice!.toJson(),
-      'pollingIntervalMs': pollingIntervalMs,
-      'wifiHost': wifiHost,
-      'wifiPort': wifiPort,
-      'dashboardPins': dashboardPins,
-    });
-    notifyListeners();
+    // Listeners hear about the change even if the write fails: the new value
+    // is already in memory, and a screen waiting on it must not look stuck.
+    try {
+      await _store.write(_key, {
+        'onboardingComplete': onboardingComplete,
+        'aiDisclosureAccepted': aiDisclosureAccepted,
+        'liveDataSafetySeen': liveDataSafetySeen,
+        if (savedDevice != null) 'savedDevice': savedDevice!.toJson(),
+        'pollingIntervalMs': pollingIntervalMs,
+        'wifiHost': wifiHost,
+        'wifiPort': wifiPort,
+        'dashboardPins': dashboardPins,
+      });
+    } finally {
+      notifyListeners();
+    }
   }
 
   bool isPinned(String metricKey) => dashboardPins.contains(metricKey);
