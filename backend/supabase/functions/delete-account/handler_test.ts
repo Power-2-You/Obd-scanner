@@ -93,6 +93,14 @@ function install(w: World) {
           ? new Response(null, { status: 204 })
           : json({ code: "23502", message: "boom" }, w.leadUpdateStatus);
       }
+      // supabase-js 2.119+ looks the user up before deleting them.
+      if (
+        url.pathname.startsWith("/auth/v1/admin/users/") &&
+        req.method === "GET"
+      ) {
+        const id = url.pathname.split("/").at(-1)!;
+        return json({ id, aud: "authenticated" });
+      }
       if (
         url.pathname.startsWith("/auth/v1/admin/users/") &&
         req.method === "DELETE"
