@@ -46,18 +46,20 @@ function readJson(req, maxBytes) {
 }
 
 /**
- * The address to rate-limit by. Behind a trusted proxy this is the RIGHT-most
- * X-Forwarded-For entry: the one the proxy appended for the connection it
- * actually saw. Earlier entries come from the client and can be anything, so
- * using the first one would let a client pick a fresh bucket per request.
- * (With more than one proxy hop in front, put the limit at the edge instead.)
+ * The address to rate-limit by. `trustedHops` is how many proxies in front of
+ * this server append to X-Forwarded-For (0 / false = none, true = 1). Each
+ * trusted proxy appends the address it saw, so the client is the entry
+ * `trustedHops` from the RIGHT. Entries further left come from the client and
+ * can be anything; using them would let a client pick a fresh bucket per
+ * request. If the header has fewer entries than that, it is not trusted.
  */
-export function clientKey(req, trustProxy) {
-  if (trustProxy) {
+export function clientKey(req, trustedHops) {
+  const hopsTrusted = trustedHops === true ? 1 : Number(trustedHops) || 0;
+  if (hopsTrusted > 0) {
     const fwd = req.headers['x-forwarded-for'];
     if (typeof fwd === 'string') {
       const hops = fwd.split(',').map((h) => h.trim()).filter(Boolean);
-      if (hops.length > 0) return hops[hops.length - 1];
+      if (hops.length >= hopsTrusted) return hops[hops.length - hopsTrusted];
     }
   }
   return req.socket.remoteAddress ?? 'unknown';
@@ -170,7 +172,8 @@ export function startServer(env = process.env) {
     model: env.AI_MODEL || DEFAULT_MODEL,
     effort,
     sharedKey: env.APP_SHARED_KEY ?? '',
-    trustProxy: env.TRUST_PROXY === '1',
+    // 0 = direct; N = number of proxies in front that append X-Forwarded-For.
+    trustProxy: Math.max(0, Math.min(5, Number.parseInt(env.TRUST_PROXY ?? '0', 10) || 0)),
     limiter: new TokenBucketLimiter({
       capacity: Number(env.RATE_BURST ?? 5),
       refillPerMinute: Number(env.RATE_PER_MINUTE ?? 6),

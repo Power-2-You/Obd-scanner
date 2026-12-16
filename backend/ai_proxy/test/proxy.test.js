@@ -180,6 +180,14 @@ describe('client key', () => {
     assert.equal(clientKey(req('1.1.1.1, 9.9.9.9 ,'), true), '9.9.9.9');
   });
 
+  it('with N trusted hops, uses the N-th entry from the right', () => {
+    // e.g. Cloudflare in front of a hosting platform's load balancer: the
+    // right-most entry is the inner proxy, the one before it is the client.
+    assert.equal(clientKey(req('6.6.6.6, 1.1.1.1, 5.5.5.5'), 2), '1.1.1.1');
+    // Fewer entries than hops: the header cannot be trusted at all.
+    assert.equal(clientKey(req('5.5.5.5'), 2), '10.0.0.5');
+  });
+
   it('falls back to the socket address when X-Forwarded-For is empty', () => {
     assert.equal(clientKey(req(''), true), '10.0.0.5');
     assert.equal(clientKey(req(' , '), true), '10.0.0.5');

@@ -118,16 +118,24 @@ class Product {
   /// marks an entry from the catalogue that ships inside the app.
   static Product? fromShopify(Map<String, dynamic> j, {bool bundled = false}) {
     try {
-      final variants = (j['variants'] as List? ?? []).whereType<Map>().map((v) {
-        double? money(Object? x) => x == null ? null : double.tryParse('$x');
-        return ProductVariant(
-          id: (v['id'] as num).toInt(),
-          title: (v['title'] as String?) ?? 'Default',
-          price: money(v['price']) ?? 0,
-          compareAt: bundled ? null : money(v['compare_at_price']),
-          available: bundled || (v['available'] as bool? ?? true),
-        );
-      }).toList();
+      // Only physical goods are listed: App Store guideline 3.1.1 does not
+      // allow selling digital items (gift cards, downloads) outside in-app
+      // purchase. Shopify marks those requires_shipping: false.
+      final variants = (j['variants'] as List? ?? [])
+          .whereType<Map>()
+          .where((v) => v['requires_shipping'] != false)
+          .map((v) {
+            double? money(Object? x) =>
+                x == null ? null : double.tryParse('$x');
+            return ProductVariant(
+              id: (v['id'] as num).toInt(),
+              title: (v['title'] as String?) ?? 'Default',
+              price: money(v['price']) ?? 0,
+              compareAt: bundled ? null : money(v['compare_at_price']),
+              available: bundled || (v['available'] as bool? ?? true),
+            );
+          })
+          .toList();
       if (variants.isEmpty) return null;
       // The feed comes over the network: a handle is joined into a store
       // link, so it must be a plain slug (no `/`, `?`, `#`, `%`, spaces).

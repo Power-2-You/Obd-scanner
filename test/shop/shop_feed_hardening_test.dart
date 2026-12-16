@@ -40,6 +40,22 @@ void main() {
       expect(Product.fromShopify(entry()), isNotNull);
     });
 
+    test('digital items (no shipping, e.g. gift cards) are never listed', () {
+      // App Store guideline 3.1.1: only physical goods may be sold outside
+      // in-app purchase.
+      final e = entry();
+      (e['variants'] as List).first['requires_shipping'] = false;
+      expect(Product.fromShopify(e), isNull);
+      final physical = entry();
+      (physical['variants'] as List).first['requires_shipping'] = true;
+      expect(Product.fromShopify(physical), isNotNull);
+      expect(
+        Product.fromShopify(entry()),
+        isNotNull,
+        reason: 'a feed without the field keeps working',
+      );
+    });
+
     test('images that are not https are left out', () {
       final p = Product.fromShopify(entry(imageSrc: 'http://evil.test/x.png'));
       expect(p, isNotNull);
@@ -48,19 +64,22 @@ void main() {
       expect(q!.images, isEmpty);
     });
 
-    test('product links stay on the store and keep the handle as one path segment', () {
-      final c = ShopController(
-        service: StorefrontShopService(
-          store: MemoryDocumentStore(),
-          loadBundled: () async => '{"products": []}',
-        ),
-        telemetry: Telemetry(log: DiagnosticLog()),
-      );
-      final p = Product.fromShopify(entry())!;
-      final u = c.productUri(p);
-      expect(u.scheme, 'https');
-      expect(u.host, Uri.parse(AppConfig.storeUrl).host);
-      expect(u.pathSegments, ['products', 'boost-n-inflate-iq']);
-    });
+    test(
+      'product links stay on the store and keep the handle as one path segment',
+      () {
+        final c = ShopController(
+          service: StorefrontShopService(
+            store: MemoryDocumentStore(),
+            loadBundled: () async => '{"products": []}',
+          ),
+          telemetry: Telemetry(log: DiagnosticLog()),
+        );
+        final p = Product.fromShopify(entry())!;
+        final u = c.productUri(p);
+        expect(u.scheme, 'https');
+        expect(u.host, Uri.parse(AppConfig.storeUrl).host);
+        expect(u.pathSegments, ['products', 'boost-n-inflate-iq']);
+      },
+    );
   });
 }

@@ -17,9 +17,48 @@ void main() {
       expect(AppConfig.isSecureEndpoint('ftp://example.com'), isFalse);
       expect(AppConfig.isSecureEndpoint('https://'), isFalse);
       expect(AppConfig.isSecureEndpoint('example.com'), isFalse);
-      expect(AppConfig.isSecureEndpoint('https://user:pw@example.com'), isFalse);
+      expect(
+        AppConfig.isSecureEndpoint('https://user:pw@example.com'),
+        isFalse,
+      );
       expect(AppConfig.isSecureEndpoint('not a url %zz'), isFalse);
     });
+  });
+
+  group('AppConfig.isUsableEndpoint', () {
+    test('release builds accept only https', () {
+      expect(
+        AppConfig.isUsableEndpoint('https://ai.example.com', release: true),
+        isTrue,
+      );
+      expect(
+        AppConfig.isUsableEndpoint('http://192.168.1.20:8787', release: true),
+        isFalse,
+      );
+    });
+
+    test(
+      'debug builds also accept http, for a proxy on the developer\'s computer',
+      () {
+        expect(
+          AppConfig.isUsableEndpoint(
+            'http://192.168.1.20:8787',
+            release: false,
+          ),
+          isTrue,
+        );
+        expect(
+          AppConfig.isUsableEndpoint('https://ai.example.com', release: false),
+          isTrue,
+        );
+        expect(AppConfig.isUsableEndpoint('', release: false), isFalse);
+        expect(
+          AppConfig.isUsableEndpoint('ftp://x.com', release: false),
+          isFalse,
+        );
+        expect(AppConfig.isUsableEndpoint('http://', release: false), isFalse);
+      },
+    );
   });
 
   test('the store address in use is https', () {

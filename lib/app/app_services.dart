@@ -204,6 +204,7 @@ class AppServices {
                   localStorage: SecureSessionStorage(
                     key: sessionKey,
                     secrets: KeychainSecretStore(),
+                    marker: FileInstallMarker(),
                     legacy: SharedPreferencesLocalStorage(
                       persistSessionKey: sessionKey,
                     ),

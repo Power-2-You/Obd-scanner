@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kReleaseMode;
+
 /// Build-time configuration, supplied with --dart-define. Nothing secret is
 /// ever compiled into the app: the AI provider key lives only on the backend
 /// proxy (see backend/ai_proxy).
@@ -91,7 +93,20 @@ class AppConfig {
         uri.userInfo.isEmpty;
   }
 
-  static bool get aiConfigured => isSecureEndpoint(aiProxyUrl);
+  /// [isSecureEndpoint], except that a non-[release] build also accepts
+  /// `http://host...`, so a developer can point a debug build at a proxy or
+  /// a local Supabase on their own computer. Release builds never do.
+  static bool isUsableEndpoint(String url, {bool release = kReleaseMode}) {
+    if (isSecureEndpoint(url)) return true;
+    if (release) return false;
+    final uri = Uri.tryParse(url.trim());
+    return uri != null &&
+        uri.scheme.toLowerCase() == 'http' &&
+        uri.host.isNotEmpty &&
+        uri.userInfo.isEmpty;
+  }
+
+  static bool get aiConfigured => isUsableEndpoint(aiProxyUrl);
   static bool get cloudConfigured =>
-      isSecureEndpoint(supabaseUrl) && supabasePublishableKey.isNotEmpty;
+      isUsableEndpoint(supabaseUrl) && supabasePublishableKey.isNotEmpty;
 }

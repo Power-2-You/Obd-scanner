@@ -48,7 +48,7 @@
 //      and also erases whatever else Klaviyo holds for that email, for example
 //      data from a Shopify integration.
 //   5. Delete the auth user (cascades to everything under it).
-//   Steps 2-4 are skipped for an account whose email was never confirmed.
+//   Step 4 is skipped for an account whose email was never confirmed.
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import {
   klaviyoConfig,
@@ -123,10 +123,12 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  // An unconfirmed address was never proved to belong to this caller, so
-  // nothing is withdrawn or erased at Klaviyo in its name (sync-customer never
-  // subscribes such an address either). The account is still deleted.
-  const cfg = data.user.email_confirmed_at ? klaviyoConfig() : null;
+  const cfg = klaviyoConfig();
+  // Withdrawing consent is always the safe side, so steps 2 and 3 run for
+  // every account. Erasing the Klaviyo profile (step 4) also wipes data that
+  // other sources (e.g. the web store) hold for that address, so it only
+  // runs for an address the caller has proved is theirs.
+  const addressConfirmed = Boolean(data.user.email_confirmed_at);
   if (cfg) {
     // 2. Withdraw, checking every answer.
     const failed: string[] = [];
@@ -162,7 +164,7 @@ Deno.serve(async (req: Request) => {
     }
 
     // 4. Erase the Klaviyo profile. Best effort; never blocks.
-    if (address && records.length > 0) {
+    if (address && addressConfirmed && records.length > 0) {
       const erased = await requestProfileDeletion(cfg, address);
       if (!erased.ok) {
         console.error(

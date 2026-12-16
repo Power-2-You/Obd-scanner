@@ -194,19 +194,19 @@ Deno.test("no marketing history: the account is deleted and Klaviyo is not touch
   assertEquals(deletedUsers, [USER_ID]);
 });
 
-Deno.test("an unconfirmed address is deleted without touching Klaviyo", async () => {
-  // Whoever holds an unconfirmed account has not proved they own the address
-  // (or the phone number in the body), so nothing is withdrawn or erased at
-  // Klaviyo in that address's name. The account itself is still deleted.
+Deno.test("an unconfirmed address: consent is still withdrawn, but no profile is erased", async () => {
+  // Withdrawing is always the safe side (an account may have been subscribed
+  // while "Confirm email" was off). Erasing a Klaviyo profile is not: the
+  // caller never proved the address is theirs, so that step is skipped.
   world({
     emailConfirmed: false,
     consent: [yes("marketing_email"), yes("marketing_sms")],
     customer: { phone: "+61400000001" },
   });
-  const res = await call({ phone: "+61400000002" });
+  const res = await call();
   assertEquals(res.status, 200);
-  assertEquals(klaviyoCalls.length, 0);
-  assertEquals(leadUpdates.length, 0);
+  assert(paths().includes("/profile-subscription-bulk-delete-jobs/"));
+  assertFalse(paths().includes("/data-privacy-deletion-jobs/"));
   assertEquals(deletedUsers, [USER_ID]);
 });
 
