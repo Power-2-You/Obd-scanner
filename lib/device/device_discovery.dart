@@ -122,9 +122,14 @@ class DeviceDiscovery extends ChangeNotifier {
     }
     _devices[hit.deviceId] = d;
     if (isNew) {
+      // Only scanners are named: the log can be shared with support, and
+      // other devices nearby are often named after people ("Jane's iPhone").
+      final who = d.compatibility == DeviceCompatibility.unknown
+          ? 'a Bluetooth device'
+          : d.name;
       log.debug(
         LogCategory.connection,
-        'Found ${d.name} [${Redactor.deviceId(d.id)}] ${d.rssi ?? '?'} dBm – '
+        'Found $who [${Redactor.deviceId(d.id)}] ${d.rssi ?? '?'} dBm – '
         '${d.compatibility.label}',
       );
     }
