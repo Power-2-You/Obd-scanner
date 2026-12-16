@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 
@@ -44,12 +45,30 @@ function readJson(req, maxBytes) {
   });
 }
 
-function clientKey(req, trustProxy) {
+/**
+ * The address to rate-limit by. Behind a trusted proxy this is the RIGHT-most
+ * X-Forwarded-For entry: the one the proxy appended for the connection it
+ * actually saw. Earlier entries come from the client and can be anything, so
+ * using the first one would let a client pick a fresh bucket per request.
+ * (With more than one proxy hop in front, put the limit at the edge instead.)
+ */
+export function clientKey(req, trustProxy) {
   if (trustProxy) {
     const fwd = req.headers['x-forwarded-for'];
-    if (typeof fwd === 'string' && fwd.length > 0) return fwd.split(',')[0].trim();
+    if (typeof fwd === 'string') {
+      const hops = fwd.split(',').map((h) => h.trim()).filter(Boolean);
+      if (hops.length > 0) return hops[hops.length - 1];
+    }
   }
   return req.socket.remoteAddress ?? 'unknown';
+}
+
+/** Constant-time comparison that does not leak the key's length either. */
+function sameKey(given, expected) {
+  if (typeof given !== 'string') return false;
+  const a = createHash('sha256').update(given).digest();
+  const b = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(a, b);
 }
 
 /**
@@ -86,7 +105,7 @@ export function createHandler({
     // Optional shared key. NOTE: anything shipped inside an app binary can be
     // extracted, so this only deters casual abuse. Use App Attest / Play
     // Integrity for real client authentication in production.
-    if (sharedKey && req.headers['x-app-key'] !== sharedKey) {
+    if (sharedKey && !sameKey(req.headers['x-app-key'], sharedKey)) {
       send(res, 401, { error: 'unauthorized' });
       return done(401);
     }
@@ -137,6 +156,12 @@ export function createHandler({
 
 export function startServer(env = process.env) {
   const effort = EFFORTS.has(env.AI_EFFORT) ? env.AI_EFFORT : 'medium';
+  if (!env.APP_SHARED_KEY) {
+    console.warn(JSON.stringify({
+      level: 'warn',
+      msg: 'APP_SHARED_KEY is not set: anyone who finds this URL can spend your Claude budget (up to DAILY_CAP requests a day)',
+    }));
+  }
   // The SDK reads ANTHROPIC_API_KEY from the environment. It is never sent
   // to, or stored in, the mobile app.
   const client = new Anthropic({ maxRetries: 2, timeout: 90_000 });

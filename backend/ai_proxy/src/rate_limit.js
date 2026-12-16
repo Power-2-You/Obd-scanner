@@ -1,6 +1,10 @@
 // In-memory rate limiting. Suitable for a single instance; use a shared store
 // (e.g. Redis) when running more than one replica.
 
+function positiveOr(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
 export class TokenBucketLimiter {
   /**
    * @param {object} opts
@@ -10,9 +14,12 @@ export class TokenBucketLimiter {
    * @param {() => number} [opts.now]
    */
   constructor({ capacity = 5, refillPerMinute = 6, dailyCap = 2000, now = Date.now } = {}) {
-    this.capacity = capacity;
-    this.refillPerMs = refillPerMinute / 60000;
-    this.dailyCap = dailyCap;
+    // A typo in an environment variable (NaN) or a zero/negative value must
+    // never switch limiting off: NaN comparisons are always false, which would
+    // let every request through.
+    this.capacity = positiveOr(capacity, 5);
+    this.refillPerMs = positiveOr(refillPerMinute, 6) / 60000;
+    this.dailyCap = positiveOr(dailyCap, 2000);
     this.now = now;
     this.buckets = new Map();
     this.day = this.#dayKey();

@@ -6,7 +6,7 @@ import Anthropic from '@anthropic-ai/sdk';
 
 import { askMechanic, buildMessages, MechanicError } from '../src/mechanic.js';
 import { TokenBucketLimiter } from '../src/rate_limit.js';
-import { createHandler } from '../src/server.js';
+import { clientKey, createHandler } from '../src/server.js';
 import { parseMechanicRequest, scrubVin, ValidationError } from '../src/validate.js';
 
 const goodAnswer = {
@@ -157,6 +157,45 @@ describe('rate limiter', () => {
     assert.ok(l.take('a').ok);
     assert.ok(l.take('b').ok);
     assert.equal(l.take('c').ok, false);
+  });
+});
+
+describe('client key', () => {
+  const req = (xff, remote = '10.0.0.5') => ({
+    headers: xff === undefined ? {} : { 'x-forwarded-for': xff },
+    socket: { remoteAddress: remote },
+  });
+
+  it('ignores X-Forwarded-For unless the proxy is trusted', () => {
+    assert.equal(clientKey(req('1.1.1.1'), false), '10.0.0.5');
+  });
+
+  it('uses the right-most X-Forwarded-For entry (the one the trusted proxy added)', () => {
+    // A client can send any X-Forwarded-For it likes; the load balancer appends
+    // the address it actually saw. Rotating the spoofed first entry must not
+    // give the client a fresh rate-limit bucket.
+    assert.equal(clientKey(req('1.1.1.1, 9.9.9.9'), true), '9.9.9.9');
+    assert.equal(clientKey(req('2.2.2.2, 9.9.9.9'), true), '9.9.9.9');
+    assert.equal(clientKey(req('9.9.9.9'), true), '9.9.9.9');
+    assert.equal(clientKey(req('1.1.1.1, 9.9.9.9 ,'), true), '9.9.9.9');
+  });
+
+  it('falls back to the socket address when X-Forwarded-For is empty', () => {
+    assert.equal(clientKey(req(''), true), '10.0.0.5');
+    assert.equal(clientKey(req(' , '), true), '10.0.0.5');
+  });
+});
+
+describe('rate limiter configuration', () => {
+  it('falls back to safe defaults when given invalid numbers (e.g. a typo in RATE_BURST)', () => {
+    const l = new TokenBucketLimiter({ capacity: NaN, refillPerMinute: NaN, dailyCap: NaN, now: () => 0 });
+    for (let i = 0; i < 5; i++) assert.ok(l.take('a').ok, `request ${i + 1} should pass`);
+    assert.equal(l.take('a').ok, false, 'the 6th request in a burst must be limited');
+  });
+
+  it('treats zero or negative limits as invalid too', () => {
+    const l = new TokenBucketLimiter({ capacity: -1, refillPerMinute: 0, dailyCap: -5, now: () => 0 });
+    assert.ok(l.take('a').ok);
   });
 });
 

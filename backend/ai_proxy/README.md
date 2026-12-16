@@ -85,7 +85,7 @@ TestFlight/App Store builds.)
 | `AI_EFFORT` | `medium` | `low` … `max`; lower is faster/cheaper |
 | `PORT` | `8787` | Listen port |
 | `APP_SHARED_KEY` | empty | If set, requests must send `x-app-key` with this value |
-| `TRUST_PROXY` | `0` | `1` to rate-limit by `x-forwarded-for` behind a load balancer |
+| `TRUST_PROXY` | `0` | `1` to rate-limit by the right-most `x-forwarded-for` entry (the one your single load balancer adds). With several proxy hops, rate-limit at the edge instead |
 | `RATE_BURST` / `RATE_PER_MINUTE` | `5` / `6` | Per-client token bucket |
 | `DAILY_CAP` | `2000` | Max requests per UTC day (cost guard) |
 
