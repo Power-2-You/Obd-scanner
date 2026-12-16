@@ -38,13 +38,13 @@
 // README, "Launch blockers that need a product decision").
 //
 // Responses are minimal JSON and never echo personal data.
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import {
   CUSTOM_SOURCE,
   importProfile,
   klaviyoConfig,
+  removeFromList,
   subscribeEmail,
-  unsubscribeEmail,
 } from "../_shared/klaviyo.ts";
 import { cleanText, EMAIL_PATTERN, json, readJson } from "../_shared/http.ts";
 
@@ -148,7 +148,11 @@ Deno.serve(async (req: Request) => {
     const expected = await unsubscribeToken(salt, email);
     if (!sameText(token, expected)) return json(403, { ok: false }, cors);
 
-    const result = await unsubscribeEmail(cfg, email);
+    // The token proves the caller submitted this address, not that they own
+    // it (anyone can submit any address and get a token back). So undo only
+    // what this sign-up did: take the address off the app's list. Consent
+    // itself is withdrawn by the person with the link in any email footer.
+    const result = await removeFromList(cfg, email);
     if (!result.ok) {
       console.error("capture-lead: unsubscribe failed", result.status);
       return json(502, { ok: false }, cors);

@@ -63,7 +63,7 @@ type, `422` the model declined to answer, `429` rate limited (with
 ```bash
 cd backend/ai_proxy
 npm install
-npm test                                   # 16 offline tests, no API key needed
+npm test                                   # offline tests, no API key needed
 ANTHROPIC_API_KEY=sk-ant-... npm start     # listens on :8787
 ```
 
@@ -73,8 +73,10 @@ Point a development build of the app at it:
 flutter run --dart-define=AI_PROXY_URL=http://<your-computer-LAN-IP>:8787
 ```
 
-(iOS blocks plain `http://` to the internet; use an HTTPS deployment for
-TestFlight/App Store builds.)
+Only debug builds accept an `http://` address. A release build (TestFlight,
+App Store) treats anything but `https://` as "no AI proxy configured", because
+the app's HTTP client is not covered by iOS App Transport Security and would
+otherwise really send data in the clear.
 
 ## Configuration
 
@@ -85,7 +87,7 @@ TestFlight/App Store builds.)
 | `AI_EFFORT` | `medium` | `low` … `max`; lower is faster/cheaper |
 | `PORT` | `8787` | Listen port |
 | `APP_SHARED_KEY` | empty | If set, requests must send `x-app-key` with this value |
-| `TRUST_PROXY` | `0` | `1` to rate-limit by `x-forwarded-for` behind a load balancer |
+| `TRUST_PROXY` | `0` | Number of proxies in front of the server that append to `x-forwarded-for` (`1` for one load balancer, `2` for e.g. Cloudflare in front of the host's load balancer). The client is taken as that many entries from the right, so a client cannot spoof its way into a fresh rate-limit bucket. `0` = use the socket address |
 | `RATE_BURST` / `RATE_PER_MINUTE` | `5` / `6` | Per-client token bucket |
 | `DAILY_CAP` | `2000` | Max requests per UTC day (cost guard) |
 

@@ -92,4 +92,37 @@ void main() {
       d.dispose();
     });
   });
+
+  test('the shareable log never names Bluetooth devices that are not scanners', () async {
+    // People share this log with support. Bystanders' phones and headphones
+    // ("Jane Smith's iPhone") must not end up in it.
+    final gw = _ScanGateway();
+    final log = DiagnosticLog();
+    final d = DeviceDiscovery(gateway: gw, log: log);
+    await d.start();
+    gw.hits.add(
+      const BleScanHit(
+        deviceId: 'AA:BB:CC:DD:EE:01',
+        name: "Jane Smith's iPhone",
+        rssi: -60,
+        serviceUuids: [],
+        manufacturerIds: [],
+      ),
+    );
+    gw.hits.add(
+      const BleScanHit(
+        deviceId: 'AA:BB:CC:DD:EE:02',
+        name: 'OBDII',
+        rssi: -50,
+        serviceUuids: [],
+        manufacturerIds: [],
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    final text = log.exportText();
+    expect(text, isNot(contains('Jane Smith')));
+    expect(text, contains('OBDII'), reason: 'scanner names help support');
+    await d.stop();
+    d.dispose();
+  });
 }

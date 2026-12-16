@@ -251,12 +251,21 @@ class ShopController extends ChangeNotifier {
   );
 
   Uri productUri(Product p, {String placement = 'shop'}) =>
-      _utm(Uri.parse('${AppConfig.storeUrl}/products/${p.handle}'), placement);
+      _utm(_storePath(['products', p.handle]), placement);
+
+  /// A link on the store, built from path segments so a value can never
+  /// change the host, add a query or climb out of its path.
+  static Uri _storePath(List<String> segments) {
+    final base = Uri.parse(AppConfig.storeUrl);
+    return base.replace(
+      pathSegments: [...base.pathSegments.where((s) => s.isNotEmpty), ...segments],
+    );
+  }
 
   /// Shopify cart permalink: lands on the website cart with the item added,
   /// where the customer checks out. The app never touches payment.
   Uri buyUri(ProductVariant v, {String placement = 'shop'}) =>
-      _utm(Uri.parse('${AppConfig.storeUrl}/cart/${v.id}:1'), placement);
+      _utm(_storePath(['cart', '${v.id}:1']), placement);
 
   Uri get storeUri => _utm(Uri.parse(AppConfig.storeUrl), 'app_link');
 

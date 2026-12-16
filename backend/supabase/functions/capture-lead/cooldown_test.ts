@@ -3,7 +3,7 @@
 // The per-address cooldown: one address can make this function call Klaviyo at
 // most once per 24 hours. Drives the real handler with a stand-in for fetch that
 // answers the Supabase (PostgREST) and Klaviyo requests it makes.
-import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1.0.19";
 
 let handler!: (req: Request) => Response | Promise<Response>;
 Object.defineProperty(Deno, "serve", {
@@ -40,10 +40,17 @@ interface Write {
 }
 
 const klaviyoPaths: string[] = [];
+const klaviyoRequests: {
+  method: string;
+  path: string;
+  search: string;
+  body: string | null;
+}[] = [];
 const writes: Write[] = [];
 
 function install(w: World) {
   klaviyoPaths.length = 0;
+  klaviyoRequests.length = 0;
   writes.length = 0;
   globalThis.fetch =
     (async (input: Request | URL | string, init?: RequestInit) => {
@@ -55,8 +62,17 @@ function install(w: World) {
           headers: { "content-type": "application/json" },
         });
       if (url.hostname === "a.klaviyo.com") {
-        klaviyoPaths.push(url.pathname.replace("/api", ""));
-        await req.body?.cancel();
+        const path = url.pathname.replace("/api", "");
+        klaviyoPaths.push(`${req.method} ${path}`);
+        klaviyoRequests.push({
+          method: req.method,
+          path,
+          search: decodeURIComponent(url.search),
+          body: req.method === "GET" ? null : await req.text(),
+        });
+        if (req.method === "GET" && path === "/profiles/") {
+          return json({ data: [{ type: "profile", id: "PROFILE1" }] });
+        }
         return new Response("{}", { status: w.klaviyoStatus });
       }
       if (url.pathname !== "/rest/v1/leads") {
@@ -130,8 +146,8 @@ Deno.test("a new address is saved with the attempt time, sent to Klaviyo once, a
   assertEquals(body.status, "subscribed");
   assertEquals(typeof body.token, "string");
   assertEquals(klaviyoPaths, [
-    "/profile-import/",
-    "/profile-subscription-bulk-create-jobs/",
+    "POST /profile-import/",
+    "POST /profile-subscription-bulk-create-jobs/",
   ]);
   const insert = writes.find((x) => x.method === "POST")!;
   assertEquals(insert.body.email, "tom@example.com");
@@ -212,4 +228,32 @@ Deno.test("the per-IP limit still applies first", async () => {
   const res = await post();
   assertEquals(res.status, 429);
   assertEquals(klaviyoPaths, []);
+});
+
+Deno.test("a guest unsubscribe only takes the address off the app's list, never its consent everywhere", async () => {
+  // The token proves only that the caller submitted the address, not that they
+  // own it. So it may undo what this sign-up did (list membership) but must
+  // never withdraw the profile's email consent, which would also stop mail the
+  // person agreed to elsewhere (for example at the web store).
+  world();
+  const { token } = await (await post()).json();
+  world({ existing: { id: 1, klaviyo_status: "subscribed" } });
+  const res = await post({
+    action: "unsubscribe",
+    email: "tom@example.com",
+    token,
+  });
+  assertEquals(res.status, 200);
+  assertFalse(
+    klaviyoPaths.some((p) => p.includes("profile-subscription-bulk-delete")),
+    klaviyoPaths.join(", "),
+  );
+  const lookup = klaviyoRequests.find((r) => r.method === "GET")!;
+  assertEquals(lookup.path, "/profiles/");
+  assertEquals(lookup.search, '?filter=equals(email,"tom@example.com")');
+  const removal = klaviyoRequests.find((r) => r.method === "DELETE")!;
+  assertEquals(removal.path, "/lists/LIST/relationships/profiles/");
+  assertEquals(JSON.parse(removal.body!), {
+    data: [{ type: "profile", id: "PROFILE1" }],
+  });
 });

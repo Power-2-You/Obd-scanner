@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import '../account/account_controller.dart';
 import '../account/auth_service.dart';
+import '../account/secure_session_storage.dart';
 import '../account/supabase_auth_service.dart';
 import '../ai/ai_mechanic_controller.dart';
 import '../ai/ai_mechanic_service.dart';
@@ -188,9 +190,26 @@ class AppServices {
         cloudGateway == null &&
         AppConfig.cloudConfigured) {
       try {
+        // supabase_flutter's own default key, so an existing session is
+        // found and moved out of UserDefaults (see SecureSessionStorage).
+        final sessionKey =
+            'sb-${Uri.parse(AppConfig.supabaseUrl).host.split('.').first}'
+            '-auth-token';
         await Supabase.initialize(
           url: AppConfig.supabaseUrl,
           publishableKey: AppConfig.supabasePublishableKey,
+          authOptions: kIsWeb
+              ? const FlutterAuthClientOptions()
+              : FlutterAuthClientOptions(
+                  localStorage: SecureSessionStorage(
+                    key: sessionKey,
+                    secrets: KeychainSecretStore(),
+                    marker: FileInstallMarker(),
+                    legacy: SharedPreferencesLocalStorage(
+                      persistSessionKey: sessionKey,
+                    ),
+                  ),
+                ),
         );
         final client = Supabase.instance.client;
         auth = SupabaseAuthService(client);

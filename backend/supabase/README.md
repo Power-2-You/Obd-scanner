@@ -72,7 +72,7 @@ without any of it):
 | Who | What leaves the phone |
 |---|---|
 | Guest | **Nothing**, except an email sign-up the person ticks a box for → `capture-lead`. |
-| Signed in, backup **off** | Marketing-consent records → `consent_log`, and a small request to `sync-customer` (the first name and, if text messages were agreed to, the phone number travel in that request and are **not stored** here). |
+| Signed in, backup **off** | Marketing-consent records → `consent_log`, and a small request to `sync-customer` (the first name travels in that request and is **not stored** here). |
 | Signed in, backup **on** | Also the profile (`customers`) and registered products (`owned_products`), merged both ways. |
 
 `sync-customer` reads the caller's own `consent_log` and then, for Klaviyo:
@@ -81,7 +81,13 @@ without any of it):
   consent flags, and the time and wording version of each consent;
 * **email**: latest record granted → subscribe to the list (once, see below);
   withdrawn → unsubscribe (`profile-subscription-bulk-delete-jobs`);
-* **SMS**: the same, with the phone number required either way;
+* **SMS**: the same, but only for the number **Supabase Auth has verified with
+  a code** (`auth.users.phone` with `phone_confirmed_at` set). A number in the
+  request body or in `customers.phone` is never sent to Klaviyo, because it
+  could be anyone's. With no verified number, text consent is recorded but
+  nothing is sent for SMS. Verifying a number needs an SMS provider configured
+  under Auth → Providers → Phone, and an app step that sends and checks the
+  code (`updateUser(phone)` then `verifyOTP(type: phoneChange)`);
 * **personalised offers**: state, postcode, owned product names and answers are
   sent **only** when that consent is granted *and* the app is in `full` mode
   (backup on). Withdrawing it, or switching backup off, clears those properties.
@@ -131,7 +137,12 @@ hashed client address (5 per 10 minutes; the address is stored only as
 `sha256(ip + IP_HASH_SALT)`), stores the lead, and subscribes the address with
 `custom_source = "Garage Hero IQ app"`. A new sign-up gets an unsubscribe
 token back; the app uses it to take the address off the list (for example on
-"Stop all sharing") without an account.
+"Stop all sharing") without an account. Because anyone can submit any address
+and receive a token, the token only **removes the address from the app's list**
+(Klaviyo "Remove profiles from list"); it never changes the profile's email
+consent, so it cannot stop mail a stranger agreed to elsewhere (for example at
+the web store). The person can always unsubscribe completely with the link in
+any email footer.
 
 **Per-address cooldown.** One address can make `capture-lead` call Klaviyo at
 most once per 24 hours (`leads.last_klaviyo_attempt_at`, claimed atomically in
@@ -150,9 +161,9 @@ which this code cannot see (see "Launch blockers").
 ```
 POST /functions/v1/delete-account
 Authorization: Bearer <signed-in user's access token>
-Content-Type: application/json        (optional body)
-{ "phone": "+61412345678" }           (optional, E.164; anything else is ignored)
 ```
+
+Any request body is ignored.
 
 | Status | Body | Meaning |
 |---|---|---|
@@ -161,23 +172,21 @@ Content-Type: application/json        (optional body)
 | 502 | `{"error":"marketing_withdrawal_failed"}` | Klaviyo did not confirm an unsubscribe (timeout, 429, 5xx...). **Nothing was deleted.** Retry straight away; show "couldn't finish, please try again". |
 | 500 | `Could not delete account` (text) | A database or auth error. Nothing is half-done that a retry cannot finish. |
 
-The user id always comes from the token, never from the body. The body `phone` is
-only the number to withdraw SMS consent for, used when this account ever agreed
-to texts: people with backup off have no `customers` row, so the server never
-stored their number. (If both a stored and a body number exist and differ, both
-are withdrawn. The worst a caller can do with the field is unsubscribe a number
-from marketing texts.) The app should send `phone` whenever it knows one.
+The user id always comes from the token. The only phone number used is the one
+Supabase Auth verified for this account; a number from the body or
+`customers.phone` is never used, so nobody can opt a stranger out of texts.
 
 What it does, in order, stopping at the first failure that matters:
 
-1. Reads the account's `consent_log` and stored phone (database error → 500).
-2. Withdraws at Klaviyo – email if the account ever agreed to email, each known
-   phone if it ever agreed to texts – and **checks every answer**
+1. Reads the account's `consent_log` (database error → 500).
+2. Withdraws at Klaviyo – email if the account ever agreed to email, the
+   verified phone if it ever agreed to texts – and **checks every answer**
    (`_shared/klaviyo.ts` reports `ok: true` for 2xx only; timeouts and non-2xx
    are `ok: false`). Any failure → 502, nothing deleted, so the person is never
    left subscribed with no `consent_log` left to retry from. With no Klaviyo
    secrets set it skips this (nobody can have been subscribed by this backend).
-   Text consent with no phone known cannot be withdrawn by number; the profile
+   Text consent with no verified phone is not withdrawn by number (none was
+   ever subscribed by number); the profile
    erasure in step 4 still removes the profile.
 3. If email was withdrawn: the guest sign-up row for the address keeps only
    `email`, `klaviyo_status = 'unsubscribed'` and `unsubscribed_at` (to remember
@@ -415,3 +424,13 @@ the tests replace `fetch`, so nothing touches a network or a real project.)
 The SQL (`migrations/`) has no automated test here. Each file is written to be
 safe to run twice; if you change one, apply it to a scratch Supabase project (or
 a local `supabase start` database) twice before pushing.
+
+## Testing row-level security locally
+
+`tests/run_rls_tests.sh` applies every migration to a throwaway local Postgres
+(the `supabase/postgres` Docker image, or a temporary cluster from a local
+PostgreSQL install with `RLS_DB=local`) and runs `tests/rls_test.sql`: about 190
+checks that one user can never read or change another's rows, that clients
+cannot touch `leads`, `klaviyo_push_state` or the `analytics` views, that
+consent times are server-controlled, and that no client role holds TRUNCATE.
+It never connects to a real project. Run it after any migration change.

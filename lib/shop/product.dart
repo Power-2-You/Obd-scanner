@@ -109,28 +109,44 @@ class Product {
     return t.contains('spare') || t.contains('replacement');
   }
 
+  /// Shopify handles are lower-case slugs (same rule as the backend's
+  /// `owned_products.product_handle` check).
+  static final RegExp _handlePattern = RegExp(r'^[a-z0-9][a-z0-9_-]{0,99}$');
+
   /// Parses one entry of Shopify's `/products.json`. Returns null if the
   /// entry is unusable (so one bad product never breaks the shop). [bundled]
   /// marks an entry from the catalogue that ships inside the app.
   static Product? fromShopify(Map<String, dynamic> j, {bool bundled = false}) {
     try {
-      final variants = (j['variants'] as List? ?? []).whereType<Map>().map((v) {
-        double? money(Object? x) => x == null ? null : double.tryParse('$x');
-        return ProductVariant(
-          id: (v['id'] as num).toInt(),
-          title: (v['title'] as String?) ?? 'Default',
-          price: money(v['price']) ?? 0,
-          compareAt: bundled ? null : money(v['compare_at_price']),
-          available: bundled || (v['available'] as bool? ?? true),
-        );
-      }).toList();
+      // Only physical goods are listed: App Store guideline 3.1.1 does not
+      // allow selling digital items (gift cards, downloads) outside in-app
+      // purchase. Shopify marks those requires_shipping: false.
+      final variants = (j['variants'] as List? ?? [])
+          .whereType<Map>()
+          .where((v) => v['requires_shipping'] != false)
+          .map((v) {
+            double? money(Object? x) =>
+                x == null ? null : double.tryParse('$x');
+            return ProductVariant(
+              id: (v['id'] as num).toInt(),
+              title: (v['title'] as String?) ?? 'Default',
+              price: money(v['price']) ?? 0,
+              compareAt: bundled ? null : money(v['compare_at_price']),
+              available: bundled || (v['available'] as bool? ?? true),
+            );
+          })
+          .toList();
       if (variants.isEmpty) return null;
+      // The feed comes over the network: a handle is joined into a store
+      // link, so it must be a plain slug (no `/`, `?`, `#`, `%`, spaces).
+      final handle = j['handle'] as String;
+      if (!_handlePattern.hasMatch(handle)) return null;
       final html = (j['body_html'] as String?) ?? '';
       final (text, bullets) = htmlToText(html);
       final tagsRaw = j['tags'];
       return Product(
         id: (j['id'] as num).toInt(),
-        handle: j['handle'] as String,
+        handle: handle,
         title: (j['title'] as String).trim(),
         description: text,
         bullets: bullets,
@@ -143,6 +159,7 @@ class Product {
         images: (j['images'] as List? ?? [])
             .whereType<Map>()
             .map((m) => ShopImage.fromJson(Map<String, dynamic>.from(m)))
+            .where((i) => Uri.tryParse(i.url)?.isScheme('https') ?? false)
             .toList(),
         variants: variants,
         raw: j,

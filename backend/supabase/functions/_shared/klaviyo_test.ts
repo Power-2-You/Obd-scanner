@@ -1,8 +1,9 @@
 // Run:  cd backend/supabase/functions && deno test --allow-env _shared
-import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1.0.19";
 import {
   importProfile,
   KLAVIYO_REVISION,
+  removeFromList,
   requestProfileDeletion,
   subscribeEmail,
   subscribeSms,
@@ -181,4 +182,40 @@ Deno.test("profile deletion request: one identifier (the email), pinned revision
       },
     },
   });
+});
+
+Deno.test("removeFromList: an address with no profile needs no removal", async () => {
+  const original = globalThis.fetch;
+  const methods: string[] = [];
+  globalThis.fetch = ((input: Request | URL | string, init?: RequestInit) => {
+    methods.push(`${init?.method ?? "GET"} ${new URL(String(input)).pathname}`);
+    return Promise.resolve(new Response('{"data":[]}', { status: 200 }));
+  }) as typeof fetch;
+  try {
+    const r = await removeFromList(cfg, "nobody@example.com");
+    assert(r.ok);
+    assertEquals(methods, ["GET /api/profiles/"]);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+Deno.test("removeFromList: a failed lookup or a network error is a failure, never a silent success", async () => {
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = (() =>
+      Promise.resolve(new Response("{}", { status: 429 }))) as typeof fetch;
+    assertEquals(await removeFromList(cfg, "a@example.com"), {
+      ok: false,
+      status: 429,
+    });
+    globalThis.fetch = (() =>
+      Promise.reject(new TypeError("down"))) as typeof fetch;
+    assertEquals(await removeFromList(cfg, "a@example.com"), {
+      ok: false,
+      status: 0,
+    });
+  } finally {
+    globalThis.fetch = original;
+  }
 });

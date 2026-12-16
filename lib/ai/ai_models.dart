@@ -192,26 +192,28 @@ class AiMechanicAnswer {
       'before replacing parts or if you have any safety concern.';
 
   factory AiMechanicAnswer.fromJson(Map<String, dynamic> j) {
-    List<T> list<T>(String k, T Function(Map<String, dynamic>) f) =>
+    // Same caps as the proxy applies, so a faulty server cannot flood the UI.
+    List<T> list<T>(String k, int max, T Function(Map<String, dynamic>) f) =>
         (j[k] as List? ?? [])
             .whereType<Map>()
+            .take(max)
             .map((m) => f(Map<String, dynamic>.from(m)))
             .toList();
-    List<String> strings(String k) => (j[k] as List? ?? [])
+    List<String> strings(String k, int max) => (j[k] as List? ?? [])
         .map((e) => '$e')
         .where((s) => s.isNotEmpty)
+        .take(max)
         .toList();
     return AiMechanicAnswer(
       summary: '${j['summary'] ?? ''}',
-      possibleCauses: list('possibleCauses', PossibleCause.fromJson),
-      nextChecks: list('nextChecks', NextCheck.fromJson),
+      possibleCauses: list('possibleCauses', 5, PossibleCause.fromJson),
+      nextChecks: list('nextChecks', 5, NextCheck.fromJson),
       safetyLevel: SafetyLevel.parse(j['safetyLevel']),
-      safetyNotes: strings('safetyNotes'),
+      safetyNotes: strings('safetyNotes', 6),
       costOutlook: '${j['costOutlook'] ?? ''}',
-      unknowns: strings('unknowns'),
-      disclaimer: (j['disclaimer'] as String?)?.isNotEmpty == true
-          ? j['disclaimer'] as String
-          : standardDisclaimer,
+      unknowns: strings('unknowns', 8),
+      // Always the app's own safety wording: a server cannot soften it.
+      disclaimer: standardDisclaimer,
       generatedAt:
           DateTime.tryParse(j['generatedAt'] as String? ?? '') ??
           DateTime.now(),

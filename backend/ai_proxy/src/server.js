@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 
@@ -44,12 +45,32 @@ function readJson(req, maxBytes) {
   });
 }
 
-function clientKey(req, trustProxy) {
-  if (trustProxy) {
+/**
+ * The address to rate-limit by. `trustedHops` is how many proxies in front of
+ * this server append to X-Forwarded-For (0 / false = none, true = 1). Each
+ * trusted proxy appends the address it saw, so the client is the entry
+ * `trustedHops` from the RIGHT. Entries further left come from the client and
+ * can be anything; using them would let a client pick a fresh bucket per
+ * request. If the header has fewer entries than that, it is not trusted.
+ */
+export function clientKey(req, trustedHops) {
+  const hopsTrusted = trustedHops === true ? 1 : Number(trustedHops) || 0;
+  if (hopsTrusted > 0) {
     const fwd = req.headers['x-forwarded-for'];
-    if (typeof fwd === 'string' && fwd.length > 0) return fwd.split(',')[0].trim();
+    if (typeof fwd === 'string') {
+      const hops = fwd.split(',').map((h) => h.trim()).filter(Boolean);
+      if (hops.length >= hopsTrusted) return hops[hops.length - hopsTrusted];
+    }
   }
   return req.socket.remoteAddress ?? 'unknown';
+}
+
+/** Constant-time comparison that does not leak the key's length either. */
+function sameKey(given, expected) {
+  if (typeof given !== 'string') return false;
+  const a = createHash('sha256').update(given).digest();
+  const b = createHash('sha256').update(expected).digest();
+  return timingSafeEqual(a, b);
 }
 
 /**
@@ -86,7 +107,7 @@ export function createHandler({
     // Optional shared key. NOTE: anything shipped inside an app binary can be
     // extracted, so this only deters casual abuse. Use App Attest / Play
     // Integrity for real client authentication in production.
-    if (sharedKey && req.headers['x-app-key'] !== sharedKey) {
+    if (sharedKey && !sameKey(req.headers['x-app-key'], sharedKey)) {
       send(res, 401, { error: 'unauthorized' });
       return done(401);
     }
@@ -137,6 +158,12 @@ export function createHandler({
 
 export function startServer(env = process.env) {
   const effort = EFFORTS.has(env.AI_EFFORT) ? env.AI_EFFORT : 'medium';
+  if (!env.APP_SHARED_KEY) {
+    console.warn(JSON.stringify({
+      level: 'warn',
+      msg: 'APP_SHARED_KEY is not set: anyone who finds this URL can spend your Claude budget (up to DAILY_CAP requests a day)',
+    }));
+  }
   // The SDK reads ANTHROPIC_API_KEY from the environment. It is never sent
   // to, or stored in, the mobile app.
   const client = new Anthropic({ maxRetries: 2, timeout: 90_000 });
@@ -145,7 +172,8 @@ export function startServer(env = process.env) {
     model: env.AI_MODEL || DEFAULT_MODEL,
     effort,
     sharedKey: env.APP_SHARED_KEY ?? '',
-    trustProxy: env.TRUST_PROXY === '1',
+    // 0 = direct; N = number of proxies in front that append X-Forwarded-For.
+    trustProxy: Math.max(0, Math.min(5, Number.parseInt(env.TRUST_PROXY ?? '0', 10) || 0)),
     limiter: new TokenBucketLimiter({
       capacity: Number(env.RATE_BURST ?? 5),
       refillPerMinute: Number(env.RATE_PER_MINUTE ?? 6),
