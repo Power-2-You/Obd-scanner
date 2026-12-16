@@ -3,7 +3,7 @@
 // The per-address cooldown: one address can make this function call Klaviyo at
 // most once per 24 hours. Drives the real handler with a stand-in for fetch that
 // answers the Supabase (PostgREST) and Klaviyo requests it makes.
-import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1.0.19";
 
 let handler!: (req: Request) => Response | Promise<Response>;
 Object.defineProperty(Deno, "serve", {

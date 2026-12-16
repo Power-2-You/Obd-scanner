@@ -2,7 +2,7 @@
 //
 // Covers every branch that answers before the database is touched: origin,
 // preflight, method, body, honeypot, email, consent and the unsubscribe token.
-import { assertEquals } from "jsr:@std/assert@1";
+import { assertEquals } from "jsr:@std/assert@1.0.19";
 
 let handler!: (req: Request) => Response | Promise<Response>;
 Object.defineProperty(Deno, "serve", {

@@ -38,7 +38,7 @@
 // README, "Launch blockers that need a product decision").
 //
 // Responses are minimal JSON and never echo personal data.
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import {
   CUSTOM_SOURCE,
   importProfile,

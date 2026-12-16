@@ -46,7 +46,7 @@
 //            and clear any personalised properties sent earlier.
 //
 // Nothing personal is logged or echoed back.
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 import {
   CUSTOM_SOURCE,
   importProfile,
@@ -146,6 +146,10 @@ Deno.serve(async (req: Request) => {
   const user = auth.user;
   const email = user.email?.trim().toLowerCase();
   if (!email) return json(400, { ok: false });
+  // Only an address the person has proved they own is ever (un)subscribed.
+  // Supabase's "Confirm email" setting should already guarantee this; this
+  // check keeps it true if that setting is ever switched off.
+  if (!user.email_confirmed_at) return json(403, { ok: false });
 
   const body = await readJson(req);
   if (body === null) return json(400, { ok: false });

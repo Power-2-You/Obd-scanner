@@ -3,7 +3,7 @@
 // Drives the real handler with a stand-in for fetch that answers the Supabase
 // and Klaviyo requests it makes, so the whole decision (what to send to
 // Klaviyo for which consent state) is exercised without a network.
-import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1.0.19";
 
 let handler!: (req: Request) => Response | Promise<Response>;
 Object.defineProperty(Deno, "serve", {
@@ -35,6 +35,8 @@ interface World {
   pushed: { kind: string; last_pushed_consent_id: number }[];
   pushReadStatus: number;
   pushWriteStatus: number;
+  /** false = the account's email address was never confirmed. */
+  emailConfirmed: boolean;
 }
 
 // deno-lint-ignore no-explicit-any
@@ -69,6 +71,9 @@ function install(world: World) {
             id: "user-1",
             email: "Tom@Example.com",
             aud: "authenticated",
+            ...(world.emailConfirmed
+              ? { email_confirmed_at: "2026-09-01T00:00:00Z" }
+              : {}),
           })
           : json({ message: "bad jwt" }, world.userStatus);
       }
@@ -130,6 +135,7 @@ function world(over: Partial<World> = {}): World {
     pushed: [],
     pushReadStatus: 200,
     pushWriteStatus: 201,
+    emailConfirmed: true,
     ...over,
   };
   install(w);
@@ -180,6 +186,19 @@ Deno.test("needs a signed-in caller", async () => {
     new Request("https://example.test/", { method: "GET" }),
   );
   assertEquals(get.status, 405);
+});
+
+Deno.test("an account whose email was never confirmed is never sent to Klaviyo", async () => {
+  // Defence in depth: if "Confirm email" were ever switched off in the Supabase
+  // dashboard, anyone could sign up with a stranger's address and use this
+  // function to subscribe or unsubscribe that address at Klaviyo.
+  world({
+    emailConfirmed: false,
+    consent: [rec("marketing_email", true, T1)],
+  });
+  const r = await call();
+  assertEquals(r.status, 403);
+  assertEquals(klaviyoCalls.length, 0);
 });
 
 Deno.test("someone who never chose anything is not sent to Klaviyo", async () => {

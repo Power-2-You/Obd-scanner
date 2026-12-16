@@ -1,5 +1,5 @@
 // Run:  cd backend/supabase/functions && deno test --allow-env _shared
-import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1";
+import { assert, assertEquals, assertFalse } from "jsr:@std/assert@1.0.19";
 import {
   importProfile,
   KLAVIYO_REVISION,
