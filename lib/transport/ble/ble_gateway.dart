@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:universal_ble/universal_ble.dart';
 
 import '../obd_transport.dart';
+import 'ble_profiles.dart';
 
 enum BleAvailability {
   unknown,
@@ -103,6 +104,11 @@ class UniversalBleGateway implements BleGateway {
         scanFilter: withServices.isEmpty
             ? null
             : ScanFilter(withServices: withServices),
+        // Web Bluetooth only exposes services declared up front. Declaring the
+        // documented ELM327 profiles lets a browser connect to a real scanner.
+        platformConfig: PlatformConfig(
+          web: WebOptions(optionalServices: BleProfiles.serviceUuids),
+        ),
       );
 
   @override

@@ -14,6 +14,7 @@ class DiagnosticContext {
     this.reportedDtcCount,
     this.protocol,
     this.scanTime,
+    this.faultScan,
   });
 
   /// 'live' (real vehicle) or 'simulated'.
@@ -25,7 +26,14 @@ class DiagnosticContext {
   final bool? milOn;
   final int? reportedDtcCount;
   final String? protocol;
+
+  /// When the fault codes were read; null when they never were.
   final DateTime? scanTime;
+
+  /// notScanned | unreadable | storedOnly | complete. An empty [faultCodes]
+  /// list means "no codes" only when this is `complete` (or `storedOnly` for
+  /// stored codes); null means the sender did not say.
+  final String? faultScan;
 
   bool get isSimulated => dataOrigin != 'live';
   bool get hasData => faultCodes.isNotEmpty || readings.isNotEmpty;
@@ -40,6 +48,7 @@ class DiagnosticContext {
     'reportedDtcCount': reportedDtcCount,
     'protocol': protocol,
     'scanTime': scanTime?.toIso8601String(),
+    'faultScan': faultScan,
   };
 
   factory DiagnosticContext.fromJson(Map<String, dynamic> j) =>
@@ -61,6 +70,7 @@ class DiagnosticContext {
         reportedDtcCount: (j['reportedDtcCount'] as num?)?.toInt(),
         protocol: j['protocol'] as String?,
         scanTime: DateTime.tryParse(j['scanTime'] as String? ?? ''),
+        faultScan: j['faultScan'] as String?,
       );
 }
 

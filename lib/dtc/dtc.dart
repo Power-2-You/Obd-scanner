@@ -14,15 +14,103 @@ enum DtcSystem {
   final String description;
 }
 
-/// Where the code came from in the OBD protocol.
+/// Where the code came from in the OBD protocol: stored (mode 03), pending
+/// (mode 07) or permanent (mode 0A).
 enum DtcStatus {
-  stored('Stored', 'Confirmed fault stored by the module (mode 03)'),
-  pending('Pending', 'Detected once, not yet confirmed (mode 07)'),
-  permanent('Permanent', 'Cannot be cleared by a scan tool (mode 0A)');
+  stored('Stored', 'The car confirmed this fault and stored it'),
+  pending('Pending', 'Seen once – the car is checking whether it comes back'),
+  permanent(
+    'Permanent',
+    'Stays until the car’s own self-tests show the fault is fixed – '
+        'clearing codes doesn’t remove it',
+  );
 
   const DtcStatus(this.label, this.description);
   final String label;
+
+  /// What the status means, in plain English for the fault's page.
   final String description;
+}
+
+/// How much of the fault-code picture a scan actually obtained. An empty code
+/// list only means "no faults" when the vehicle really answered; when no
+/// module replied it means "unknown".
+enum FaultScanState {
+  /// No scan has been run, or its result was not recorded.
+  notScanned,
+
+  /// The scan ran but no module answered the stored-code request, so nothing
+  /// can be said about stored codes.
+  unreadable,
+
+  /// Stored codes were read, but nothing answered the pending-code request.
+  storedOnly,
+
+  /// A module answered both the stored and the pending request.
+  complete;
+
+  bool get storedKnown => this == storedOnly || this == complete;
+  bool get pendingKnown => this == complete;
+
+  static FaultScanState parse(Object? v, {required bool hasCodes}) {
+    for (final s in values) {
+      if (s.name == v) return s;
+    }
+    // Files written before scan state was recorded: codes prove a scan
+    // happened; an empty list proves nothing.
+    return hasCodes ? complete : notScanned;
+  }
+}
+
+/// Cross-checks between what the vehicle's monitor says and the codes read,
+/// phrased calmly. Shared by the live screen and the saved report.
+class FaultScanChecks {
+  const FaultScanChecks._();
+
+  static List<String> notes({
+    required FaultScanState state,
+    required int storedCount,
+    required int pendingCount,
+    int? reportedCount,
+    bool? milOn,
+  }) {
+    final out = <String>[];
+    if (state == FaultScanState.notScanned) return out;
+    if (!state.storedKnown) {
+      // The monitor can still say how many codes there are, which makes the
+      // missing answer more important, not less.
+      if (reportedCount != null && reportedCount > 0) {
+        out.add(
+          'The vehicle reports $reportedCount stored '
+          '${reportedCount == 1 ? 'code' : 'codes'}, but they could not be '
+          'read. Scan again, or have a mechanic read them.',
+        );
+      }
+      return out;
+    }
+    if (reportedCount != null && reportedCount != storedCount) {
+      out.add(
+        reportedCount > storedCount
+            ? 'The vehicle reports $reportedCount stored '
+                  '${reportedCount == 1 ? 'code' : 'codes'}, but only '
+                  '$storedCount could be read. Scan again, or have a '
+                  'mechanic read the rest.'
+            : 'The vehicle reports $reportedCount stored '
+                  '${reportedCount == 1 ? 'code' : 'codes'}, but '
+                  '$storedCount were read. Treat this list with caution and '
+                  'scan again.',
+      );
+    } else if (milOn == true &&
+        storedCount == 0 &&
+        pendingCount == 0 &&
+        (reportedCount ?? 0) == 0) {
+      out.add(
+        'The check-engine light is on, but no stored or pending codes were '
+        'returned. Have a mechanic check it.',
+      );
+    }
+    return out;
+  }
 }
 
 enum DtcDefinitionType {

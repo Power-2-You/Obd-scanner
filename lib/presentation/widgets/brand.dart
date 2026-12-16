@@ -3,9 +3,68 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../motion/motion.dart';
 
-/// "MY GARAGE HERO" wordmark with the IQ badge. Text-based placeholder until
-/// official logo artwork is supplied.
+enum LogoTone { white, gold }
+
+/// The My Garage Hero house-and-wrench mark, drawn from the official logo
+/// (assets/brand). One flat colour so it sits cleanly on the dark UI.
+class MghMark extends StatelessWidget {
+  const MghMark({super.key, this.size = 28, this.tone = LogoTone.gold});
+  final double size;
+  final LogoTone tone;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    'assets/brand/mgh_icon_${tone.name}.png',
+    width: size,
+    height: size,
+    fit: BoxFit.contain,
+    filterQuality: FilterQuality.high,
+    semanticLabel: 'My Garage Hero',
+    excludeFromSemantics: false,
+  );
+}
+
+/// The "MY GARAGE HERO" lettering from the official logo.
+class MghWordmark extends StatelessWidget {
+  const MghWordmark({super.key, this.height = 13, this.tone = LogoTone.white});
+  final double height;
+  final LogoTone tone;
+
+  static const _aspect = 1200 / 141;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    'assets/brand/mgh_wordmark_${tone.name}.png',
+    width: height * _aspect,
+    height: height,
+    fit: BoxFit.contain,
+    filterQuality: FilterQuality.high,
+    semanticLabel: 'My Garage Hero',
+  );
+}
+
+/// Icon over wordmark – the full official lockup.
+class MghLockup extends StatelessWidget {
+  const MghLockup({super.key, this.width = 220, this.tone = LogoTone.white});
+  final double width;
+  final LogoTone tone;
+
+  static const _aspect = 1200 / 805;
+
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    'assets/brand/mgh_lockup_${tone.name}.png',
+    width: width,
+    height: width / _aspect,
+    fit: BoxFit.contain,
+    filterQuality: FilterQuality.high,
+    semanticLabel: 'My Garage Hero',
+  );
+}
+
+/// Compact header: house mark + lettering + IQ badge. `size` scales it.
 class BrandWordmark extends StatelessWidget {
   const BrandWordmark({super.key, this.size = 1.0});
   final double size;
@@ -15,17 +74,11 @@ class BrandWordmark extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          'MY GARAGE HERO',
-          style: TextStyle(
-            fontSize: 13 * size,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 2.4 * size,
-            color: BrandColors.white,
-          ),
-        ),
+        MghMark(size: 28 * size),
+        SizedBox(width: 10 * size),
+        MghWordmark(height: 12 * size),
         SizedBox(width: 8 * size),
-        IqBadge(size: size),
+        IqBadge(size: size * 0.9),
       ],
     );
   }
@@ -80,17 +133,26 @@ class _IqHeroGraphicState extends State<IqHeroGraphic>
     duration: const Duration(milliseconds: 2600),
   );
 
+  /// Loops only when asked to and the person has not chosen Reduce Motion;
+  /// otherwise the graphic holds a still pose.
+  void _sync() {
+    if (widget.animate && !Motion.reduced(context)) {
+      if (!_c.isAnimating) _c.repeat();
+    } else if (_c.isAnimating) {
+      _c.stop();
+    }
+  }
+
   @override
-  void initState() {
-    super.initState();
-    if (widget.animate) _c.repeat();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
   }
 
   @override
   void didUpdateWidget(covariant IqHeroGraphic old) {
     super.didUpdateWidget(old);
-    if (widget.animate && !_c.isAnimating) _c.repeat();
-    if (!widget.animate && _c.isAnimating) _c.stop();
+    _sync();
   }
 
   @override

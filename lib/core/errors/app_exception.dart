@@ -57,3 +57,18 @@ class AiException extends AppException {
 class StorageException extends AppException {
   const StorageException(super.userMessage, {super.detail});
 }
+
+/// Sign-in, sign-up and other account failures.
+class AccountException extends AppException {
+  const AccountException(super.userMessage, {super.detail});
+}
+
+/// The website catalogue could not be loaded.
+class ShopException extends AppException {
+  const ShopException(
+    super.userMessage, {
+    super.detail,
+    this.rateLimited = false,
+  });
+  final bool rateLimited;
+}

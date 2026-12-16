@@ -21,10 +21,13 @@ class UnconfiguredAiMechanicService implements AiMechanicService {
   bool get isConfigured => false;
   @override
   Future<AiMechanicAnswer> ask(AiMechanicRequest request) async {
+    // The screens never ask an unconfigured service; this is a safety net.
+    // How to switch it on is for developers, so it goes in the detail.
     throw const AiException(
       AiFailure.notConfigured,
-      'The AI mechanic is not connected yet. Build the app with '
-      '--dart-define=AI_PROXY_URL=<your proxy URL>.',
+      'The AI mechanic isn’t part of this app. The built-in guide on the '
+      'AI Mechanic tab can still explain your scan.',
+      detail: 'Build with --dart-define=AI_PROXY_URL=<your proxy URL>.',
     );
   }
 }
@@ -84,7 +87,8 @@ class BackendAiMechanicService implements AiMechanicService {
     if (res.statusCode != 200) {
       throw AiException(
         AiFailure.server,
-        'The AI mechanic is unavailable right now.',
+        'The AI mechanic couldn’t answer just now. Please try again in a '
+        'minute.',
         detail: 'HTTP ${res.statusCode}',
       );
     }

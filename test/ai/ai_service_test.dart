@@ -110,10 +110,105 @@ void main() {
     await expectLater(svc.ask(request()), throwsA(isA<AiException>()));
   });
 
+  test('error messages make no promises and keep build details for '
+      'developers', () async {
+    const svc = UnconfiguredAiMechanicService();
+    final AiException e = await svc
+        .ask(request())
+        .then<AiException>((_) => fail('should throw'))
+        .catchError((Object e) => e as AiException);
+    expect(e.failure, AiFailure.notConfigured);
+    expect(e.userMessage, isNot(matches(RegExp('coming soon|yet|--dart'))));
+    expect(e.detail, contains('AI_PROXY_URL'));
+
+    final down = BackendAiMechanicService(
+      baseUrl: 'https://ai.example.com',
+      client: MockClient((_) async => http.Response('{}', 503)),
+    );
+    await expectLater(
+      down.ask(request()),
+      throwsA(
+        isA<AiException>()
+            .having((e) => e.failure, 'failure', AiFailure.server)
+            .having(
+              (e) => e.userMessage,
+              'userMessage',
+              isNot(contains('unavailable')),
+            ),
+      ),
+    );
+  });
+
   test('answer JSON round-trips for saved reports', () {
     final a = AiMechanicAnswer.fromJson(proxyAnswer);
     final b = AiMechanicAnswer.fromJson(a.toJson());
     expect(b.summary, a.summary);
     expect(b.safetyLevel, a.safetyLevel);
+  });
+
+  group('Scan state in the request (additive to the proxy contract)', () {
+    test('an unscanned context says so and keeps every existing field', () {
+      const ctx = DiagnosticContext(
+        dataOrigin: 'live',
+        faultScan: 'notScanned',
+        unsupported: [
+          'Fault codes (not read – an empty list does not mean no faults)',
+        ],
+      );
+      final j = ctx.toJson();
+      expect(j['faultScan'], 'notScanned');
+      expect(j['faultCodes'], isEmpty);
+      expect(j['reportedDtcCount'], isNull); // not 0
+      expect(j['scanTime'], isNull); // not "now"
+      // Fields the proxy already reads are all still present.
+      for (final k in [
+        'dataOrigin',
+        'vehicle',
+        'faultCodes',
+        'readings',
+        'unsupported',
+        'milOn',
+        'reportedDtcCount',
+        'protocol',
+      ]) {
+        expect(j.containsKey(k), isTrue, reason: k);
+      }
+    });
+
+    test('contexts without a scan state (older callers) stay valid', () {
+      final j = request().context.toJson();
+      expect(j['faultScan'], isNull);
+      final back = DiagnosticContext.fromJson(j);
+      expect(back.faultScan, isNull);
+      expect(back.faultCodes.single['code'], 'P0301');
+    });
+
+    test('the state travels in the POST body', () async {
+      late Map<String, dynamic> body;
+      final svc = BackendAiMechanicService(
+        baseUrl: 'https://ai.example.com',
+        client: MockClient((req) async {
+          body = jsonDecode(req.body) as Map<String, dynamic>;
+          return http.Response(
+            jsonEncode(proxyAnswer),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }),
+      );
+      await svc.ask(
+        const AiMechanicRequest(
+          question: 'Is it safe?',
+          context: DiagnosticContext(
+            dataOrigin: 'live',
+            faultScan: 'unreadable',
+            reportedDtcCount: 3,
+          ),
+        ),
+      );
+      expect(body['context']['faultScan'], 'unreadable');
+      expect(body['context']['reportedDtcCount'], 3);
+      expect(body['context']['faultCodes'], isEmpty);
+    });
   });
 }

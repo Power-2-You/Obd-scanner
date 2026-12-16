@@ -54,6 +54,17 @@ class DiscoveredDevice {
     return 0;
   }
 
+  /// Same device, promoted to a possible scanner (the user chose it).
+  DiscoveredDevice asCandidate() => DiscoveredDevice(
+    id: id,
+    name: name,
+    rssi: rssi,
+    compatibility: DeviceCompatibility.likelyScanner,
+    serviceUuids: serviceUuids,
+    manufacturerIds: manufacturerIds,
+    lastSeen: lastSeen,
+  );
+
   static DiscoveredDevice fromScan(BleScanHit hit) {
     final documented = BleProfiles.serviceUuids.toSet();
     final DeviceCompatibility c;

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -16,110 +15,7 @@ import 'package:my_garage_hero_iq/transport/obd_transport.dart';
 import 'package:my_garage_hero_iq/transport/simulated/simulated_elm327.dart';
 import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
 
-/// Fake radio. A peripheral is a GATT table plus, optionally, an ELM327
-/// emulator wired behind the documented write/notify characteristics.
-class FakeBleGateway implements BleGateway {
-  FakeBleGateway({required this.services, this.elm});
-
-  final List<GattServiceInfo> services;
-  final SimulatedElm327? elm;
-  final List<(String, String, String)> writes = [];
-  final List<String> subscriptions = [];
-  final _values = StreamController<(String, Uint8List)>.broadcast();
-  final _conn = StreamController<bool>.broadcast();
-  final StringBuffer _line = StringBuffer();
-  String? _notifyChar;
-  bool connected = false;
-
-  @override
-  Future<void> connect(
-    String deviceId, {
-    Duration timeout = Duration.zero,
-  }) async {
-    connected = true;
-    _conn.add(true);
-  }
-
-  @override
-  Future<void> disconnect(String deviceId) async {
-    connected = false;
-    _conn.add(false);
-  }
-
-  @override
-  Stream<bool> connectionChanges(String deviceId) => _conn.stream;
-
-  @override
-  Future<List<GattServiceInfo>> discoverServices(String deviceId) async =>
-      services;
-
-  @override
-  Future<void> subscribe(
-    String deviceId,
-    String service,
-    String characteristic, {
-    bool indicate = false,
-  }) async {
-    subscriptions.add(characteristic);
-    _notifyChar = characteristic;
-  }
-
-  @override
-  Stream<Uint8List> values(String deviceId, String characteristic) =>
-      _values.stream.where((e) => e.$1 == characteristic).map((e) => e.$2);
-
-  @override
-  Future<void> write(
-    String deviceId,
-    String service,
-    String characteristic,
-    Uint8List value, {
-    bool withoutResponse = false,
-  }) async {
-    writes.add((service, characteristic, latin1.decode(value)));
-    final e = elm;
-    if (e == null) return;
-    for (final ch in latin1.decode(value).split('')) {
-      if (ch != '\r') {
-        _line.write(ch);
-        continue;
-      }
-      final out = latin1.encode(e.process(_line.toString()));
-      _line.clear();
-      scheduleMicrotask(() {
-        for (var i = 0; i < out.length; i += 20) {
-          _values.add((
-            _notifyChar!,
-            Uint8List.fromList(out.sublist(i, (i + 20).clamp(0, out.length))),
-          ));
-        }
-      });
-    }
-  }
-
-  // Unused by the transport.
-  @override
-  Future<BleAvailability> availability() async => BleAvailability.poweredOn;
-  @override
-  Stream<BleAvailability> get availabilityChanges => const Stream.empty();
-  @override
-  Future<void> requestPermissions() async {}
-  @override
-  Stream<BleScanHit> get scanResults => const Stream.empty();
-  @override
-  Future<void> startScan({List<String> withServices = const []}) async {}
-  @override
-  Future<void> stopScan() async {}
-}
-
-GattServiceInfo svc(String uuid, Map<String, List<String>> chars) =>
-    GattServiceInfo(
-      uuid: bleUuid(uuid),
-      characteristics: [
-        for (final e in chars.entries)
-          GattCharacteristicInfo(uuid: bleUuid(e.key), properties: e.value),
-      ],
-    );
+import 'fake_ble.dart';
 
 void main() {
   final genericAccess = svc('1800', {
@@ -265,5 +161,56 @@ void main() {
       isFalse,
     );
     expect(IqAdapterSpec.requireVerified, throwsA(isA<TransportException>()));
+  });
+
+  group('A connect that does not complete', () {
+    test(
+      'timed-out connect is cancelled at the radio, not left pending',
+      () async {
+        final gw = FakeBleGateway(services: elmProfileServices())
+          ..connectError = TimeoutException('connect timed out');
+        final t = BleElmTransport(
+          gateway: gw,
+          deviceId: 'dev',
+          deviceName: 'IQ',
+          log: DiagnosticLog(),
+        );
+        await expectLater(
+          t.open(),
+          throwsA(
+            isA<TransportException>().having(
+              (e) => e.failure,
+              'failure',
+              TransportFailure.connectFailed,
+            ),
+          ),
+        );
+        // Without this the OS keeps trying and the phone connects later,
+        // silently, behind the app's back.
+        expect(gw.disconnectCalls, 1);
+        expect(t.state, LinkState.disconnected);
+      },
+    );
+
+    test('closing while the connect is in flight stops the attempt', () async {
+      final gate = Completer<void>();
+      final gw = FakeBleGateway(services: elmProfileServices())
+        ..connectGate = gate;
+      final t = BleElmTransport(
+        gateway: gw,
+        deviceId: 'dev',
+        deviceName: 'IQ',
+        log: DiagnosticLog(),
+      );
+      final failed = expectLater(t.open(), throwsA(isA<TransportException>()));
+      await Future<void>.delayed(Duration.zero);
+      await t.close(); // attempt cancelled / superseded
+      gate.complete(); // the radio connects after all
+      await failed;
+      // The late link is not used: no subscription, no writes.
+      expect(gw.subscriptions, isEmpty);
+      expect(gw.writes, isEmpty);
+      expect(t.state, LinkState.disconnected);
+    });
   });
 }

@@ -20,6 +20,7 @@ How to answer:
 - "unknowns": what the data cannot tell you (unsupported sensors, missing mileage, manufacturer-specific codes without a description, symptoms not reported).
 - "summary": plain English, at most 120 words, directly answering the user's question.
 - If dataOrigin is "simulated", say in the summary that the scan is demo data, not from a real vehicle.
+- "faultScan" says how far the fault-code read got. An empty faultCodes list means "no faults found" ONLY when faultScan is "complete" (or "storedOnly" for stored codes). If it is "notScanned" or "unreadable", the codes are UNKNOWN: never say or imply the vehicle has no faults, and tell the user to scan again, especially if the check-engine light is on.
 - If there are no fault codes and few readings, say so plainly instead of speculating.
 
 Never:

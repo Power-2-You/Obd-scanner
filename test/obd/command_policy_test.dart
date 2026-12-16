@@ -15,6 +15,8 @@ void main() {
       '0100',
       '010C',
       '0142',
+      '01A0',
+      '01A6',
       '03',
       '07',
       '0A',
@@ -32,6 +34,24 @@ void main() {
       'ATPP0CSV', 'ATSH7E0', 'ATMA', 'ATWS', 'ATD', 'STFAC', // adapter
       '0904', '010C0D', // outside allow-list
       '', 'ZZ',
+    ]) {
+      expect(CommandPolicy.isAllowed(c), isFalse, reason: c);
+    }
+  });
+
+  test('freeze frames: one PID from frame 0 only', () {
+    for (final c in ['020200', '020000', '020C00', '024200', '02 0C 00']) {
+      expect(CommandPolicy.isAllowed(c), isTrue, reason: c);
+    }
+    for (final c in [
+      '02', // no PID
+      '0201', // no frame number
+      '020C01', // frame 1
+      '020CFF', // frame 255
+      '020C0000', // too long
+      '020C000D00', // several PIDs at once
+      '020C0', // odd length
+      '02GG00', // not hex
     ]) {
       expect(CommandPolicy.isAllowed(c), isFalse, reason: c);
     }

@@ -1,0 +1,235 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:my_garage_hero_iq/core/telemetry/diagnostic_log.dart';
+import 'package:my_garage_hero_iq/core/telemetry/telemetry.dart';
+import 'package:my_garage_hero_iq/core/theme/app_theme.dart';
+import 'package:my_garage_hero_iq/device/connection_controller.dart';
+import 'package:my_garage_hero_iq/dtc/fault_scan_controller.dart';
+import 'package:my_garage_hero_iq/presentation/faults/fault_code_tile.dart';
+import 'package:my_garage_hero_iq/presentation/faults/faults_screen.dart';
+import 'package:my_garage_hero_iq/presentation/widgets/common.dart';
+import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+import 'package:provider/provider.dart';
+
+import '../obd/simulator_data_test.dart' show ready;
+import '../obd/test_support.dart';
+
+/// Permanent codes on the Faults tab: grouped, never doubled up, never an
+/// all-clear, and the used-car check's signal.
+void main() {
+  Future<FaultScanController> scanned(
+    WidgetTester tester,
+    SimulationScenario scenario,
+  ) async {
+    final session = await tester.runAsync(() => ready(scenario));
+    final faults = FaultScanController(
+      connection: readyConnection(session!),
+      telemetry: Telemetry(log: DiagnosticLog()),
+    );
+    await tester.runAsync(faults.scan);
+    return faults;
+  }
+
+  Future<FaultScanController> scripted(
+    WidgetTester tester,
+    Map<String, List<String?>> vehicle,
+  ) async {
+    final session = await tester.runAsync(
+      () => readySession(ScriptedElm({...handshake(), ...vehicle})),
+    );
+    final faults = FaultScanController(
+      connection: readyConnection(session!),
+      telemetry: Telemetry(log: DiagnosticLog()),
+    );
+    await tester.runAsync(faults.scan);
+    return faults;
+  }
+
+  Future<void> show(
+    WidgetTester tester,
+    FaultScanController f, {
+    Size size = const Size(393, 852),
+    double text = 1,
+  }) async {
+    tester.view.physicalSize = size * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    if (text != 1) {
+      tester.platformDispatcher.textScaleFactorTestValue = text;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    }
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<ConnectionController>.value(
+            value: f.connection,
+          ),
+          ChangeNotifierProvider<FaultScanController>.value(value: f),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.dark(),
+          home: const Scaffold(body: FaultsScreen()),
+        ),
+      ),
+    );
+    for (var i = 0; i < 15; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  /// A code's tile in the grouped list.
+  Finder tile(String code) =>
+      find.ancestor(of: find.text(code), matching: find.byType(FaultCodeTile));
+
+  /// The value on the used-car card's permanent-code row.
+  Finder permanentRow(String value) => find.descendant(
+    of: find.ancestor(
+      of: find.text('Permanent fault codes'),
+      matching: find.byType(Row),
+    ),
+    matching: find.text(value),
+  );
+
+  testWidgets('recently cleared car: a permanent code, never “No fault '
+      'codes”', (tester) async {
+    final f = await scanned(tester, SimulationScenario.recentlyCleared);
+    await show(tester, f);
+
+    expect(find.text('1 permanent code'), findsOneWidget);
+    expect(find.text('No fault codes'), findsNothing);
+    expect(find.text('Scan complete'), findsNothing);
+    expect(find.text('No stored or pending codes'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'it still keeps a permanent code, P0420 – a fault its own self-tests '
+        'haven’t yet confirmed is fixed.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.textContaining('may not have shown up yet'), findsOneWidget);
+
+    // The Faults UI groups it under its own heading.
+    expect(find.text('Permanent codes'), findsOneWidget);
+    expect(find.text('Stored codes'), findsNothing);
+    expect(tile('P0420'), findsOneWidget);
+    expect(
+      find.textContaining('clearing the codes doesn’t remove them'),
+      findsOne,
+    );
+
+    // The used-car check: the signal, hedged, and a question for the seller.
+    expect(find.text('Codes may have been cleared recently'), findsOneWidget);
+    expect(permanentRow('P0420'), findsOneWidget);
+    expect(
+      find.textContaining(
+        'so it shows a recent fault even though the codes '
+        'were cleared',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining('doesn’t prove the fault is still there'),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Was the fault behind P0420 repaired, and has the car been driven '
+        'enough since for its self-tests to confirm it?',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('check-engine car: P0420 is listed once, as stored, and says '
+      'it is also permanent', (tester) async {
+    final f = await scanned(tester, SimulationScenario.checkEngine);
+    await show(tester, f);
+
+    expect(find.text('4 codes found'), findsOneWidget);
+    expect(find.text('Stored codes'), findsOneWidget);
+    expect(find.text('Permanent codes'), findsNothing, reason: 'not doubled');
+    expect(tile('P0420'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: tile('P0420'),
+        matching: find.textContaining('Also a permanent code'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: tile('P0301'),
+        matching: find.textContaining('Also a permanent code'),
+      ),
+      findsNothing,
+    );
+    expect(find.textContaining('Also a permanent code'), findsOneWidget);
+
+    expect(find.text('No sign of recent clearing'), findsOneWidget);
+    expect(permanentRow('P0420'), findsOneWidget);
+    expect(
+      find.textContaining('P0420 is also kept as a permanent code'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Was the fault behind'), findsNothing);
+  });
+
+  testWidgets('healthy car: none, said plainly', (tester) async {
+    final f = await scanned(tester, SimulationScenario.healthyDriving);
+    await show(tester, f);
+    expect(find.text('No fault codes'), findsOneWidget);
+    expect(find.text('Permanent codes'), findsNothing);
+    expect(permanentRow('None'), findsOneWidget);
+  });
+
+  testWidgets('older car: not reported, never “none”', (tester) async {
+    final f = await scanned(tester, SimulationScenario.legacyIso9141);
+    await show(tester, f);
+    expect(permanentRow('Not reported by this car'), findsOneWidget);
+    expect(permanentRow('None'), findsNothing);
+    expect(find.text('Permanent codes'), findsNothing);
+  });
+
+  testWidgets('stored codes that could not be read stay unknown, even with '
+      'a permanent code', (tester) async {
+    final f = await scripted(tester, {
+      '03': ['NO DATA\r\r>'],
+      '07': ['NO DATA\r\r>'],
+      '0101': ['7E80641010007650000\r\r>'],
+      '0A': ['7E8044A010420000000\r\r>'], // P0420
+    });
+    await show(tester, f);
+    expect(find.text('Result unknown'), findsOneWidget);
+    expect(find.text('Couldn’t read the codes'), findsOneWidget);
+    expect(find.textContaining('not an all-clear'), findsOneWidget);
+    expect(find.text('1 permanent code'), findsNothing);
+    expect(find.text('Permanent codes'), findsOneWidget);
+    expect(tile('P0420'), findsOneWidget);
+  });
+
+  for (final scenario in [
+    SimulationScenario.recentlyCleared,
+    SimulationScenario.checkEngine,
+  ]) {
+    testWidgets('fits at 200% text on a 320-point phone: ${scenario.name}', (
+      tester,
+    ) async {
+      final f = await scanned(tester, scenario);
+      await show(tester, f, size: const Size(320, 568), text: 2);
+      final scroll = find.byType(Scrollable).first;
+      for (var i = 0; i < 80; i++) {
+        expect(tester.takeException(), isNull);
+        final pos = tester.state<ScrollableState>(scroll).position;
+        if (pos.pixels >= pos.maxScrollExtent) break;
+        await tester.drag(scroll, const Offset(0, -300));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(tester.takeException(), isNull);
+      // The code's tile is still a comfortable target.
+      final box = tester.getSize(
+        find.descendant(of: tile('P0420'), matching: find.byType(MghCard)),
+      );
+      expect(box.height, greaterThanOrEqualTo(44));
+    });
+  }
+}

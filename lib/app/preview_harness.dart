@@ -1,30 +1,38 @@
-import 'package:flutter/foundation.dart';
-
 import '../transport/simulated/simulated_vehicle.dart';
 import 'app_services.dart';
+import 'preview_env.dart';
 
-/// Screenshot/preview helper for the web preview build ONLY.
+/// Screenshot/preview helper for preview builds ONLY.
 ///
-/// Active only when compiled with `--dart-define=PREVIEW=true` AND running on
-/// the web. It reads `?screen=…&scenario=…` from the URL, skips onboarding and
-/// connects the clearly-labelled simulated scanner. It is a no-op in every
-/// iOS/Android build.
+/// Active only when compiled with `--dart-define=PREVIEW=true`, so it is a
+/// no-op in every App Store build. On the web it reads `?screen=…&scenario=…`
+/// from the URL; in the iOS Simulator it reads the same keys from
+/// `Documents/preview.json` in the app container. It skips onboarding and
+/// connects the clearly-labelled simulated scanner.
 class PreviewHarness {
   const PreviewHarness._();
 
-  static const bool enabled = bool.fromEnvironment('PREVIEW') && kIsWeb;
+  static const bool enabled = bool.fromEnvironment('PREVIEW');
 
   static String screen = '';
   static int initialTab = 0;
 
+  /// Every option given to the preview (e.g. `metric` for a metric page).
+  static Map<String, String> params = const {};
+
   static Future<void> apply(AppServices s) async {
     if (!enabled) return;
-    final q = Uri.base.queryParameters;
+    final q = await previewParameters();
+    params = q;
     screen = q['screen'] ?? '';
     if (screen.isEmpty || screen == 'onboarding') return;
 
     await s.settings.completeOnboarding();
-    if (q['vehicle'] != 'none') {
+    // Steady-state shots: the one-time "check live data only when parked"
+    // card has been seen, unless the preview asks for it (`safety: show`).
+    if (q['safety'] != 'show') await s.settings.acknowledgeLiveDataSafety();
+    // Simulator launches keep their storage, so add the sample car only once.
+    if (q['vehicle'] != 'none' && s.vehicles.vehicles.isEmpty) {
       await s.vehicles.add(
         make: 'Toyota',
         model: 'HiLux SR5',
@@ -36,7 +44,8 @@ class PreviewHarness {
     initialTab = switch (screen) {
       'faults' || 'fault' => 1,
       'ai' => 2,
-      'garage' => 3,
+      'shop' => 3,
+      'garage' => 4,
       _ => 0,
     };
     if (screen == 'disconnected' || screen == 'connect') return;

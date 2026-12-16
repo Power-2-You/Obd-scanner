@@ -16,6 +16,9 @@ export const LIMITS = Object.freeze({
 });
 
 const DTC = /^[PCBU][0-3][0-9A-F]{3}$/;
+// How far the fault-code read got. An empty faultCodes list only means "no
+// faults" when this is 'complete'.
+export const FAULT_SCAN = Object.freeze(['notScanned', 'unreadable', 'storedOnly', 'complete']);
 // 17-char VIN alphabet token containing at least one non-hex letter.
 const VIN = /(?<![A-Z0-9])(?=[A-HJ-NPR-Z0-9]{0,16}[G-HJ-NPR-Z])[A-HJ-NPR-Z0-9]{17}(?![A-Z0-9])/gi;
 
@@ -133,6 +136,7 @@ export function parseMechanicRequest(body) {
       unsupported,
       milOn: typeof c.milOn === 'boolean' ? c.milOn : null,
       reportedDtcCount: Number.isInteger(c.reportedDtcCount) ? c.reportedDtcCount : null,
+      faultScan: FAULT_SCAN.includes(c.faultScan) ? c.faultScan : null,
       protocol: str(c.protocol, 80, 'protocol'),
     },
   };

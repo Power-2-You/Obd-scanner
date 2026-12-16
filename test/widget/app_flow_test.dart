@@ -8,6 +8,8 @@ import 'package:my_garage_hero_iq/ai/ai_models.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
+import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
+import 'package:my_garage_hero_iq/presentation/widgets/gauges.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 import 'package:my_garage_hero_iq/transport/ble/ble_gateway.dart';
 import 'package:my_garage_hero_iq/transport/obd_transport.dart';
@@ -99,7 +101,7 @@ Future<AppServices> boot(WidgetTester tester, {AiMechanicService? ai}) async {
     gateway: NoRadioGateway(),
     aiService: ai ?? const UnconfiguredAiMechanicService(),
   );
-  await tester.pumpWidget(MghApp(services: services));
+  await tester.pumpWidget(MghApp(services: services, showSplash: false));
   await tester.pump();
   return services;
 }
@@ -123,7 +125,7 @@ void main() {
     final s = await boot(tester);
     expect(find.text('Your IQ just got smarter.'), findsOneWidget);
 
-    await tester.tap(find.text('Skip'));
+    await tester.tap(find.text('Skip intro'));
     await settle(tester, steps: 5);
     expect(find.text('Allow Bluetooth'), findsOneWidget);
     await tester.tap(find.text('Connect My IQ'));
@@ -150,9 +152,13 @@ void main() {
     await tester.tap(find.text('Done'));
     await settle(tester, steps: 30);
 
-    // Dashboard: simulated banner + live RPM gauge.
-    expect(find.textContaining('SIMULATED DATA'), findsWidgets);
-    expect(find.text('ENGINE'), findsOneWidget);
+    // Dashboard: simulated banner + live RPM gauge. ("Engine" is also a
+    // filter chip and a section further down, so look for the dial itself.)
+    expect(find.textContaining('Simulated data'), findsWidgets);
+    expect(
+      find.byWidgetPredicate((w) => w is ArcGauge && w.label == 'Engine'),
+      findsOneWidget,
+    );
     expect(s.live.polling, isTrue);
     expect(s.live.readings[Pids.rpm]?.hasValue, isTrue);
     // No saved device for simulated connections.
@@ -174,13 +180,16 @@ void main() {
 
     await tester.tap(find.text('Faults'));
     await settle(tester, steps: 4);
+    // Clear of the floating tab bar, as a person would scroll it.
+    await tester.ensureVisible(find.text('Scan for codes'));
+    await settle(tester, steps: 2);
     await tester.tap(find.text('Scan for codes'));
     await settle(tester, steps: 30);
 
     expect(find.text('P0301'), findsOneWidget);
     expect(find.text('Cylinder 1 Misfire Detected'), findsOneWidget);
-    await tester.scrollUntilVisible(find.textContaining('PENDING CODES'), 200);
-    expect(find.textContaining('PENDING CODES'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('Pending codes'), 200);
+    expect(find.textContaining('Pending codes'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('P0301'), -200);
     expect(
       find.textContaining(RegExp('clear codes', caseSensitive: false)),
@@ -189,7 +198,7 @@ void main() {
 
     await tester.tap(find.text('P0301'));
     await settle(tester, steps: 10);
-    expect(find.text('CONFIRMED FROM YOUR VEHICLE'), findsOneWidget);
+    expect(find.text('Confirmed from your vehicle'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Further diagnosis required'),
       250,
@@ -220,10 +229,16 @@ void main() {
     unawaited(s.faults.scan());
     await settle(tester, steps: 20);
 
-    await tester.tap(find.text('AI Mechanic'));
+    await tester.tap(find.text(HomeTabs.mechanicLabel));
     await settle(tester, steps: 4);
     await tester.tap(find.text('Is it safe to keep driving?'));
     await settle(tester, steps: 10);
+    // The first question comes with a plain "what gets sent" disclosure.
+    expect(find.text('Before you ask'), findsOneWidget);
+    expect(ai.last, isNull, reason: 'nothing is sent before they agree');
+    await tester.tap(find.text('Continue'));
+    await settle(tester, steps: 10);
+    expect(s.settings.aiDisclosureAccepted, isTrue);
 
     expect(find.text('Confirmed diagnostic data'), findsOneWidget);
     expect(find.text('Possible causes'), findsOneWidget);
@@ -236,6 +251,33 @@ void main() {
       ai.last!.context.faultCodes.map((c) => c['code']),
       contains('P0301'),
     );
+
+    await shutdown(tester, s);
+  });
+
+  testWidgets('declining the AI disclosure sends nothing and asks again', (
+    tester,
+  ) async {
+    final ai = FakeAi();
+    final s = await boot(tester, ai: ai);
+    await s.settings.completeOnboarding();
+    await settle(tester, steps: 4);
+
+    await tester.tap(find.text(HomeTabs.mechanicLabel));
+    await settle(tester, steps: 4);
+    await tester.tap(find.text('Is it safe to keep driving?'));
+    await settle(tester, steps: 6);
+    expect(find.text('Before you ask'), findsOneWidget);
+
+    await tester.tap(find.text('Not now'));
+    await settle(tester, steps: 6);
+    expect(ai.last, isNull);
+    expect(s.settings.aiDisclosureAccepted, isFalse);
+
+    // Asking again brings the disclosure back rather than assuming a yes.
+    await tester.tap(find.text('Is it safe to keep driving?'));
+    await settle(tester, steps: 6);
+    expect(find.text('Before you ask'), findsOneWidget);
 
     await shutdown(tester, s);
   });

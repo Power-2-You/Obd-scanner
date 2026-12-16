@@ -38,8 +38,16 @@ class ExchangeRecord {
 ///
 /// * Commands are strictly serialised – the ELM327 processes one at a time.
 /// * Each command has a timeout. After a timeout the channel resynchronises by
-///   waiting briefly for the late prompt before sending anything else, so a
-///   late response is never attributed to the next command.
+///   waiting for the late prompt before sending anything else, so a late
+///   response is not attributed to the next command. The wait is bounded by
+///   [resyncWindow] and by the timed-out command's own `resync` (twice its
+///   timeout unless it says otherwise), so a quick request whose reply was
+///   lost does not stall the next one for seconds.
+/// * Callers can pass an `accept` predicate. A reply that carries data but
+///   fails it (for example the late answer to an earlier request) is dropped
+///   and the channel keeps waiting for the real reply within the timeout.
+///   That also covers a reply later than the resync wait, unless it answers
+///   the very same request (the same command sent again).
 /// * Transient adapter errors (BUS BUSY, STOPPED, …) and timeouts can be
 ///   retried a bounded number of times.
 /// * Every command is checked against [CommandPolicy] and refused unless the
@@ -48,7 +56,8 @@ class ElmChannel {
   ElmChannel({
     required this.transport,
     required this.log,
-    this.resyncWindow = const Duration(milliseconds: 1500),
+    this.resyncWindow = const Duration(seconds: 4),
+    this.defaultTimeout = const Duration(seconds: 3),
     this.historyCapacity = 300,
   }) {
     _sub = transport.incoming.listen(_onBytes);
@@ -60,6 +69,9 @@ class ElmChannel {
   final ObdTransport transport;
   final DiagnosticLog log;
   final Duration resyncWindow;
+
+  /// Used by [send] when the caller gives no timeout.
+  final Duration defaultTimeout;
   final int historyCapacity;
 
   final ResponseFramer _framer = ResponseFramer();
@@ -67,9 +79,13 @@ class ElmChannel {
   late final StreamSubscription<Uint8List> _sub;
   late final StreamSubscription<LinkState> _stateSub;
 
-  Completer<String>? _pending;
+  _Pending? _pending;
   Completer<void>? _latePrompt;
   bool _awaitingLatePrompt = false;
+
+  /// How long to wait for the late prompt of the command that last timed
+  /// out (see [send]'s `resync`).
+  Duration? _lateWait;
   Future<void> _tail = Future.value();
   bool _closed = false;
 
@@ -80,15 +96,37 @@ class ElmChannel {
 
   /// Queues [command]. Completes with the parsed reply, or throws
   /// [ObdException] / [TransportException].
+  ///
+  /// [accept] is consulted for every reply that carries data. Returning false
+  /// drops that reply (it belongs to some other request) and keeps waiting.
+  /// Replies with no data (NO DATA, UNABLE TO CONNECT, …) always pass through.
+  ///
+  /// [resync] bounds how long, should [command] time out, the channel then
+  /// waits for its late reply before sending anything else: twice [timeout]
+  /// when not given, and never more than [resyncWindow]. A request answered
+  /// by the scanner itself, whose reply is lost rather than held up by the
+  /// car, can pass a shorter one.
   Future<ElmReply> send(
     String command, {
-    Duration timeout = const Duration(seconds: 3),
+    Duration? timeout,
     int retries = 0,
+    bool Function(ElmReply reply)? accept,
+    Duration? resync,
   }) {
     final result = Completer<ElmReply>();
+    final wait = timeout ?? defaultTimeout;
+    final lateWait = resync ?? wait * 2;
     _tail = _tail.then((_) async {
       try {
-        result.complete(await _sendWithRetries(command, timeout, retries));
+        result.complete(
+          await _sendWithRetries(
+            command,
+            wait,
+            retries,
+            accept,
+            lateWait < resyncWindow ? lateWait : resyncWindow,
+          ),
+        );
       } catch (e, st) {
         result.completeError(e, st);
       }
@@ -100,11 +138,13 @@ class ElmChannel {
     String command,
     Duration timeout,
     int retries,
+    bool Function(ElmReply reply)? accept,
+    Duration resync,
   ) async {
     var attempt = 0;
     while (true) {
       try {
-        final reply = await _sendOnce(command, timeout);
+        final reply = await _sendOnce(command, timeout, accept, resync);
         if (reply.status.isTransient && attempt < retries) {
           attempt++;
           log.warn(
@@ -128,7 +168,12 @@ class ElmChannel {
     }
   }
 
-  Future<ElmReply> _sendOnce(String command, Duration timeout) async {
+  Future<ElmReply> _sendOnce(
+    String command,
+    Duration timeout,
+    bool Function(ElmReply reply)? accept,
+    Duration resync,
+  ) async {
     if (_closed) {
       throw const ObdException(ObdFailure.notReady, 'Scanner session closed.');
     }
@@ -161,7 +206,7 @@ class ElmChannel {
     if (_awaitingLatePrompt) await _waitForLatePrompt();
 
     _framer.reset();
-    final pending = Completer<String>();
+    final pending = _Pending(command, accept);
     _pending = pending;
     final started = DateTime.now();
     final sw = Stopwatch()..start();
@@ -182,10 +227,11 @@ class ElmChannel {
 
     final String raw;
     try {
-      raw = await pending.future.timeout(timeout);
+      raw = await pending.completer.future.timeout(timeout);
     } on TimeoutException {
       _pending = null;
       _awaitingLatePrompt = true;
+      _lateWait = resync;
       timeouts++;
       log.warn(
         LogCategory.rx,
@@ -219,9 +265,17 @@ class ElmChannel {
     }
     for (final r in responses) {
       final p = _pending;
-      if (p != null && !p.isCompleted) {
+      if (p != null && !p.completer.isCompleted) {
+        if (!p.accepts(r)) {
+          log.warn(
+            LogCategory.rx,
+            'Dropped a reply that does not answer ${p.command}: '
+            '${Redactor.text(_printable(r))}',
+          );
+          continue;
+        }
         _pending = null;
-        p.complete(r);
+        p.completer.complete(r);
       } else if (_awaitingLatePrompt) {
         _awaitingLatePrompt = false;
         log.debug(LogCategory.rx, 'Discarded late response: ${_printable(r)}');
@@ -237,7 +291,7 @@ class ElmChannel {
     final c = Completer<void>();
     _latePrompt = c;
     try {
-      await c.future.timeout(resyncWindow);
+      await c.future.timeout(_lateWait ?? resyncWindow);
     } on TimeoutException {
       log.debug(LogCategory.rx, 'No late prompt; continuing');
     } finally {
@@ -249,8 +303,8 @@ class ElmChannel {
   void _failPending() {
     final p = _pending;
     _pending = null;
-    if (p != null && !p.isCompleted) {
-      p.completeError(
+    if (p != null && !p.completer.isCompleted) {
+      p.completer.completeError(
         const TransportException(
           TransportFailure.disconnected,
           'The scanner disconnected.',
@@ -290,5 +344,29 @@ class ElmChannel {
     _failPending();
     await _sub.cancel();
     await _stateSub.cancel();
+  }
+}
+
+/// The request currently awaiting its reply.
+class _Pending {
+  _Pending(this.command, this.accept);
+
+  final String command;
+  final bool Function(ElmReply reply)? accept;
+  final Completer<String> completer = Completer<String>();
+
+  /// Whether [raw] may answer [command]. Anything the predicate cannot judge
+  /// (status-only replies, a throwing predicate) is let through so a real
+  /// answer is never withheld from the caller.
+  bool accepts(String raw) {
+    final check = accept;
+    if (check == null) return true;
+    final reply = ElmReply.parse(command, raw);
+    if (!reply.isOk) return true;
+    try {
+      return check(reply);
+    } catch (_) {
+      return true;
+    }
   }
 }

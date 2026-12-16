@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../core/errors/app_exception.dart';
 import '../core/telemetry/diagnostic_log.dart';
 import '../dtc/dtc.dart';
+import '../dtc/freeze_frame.dart';
 import 'commands/elm_channel.dart';
 import 'obd_protocol.dart';
 import 'parsing/elm_reply.dart';
@@ -78,17 +79,50 @@ class PidReading {
     this.ecu,
     this.raw,
     this.message,
+    this.isStale = false,
+    this.text,
   });
 
   final int pid;
   final ReadingStatus status;
+
+  /// When the scanner produced this reading.
   final DateTime time;
+
+  /// Decoded value. For enumerated parameters ([PidDefinition.isText]) this
+  /// is the raw code; [text] says what it means.
   final double? value;
   final String? ecu;
   final String? raw;
   final String? message;
 
-  bool get hasValue => status == ReadingStatus.live && value != null;
+  /// Plain-English meaning of an enumerated parameter, e.g. "Closed loop
+  /// (using oxygen sensor)". Null for measurements.
+  final String? text;
+
+  /// True once a later attempt to refresh this reading failed (timeout,
+  /// dropped link). The number is the last one the vehicle gave and is no
+  /// longer known to be current, so it is never reported as a value.
+  final bool isStale;
+
+  bool get hasValue =>
+      status == ReadingStatus.live && value != null && !isStale;
+
+  /// Time since the scanner produced this reading.
+  Duration age([DateTime? now]) => (now ?? DateTime.now()).difference(time);
+
+  /// Same reading, flagged as no longer current.
+  PidReading asStale() => PidReading(
+    pid: pid,
+    status: status,
+    time: time,
+    value: value,
+    ecu: ecu,
+    raw: raw,
+    message: message,
+    isStale: true,
+    text: text,
+  );
 }
 
 @immutable
@@ -108,6 +142,10 @@ class DtcReadResult {
   final List<String> respondingModules;
   final List<String> problems;
   final ElmStatus? rawStatus;
+
+  /// True when at least one module returned a valid answer. Only then does an
+  /// empty [codes] list mean "no codes"; otherwise it means "unknown".
+  bool get answered => respondingModules.isNotEmpty;
 }
 
 /// Drives an ELM327-compatible interpreter through identification,
@@ -248,15 +286,23 @@ class Elm327Session {
 
   // -------------------------------------------------------- capabilities --
 
-  /// Queries supported PIDs (0100, then 0120/0140 when advertised) and the
-  /// detected bus protocol. The first request triggers the adapter's
-  /// automatic protocol search, which can take several seconds.
+  /// Queries supported PIDs (0100, then each further bitmap 0120 … 01A0 for
+  /// as long as the previous one advertises it) and the detected bus
+  /// protocol. The first request triggers the adapter's automatic protocol
+  /// search, which can take several seconds.
+  ///
+  /// A range whose bitmap could not be read (no answer, NO DATA or an
+  /// unreadable reply) stays unknown (not "unsupported"), and so do the
+  /// ones after it; the vehicle already answered 0100, so that never fails
+  /// the connection. Once a bitmap says nothing follows, every later range
+  /// is known to be unsupported without asking.
   Future<SupportedPids> discoverSupportedPids() async {
     _requireReady();
     final first = await channel.send(
       '0100',
       timeout: const Duration(seconds: 20),
       retries: 1,
+      accept: _answers(0x41, pid: 0x00),
     );
     _throwIfVehicleUnreachable(first);
 
@@ -266,8 +312,19 @@ class Elm327Session {
     }
     log.info(LogCategory.connection, 'Vehicle protocol: ${protocol.label}');
 
-    var result = _mergeBitmap(SupportedPids.none, 0x00, first);
-    const ranges = [0x20, 0x40];
+    // A reply with data but no `41 00` frame tells us nothing about the
+    // vehicle; do not turn it into "no PIDs are supported".
+    final initial = _mergeBitmap(SupportedPids.none, 0x00, first);
+    if (initial == null) {
+      log.warn(LogCategory.parser, 'No valid 41 00 frame in the 0100 reply');
+      throw ObdException(
+        ObdFailure.malformedResponse,
+        'The vehicle\'s reply could not be understood. Try again.',
+        detail: first.raw.trim(),
+      );
+    }
+    var result = initial;
+    final ranges = SupportedPids.rangeBases.skip(1).toList();
     for (final base in ranges) {
       if (!result.supports(base)) {
         // The vehicle reports no PIDs beyond this point: mark the remaining
@@ -278,13 +335,37 @@ class Elm327Session {
         break;
       }
       final cmd = '01${base.toRadixString(16).padLeft(2, '0').toUpperCase()}';
-      final r = await channel.send(
-        cmd,
-        timeout: const Duration(seconds: 4),
-        retries: 1,
-      );
+      final ElmReply r;
+      try {
+        r = await channel.send(
+          cmd,
+          timeout: const Duration(seconds: 4),
+          retries: 1,
+          accept: _answers(0x41, pid: base),
+        );
+      } on ObdException catch (e) {
+        // Only silence is shrugged off here. A dropped link
+        // (TransportException) or a closed session still ends the attempt.
+        if (e.failure != ObdFailure.timeout) rethrow;
+        log.warn(
+          LogCategory.connection,
+          'Supported-PID range $cmd: '
+          '${e.userMessage} It stays unknown.',
+        );
+        break;
+      }
       if (!r.isOk) break;
-      result = _mergeBitmap(result, base, r);
+      final merged = _mergeBitmap(result, base, r);
+      if (merged == null) {
+        // Unreadable: leave this range unknown instead of "unsupported".
+        log.warn(
+          LogCategory.parser,
+          'No valid 41 ${base.toRadixString(16).toUpperCase()} frame in '
+          'the reply',
+        );
+        break;
+      }
+      result = merged;
     }
     supported = result;
     log.info(
@@ -294,17 +375,21 @@ class Elm327Session {
     return result;
   }
 
-  SupportedPids _mergeBitmap(SupportedPids current, int base, ElmReply reply) {
+  /// Folds a `41 <base>` bitmap reply into [current]. Null when the reply
+  /// contains no such frame.
+  SupportedPids? _mergeBitmap(SupportedPids current, int base, ElmReply reply) {
     final parsed = _parse(reply);
     var merged = current.merge(base, {});
+    var found = false;
     for (final m in parsed.messages) {
       if (m.data.length >= 6 && m.data[0] == 0x41 && m.data[1] == base) {
         final pids = SupportedPids.decodeBitmap(base, m.data.sublist(2, 6));
         supportedByModule.putIfAbsent(m.ecuLabel, () => {}).addAll(pids);
         merged = merged.merge(base, pids);
+        found = true;
       }
     }
-    return merged;
+    return found ? merged : null;
   }
 
   void _throwIfVehicleUnreachable(ElmReply r) {
@@ -357,7 +442,11 @@ class Elm327Session {
       );
     }
     final cmd = '01${pid.toRadixString(16).padLeft(2, '0').toUpperCase()}';
-    final reply = await channel.send(cmd, retries: 1);
+    final reply = await channel.send(
+      cmd,
+      retries: 1,
+      accept: _answers(0x41, pid: pid),
+    );
     if (reply.status == ElmStatus.noData) {
       return PidReading(
         pid: pid,
@@ -412,9 +501,12 @@ class Elm327Session {
     final value = pid == Pids.monitorStatus
         ? MonitorStatus.decode(payload).dtcCount.toDouble()
         : def!.decode(payload);
+    final text = def?.describe?.call(payload);
     log.debug(
       LogCategory.decode,
-      '${def?.shortName ?? 'Monitor status'} = ${value.toStringAsFixed(def?.decimals ?? 0)} ${def?.unit ?? 'DTCs'} (${m.ecuLabel})',
+      '${def?.shortName ?? 'Monitor status'} = '
+      '${text ?? '${value.toStringAsFixed(def?.decimals ?? 0)} ${def?.unit ?? 'DTCs'}'}'
+      ' (${m.ecuLabel})',
     );
     return PidReading(
       pid: pid,
@@ -423,31 +515,201 @@ class Elm327Session {
       value: value,
       ecu: m.ecuLabel,
       raw: reply.raw,
+      text: text,
     );
   }
 
-  /// Reads mode 01 PID 01 – MIL state and number of stored emission DTCs.
+  /// Reads mode 01 PID 01 – check-engine light, number of stored emission
+  /// DTCs and the readiness monitors.
+  ///
+  /// When several modules answer, codes are added up, the light is on if any
+  /// module says so, and a test only counts as complete when no module
+  /// reports it incomplete. The engine module's engine type decides how
+  /// bytes C/D are read.
   Future<MonitorStatus?> readMonitorStatus() async {
     _requireReady();
     if (supported.knows(Pids.monitorStatus) &&
         !supported.supports(Pids.monitorStatus)) {
       return null;
     }
-    final reply = await channel.send('0101', retries: 1);
+    final reply = await channel.send(
+      '0101',
+      retries: 1,
+      accept: _answers(0x41, pid: 0x01),
+    );
     if (!reply.isOk) return null;
-    final parsed = _parse(reply);
+    final parts =
+        _parse(reply).messages
+            .where(
+              (m) =>
+                  m.data.length >= 6 && m.data[0] == 0x41 && m.data[1] == 0x01,
+            )
+            .toList()
+          ..sort((a, b) => _ecuRank(a).compareTo(_ecuRank(b)));
+    if (parts.isEmpty) return null;
     var total = 0;
     var mil = false;
-    var any = false;
-    for (final m in parsed.messages) {
-      if (m.data.length >= 6 && m.data[0] == 0x41 && m.data[1] == 0x01) {
-        final s = MonitorStatus.decode(m.data.sublist(2));
-        total += s.dtcCount;
-        mil = mil || s.milOn;
-        any = true;
+    final ignitionBit = parts.first.data[3] & 0x08;
+    var b = ignitionBit;
+    var c = 0;
+    var d = 0;
+    for (final m in parts) {
+      final s = MonitorStatus.decode(m.data.sublist(2, 6));
+      total += s.dtcCount;
+      mil = mil || s.milOn;
+      // Common tests: available bits 0–2, incomplete bits 4–6.
+      b |= m.data[3] & 0x77;
+      // Bytes C/D mean different tests for spark and compression engines.
+      if ((m.data[3] & 0x08) == ignitionBit) {
+        c |= m.data[4];
+        d |= m.data[5];
       }
     }
-    return any ? MonitorStatus(milOn: mil, dtcCount: total) : null;
+    final readiness = MonitorStatus.decode([0, b, c, d]);
+    return MonitorStatus(
+      milOn: mil,
+      dtcCount: total,
+      ignition: readiness.ignition,
+      monitors: readiness.monitors,
+    );
+  }
+
+  /// Parameters [readFreezeFrame] asks for, when the frame holds them. Bank
+  /// 2's trims (08, 09) matter for a bank 2 code such as P0174; a one-bank
+  /// engine's frame doesn't list them, so they cost nothing there.
+  static const List<int> freezeFramePids = [
+    0x03,
+    0x04,
+    0x05,
+    0x06,
+    0x07,
+    0x08,
+    0x09,
+    0x0B,
+    0x0C,
+    0x0D,
+    0x0E,
+    0x0F,
+    0x10,
+    0x11,
+    0x42,
+    0x1F,
+  ];
+
+  /// Reads freeze frame 0 (mode 02): the readings the vehicle saved when it
+  /// stored a trouble code.
+  ///
+  /// Returns null when no module has a frame stored (`42 02 00 00 00`) or
+  /// the vehicle does not answer mode 02. Parameters the frame does not hold
+  /// are left out. The frame's parameter list and every value come only from
+  /// the module that stored it: another module's snapshot (a transmission
+  /// with its own frame, say) is never mixed in. Throws [ObdException] /
+  /// [TransportException] only when the first request fails; if the scanner
+  /// stops answering part-way, the values read so far are returned.
+  Future<FreezeFrame?> readFreezeFrame() async {
+    _requireReady();
+    final trigger = await channel.send(
+      '020200',
+      retries: 1,
+      accept: _answers(0x42, pid: 0x02),
+    );
+    if (!trigger.isOk) return null;
+    ObdMessage? source;
+    String? code;
+    for (final m in _frameMessages(trigger, 0x02, 2)) {
+      code = DtcCodec.decode(m.data[3], m.data[4]);
+      if (code != null) {
+        source = m;
+        break;
+      }
+    }
+    if (source == null) {
+      log.info(LogCategory.decode, 'No freeze frame stored');
+      return null;
+    }
+
+    // Which of PIDs 01–20 the frame holds. If this cannot be read from the
+    // module that stored the frame, every parameter is tried and the ones
+    // the frame lacks answer NO DATA – another module's list is no guide.
+    Set<int>? holds;
+    try {
+      final bitmap = await channel.send(
+        '020000',
+        retries: 1,
+        accept: _answers(0x42, pid: 0x00),
+      );
+      final frames = _frameMessages(bitmap, 0x00, 4, only: source.ecu);
+      if (frames.isNotEmpty) {
+        holds = SupportedPids.decodeBitmap(0x00, frames.first.data.sublist(3));
+      }
+    } on ObdException catch (e) {
+      log.warn(LogCategory.decode, 'Freeze frame PID list: ${e.userMessage}');
+    }
+
+    final values = <int, double>{};
+    for (final pid in freezeFramePids) {
+      if (holds != null && pid <= 0x20 && !holds.contains(pid)) continue;
+      final def = Pids.all[pid]!;
+      final ElmReply reply;
+      try {
+        reply = await channel.send(
+          '02${Pids.hex(pid)}00',
+          retries: 1,
+          accept: _answers(0x42, pid: pid),
+        );
+      } on ObdException catch (e) {
+        // The scanner stopped answering: keep what was read rather than
+        // spend several seconds on each remaining parameter.
+        log.warn(
+          LogCategory.decode,
+          'Freeze frame read stopped at ${Pids.hex(pid)}: ${e.userMessage}',
+        );
+        break;
+      }
+      final frames = _frameMessages(
+        reply,
+        pid,
+        def.dataBytes,
+        only: source.ecu,
+      );
+      if (frames.isEmpty) continue;
+      values[pid] = def.decode(frames.first.data.sublist(3));
+    }
+    log.info(
+      LogCategory.decode,
+      'Freeze frame for $code: ${values.length} value(s) (${source.ecuLabel})',
+    );
+    return FreezeFrame(
+      triggerCode: code,
+      values: Map.unmodifiable(values),
+      readAt: DateTime.now(),
+      ecu: source.ecuLabel,
+    );
+  }
+
+  /// Complete `42 <pid> 00` (frame 0) messages in [reply] carrying at least
+  /// [bytes] data bytes, the engine module's first. With [only], just that
+  /// module's messages. Without headers every message has the address -1,
+  /// so modules cannot be told apart and none are dropped.
+  List<ObdMessage> _frameMessages(
+    ElmReply reply,
+    int pid,
+    int bytes, {
+    int? only,
+  }) {
+    if (!reply.isOk) return const [];
+    return _parse(reply).messages
+        .where(
+          (m) =>
+              !m.partial &&
+              (only == null || m.ecu == only) &&
+              m.data.length >= 3 + bytes &&
+              m.data[0] == 0x42 &&
+              m.data[1] == pid &&
+              m.data[2] == 0x00,
+        )
+        .toList()
+      ..sort((a, b) => _ecuRank(a).compareTo(_ecuRank(b)));
   }
 
   Future<DtcReadResult> readDtcs(DtcStatus kind) async {
@@ -457,11 +719,30 @@ class Elm327Session {
       DtcStatus.pending => ('07', 0x47),
       DtcStatus.permanent => ('0A', 0x4A),
     };
-    final reply = await channel.send(
+    var reply = await channel.send(
       mode,
-      timeout: const Duration(seconds: 6),
+      // Permanent codes came with 2010-on (CAN) cars, which answer quickly:
+      // the channel's usual wait is plenty, and a car or scanner that
+      // ignores the request holds the scan up for less.
+      timeout: kind == DtcStatus.permanent ? null : const Duration(seconds: 6),
       retries: 1,
+      accept: _answers(responseService),
     );
+    // Slow ISO 9141 / KWP modules often miss the first request while they
+    // wake up. Ask once more, with more patience, before giving up. Mode 0A
+    // legitimately gets no answer on many vehicles, so it is not retried.
+    if (reply.status == ElmStatus.noData && kind != DtcStatus.permanent) {
+      log.warn(
+        LogCategory.decode,
+        'No answer to mode $mode – asking once more',
+      );
+      reply = await channel.send(
+        mode,
+        timeout: const Duration(seconds: 12),
+        retries: 1,
+        accept: _answers(responseService),
+      );
+    }
     if (reply.status == ElmStatus.noData) {
       return DtcReadResult(
         status: kind,
@@ -469,6 +750,18 @@ class Elm327Session {
         respondingModules: const [],
         rawStatus: reply.status,
         problems: const ['No module answered this request.'],
+      );
+    }
+    // Some scanners don't know mode 0A and answer "?". Like NO DATA, that
+    // leaves permanent codes unreported – unknown, never "none".
+    if (kind == DtcStatus.permanent &&
+        reply.status == ElmStatus.unknownCommand) {
+      return DtcReadResult(
+        status: kind,
+        codes: const [],
+        respondingModules: const [],
+        rawStatus: reply.status,
+        problems: const ['The scanner doesn’t support this request.'],
       );
     }
     if (!reply.isOk) {
@@ -524,6 +817,7 @@ class Elm327Session {
       '0902',
       timeout: const Duration(seconds: 6),
       retries: 1,
+      accept: _answers(0x49, pid: 0x02),
     );
     if (!reply.isOk) return null;
     for (final m in _parse(reply).messages) {
@@ -542,8 +836,22 @@ class Elm327Session {
   }
 
   /// Voltage measured by the adapter at OBD pin 16 (battery feed).
-  Future<double?> readAdapterVoltage() async {
-    final r = await channel.send('ATRV');
+  ///
+  /// [timeout] bounds the wait for this one reply (the channel's default
+  /// when null). A tight sampler such as the battery test's starting step
+  /// passes a short one, so a single missed reply costs a moment rather
+  /// than the usual few seconds. That includes the wait, before the next
+  /// request, for the lost reply to turn up after all: the scanner answers
+  /// `ATRV` from its own pin, without asking the car, so a reply not back
+  /// within [timeout] is lost, not held up, and waiting as long again is
+  /// plenty. A late answer from the vehicle is never taken for the voltage.
+  Future<double?> readAdapterVoltage({Duration? timeout}) async {
+    final r = await channel.send(
+      'ATRV',
+      timeout: timeout,
+      resync: timeout,
+      accept: (reply) => reply.lines.isEmpty || !reply.lines.every(_isBusFrame),
+    );
     if (!r.isOk || r.lines.isEmpty) return null;
     final m = RegExp(
       r'(\d{1,2}(?:\.\d{1,2})?)\s*V',
@@ -567,6 +875,45 @@ class Elm327Session {
     }
     return parsed;
   }
+
+  /// Predicate for [ElmChannel.send]: does [reply] answer a request whose
+  /// positive response starts with [service] (and, for modes 01/09, [pid])?
+  /// A reply that cannot be parsed at all is let through so the caller can
+  /// report it as malformed rather than waiting for a timeout – except the
+  /// scanner's own voltage reading, the late answer to an `ATRV`, which
+  /// never answers the vehicle.
+  bool Function(ElmReply) _answers(int service, {int? pid}) => (reply) {
+    final messages = FrameParser.parse(reply.lines, protocol).messages;
+    if (messages.isEmpty) {
+      return reply.lines.isEmpty || !reply.lines.every(_isVoltage);
+    }
+    return messages.any((m) {
+      if (m.data.isEmpty) return false;
+      if (m.data[0] == 0x7F) {
+        return m.data.length > 1 && m.data[1] == service - 0x40;
+      }
+      if (m.data[0] != service) return false;
+      return pid == null || (m.data.length > 1 && m.data[1] == pid);
+    });
+  };
+
+  static final RegExp _voltage = RegExp(
+    r'^\d{1,2}(\.\d{1,2})?V$',
+    caseSensitive: false,
+  );
+  static final RegExp _busFrame = RegExp(
+    r'^([0-9A-F]{6,}|[0-9A-F]:[0-9A-F]+)$',
+  );
+
+  /// A line such as `12.4V`: the scanner's reading of its own pin.
+  static bool _isVoltage(String line) =>
+      _voltage.hasMatch(line.replaceAll(' ', ''));
+
+  /// A line of hex – a service byte, a PID and data at the least, with or
+  /// without headers, spaces or an ISO-TP index: data from the vehicle bus,
+  /// never the scanner's own voltage.
+  static bool _isBusFrame(String line) =>
+      _busFrame.hasMatch(line.replaceAll(' ', '').toUpperCase());
 
   static int _ecuRank(ObdMessage m) => switch (m.ecu) {
     0x7E8 || 0x10 => 0,

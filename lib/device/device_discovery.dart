@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../core/telemetry/diagnostic_log.dart';
 import '../core/telemetry/redactor.dart';
 import '../transport/ble/ble_gateway.dart';
+import 'bluetooth_status.dart';
 import 'discovered_device.dart';
 
 /// Scans for nearby BLE devices and classifies them. Scanning is passive –
@@ -18,9 +19,15 @@ class DeviceDiscovery extends ChangeNotifier {
   BleAvailability availability = BleAvailability.unknown;
   bool scanning = false;
   String? error;
+
+  /// True when the only way forward is the system Settings app (Bluetooth
+  /// access was denied). The connect screen can offer an "Open Settings"
+  /// button; the [error] copy already tells the user where to go.
+  bool get needsSettings => availability == BleAvailability.unauthorized;
   final Map<String, DiscoveredDevice> _devices = {};
   StreamSubscription<BleScanHit>? _sub;
   Timer? _timer;
+  bool _starting = false;
   bool _disposed = false;
 
   List<DiscoveredDevice> get devices {
@@ -54,29 +61,34 @@ class DeviceDiscovery extends ChangeNotifier {
   }
 
   Future<void> start({Duration duration = const Duration(seconds: 12)}) async {
-    if (scanning) return;
+    // `scanning` is only set after the awaits below, so a second tap in that
+    // window must be turned away here or it would leak a second subscription.
+    if (scanning || _starting) return;
+    _starting = true;
+    try {
+      await _start(duration);
+    } finally {
+      _starting = false;
+    }
+  }
+
+  Future<void> _start(Duration duration) async {
     error = null;
     try {
-      await gateway.requestPermissions();
+      // Browsers have no permission step: the picker itself asks, and it must
+      // be opened straight from the tap.
+      if (!kIsWeb) await gateway.requestPermissions();
     } catch (e) {
-      error =
-          'Bluetooth permission is needed to find your IQ. '
-          'Open Settings › My Garage Hero IQ › Bluetooth and allow access.';
+      error = bluetoothPermissionMessage;
       log.warn(LogCategory.connection, 'Bluetooth permission denied: $e');
       availability = BleAvailability.unauthorized;
       _notify();
       return;
     }
     await refreshAvailability();
-    if (availability != BleAvailability.poweredOn) {
-      error = switch (availability) {
-        BleAvailability.poweredOff =>
-          'Bluetooth is turned off. Turn it on in Control Centre.',
-        BleAvailability.unauthorized => 'Bluetooth access is not allowed. Open Settings › My Garage Hero IQ › Bluetooth.',
-        BleAvailability.unsupported =>
-          'Bluetooth is not available on this device.',
-        _ => 'Bluetooth is not ready yet. Please try again.',
-      };
+    final blocked = bluetoothBlockedMessage(availability);
+    if (blocked != null) {
+      error = blocked;
       _notify();
       return;
     }
@@ -88,6 +100,7 @@ class DeviceDiscovery extends ChangeNotifier {
     scanning = true;
     _notify();
     log.info(LogCategory.connection, 'BLE scan started');
+    await _sub?.cancel();
     _sub = gateway.scanResults.listen(_onHit);
     try {
       await gateway.startScan();
@@ -101,7 +114,12 @@ class DeviceDiscovery extends ChangeNotifier {
 
   void _onHit(BleScanHit hit) {
     final isNew = !_devices.containsKey(hit.deviceId);
-    final d = DiscoveredDevice.fromScan(hit);
+    var d = DiscoveredDevice.fromScan(hit);
+    // A browser only reveals the one device the user picked in its own
+    // chooser, with no service list – so treat it as a candidate scanner.
+    if (kIsWeb && d.compatibility == DeviceCompatibility.unknown) {
+      d = d.asCandidate();
+    }
     _devices[hit.deviceId] = d;
     if (isNew) {
       log.debug(

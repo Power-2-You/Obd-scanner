@@ -1,5 +1,6 @@
 import 'dart:async';
-import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 
 import '../../core/errors/app_exception.dart';
 import '../../core/telemetry/diagnostic_log.dart';
@@ -24,6 +25,25 @@ class WifiElmTransport extends BaseTransport {
 
   static const String defaultHost = '192.168.0.10';
   static const int defaultPort = 35000;
+
+  /// iOS asks once before the app may reach a device on the local network.
+  /// If the person said no, every connection fails the same way as a
+  /// scanner that is not there, so the failure also points to that switch.
+  static const String localNetworkHelp =
+      'If iOS asked about finding devices on your local network, allow it in '
+      'Settings › Privacy & Security › Local Network › Garage Hero IQ, then '
+      'try again.';
+
+  /// What to say when no connection could be made to [host]:[port]. The
+  /// address and port are written apart, so at large text sizes neither
+  /// breaks mid-number.
+  @visibleForTesting
+  static String unreachableMessage(String host, int port) {
+    final ios = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    return 'Could not reach a Wi-Fi scanner at $host, port $port. Join the '
+        'scanner\'s Wi-Fi network in Settings first.'
+        '${ios ? ' $localNetworkHelp' : ''}';
+  }
 
   final String host;
   final int port;
@@ -81,8 +101,7 @@ class WifiElmTransport extends BaseTransport {
       setState(LinkState.disconnected);
       throw TransportException(
         TransportFailure.connectFailed,
-        'Could not reach a Wi-Fi scanner at $host:$port. Join the scanner\'s '
-        'Wi-Fi network in Settings first.',
+        unreachableMessage(host, port),
         detail: '$e',
       );
     }

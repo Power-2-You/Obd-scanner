@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/errors/app_exception.dart';
 import '../core/telemetry/diagnostic_log.dart';
+import '../core/telemetry/telemetry.dart';
 import 'ai_mechanic_service.dart';
 import 'ai_models.dart';
 
@@ -16,10 +17,15 @@ class AiExchange {
 }
 
 class AiMechanicController extends ChangeNotifier {
-  AiMechanicController({required this.service, required this.log});
+  AiMechanicController({
+    required this.service,
+    required this.log,
+    this.telemetry,
+  });
 
   final AiMechanicService service;
   final DiagnosticLog log;
+  final Telemetry? telemetry;
   final List<AiExchange> exchanges = [];
   bool busy = false;
 
@@ -82,8 +88,14 @@ class AiMechanicController extends ChangeNotifier {
         LogCategory.ai,
         'AI answer received (${ex.answer!.safetyLevel.name})',
       );
+      telemetry?.count('ai.answer', {
+        'codes': context.faultCodes.length,
+        'simulated': context.dataOrigin != 'live',
+        'safety': ex.answer!.safetyLevel.name,
+      });
     } on AiException catch (e) {
       ex.error = e.userMessage;
+      telemetry?.count('ai.error', {'failure': e.failure.name});
       log.warn(
         LogCategory.ai,
         'AI request failed: ${e.failure.name} ${e.detail ?? ''}',
