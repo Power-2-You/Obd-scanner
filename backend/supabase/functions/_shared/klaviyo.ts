@@ -180,6 +180,55 @@ export function unsubscribeSms(
 }
 
 /**
+ * Takes the profile with this email off the app's list (Klaviyo "Remove
+ * profiles from list"). Unlike [unsubscribeEmail] this does NOT change the
+ * profile's email consent, so mail the person agreed to elsewhere (for example
+ * at the web store) is unaffected. Used where the caller has not proved they
+ * own the address. { ok: true } when the address has no profile at all.
+ */
+export async function removeFromList(
+  cfg: KlaviyoConfig,
+  email: string,
+): Promise<KlaviyoResult> {
+  const headers = {
+    Authorization: `Klaviyo-API-Key ${cfg.apiKey}`,
+    revision: KLAVIYO_REVISION,
+    accept: "application/vnd.api+json",
+  };
+  try {
+    const filter = encodeURIComponent(`equals(email,${JSON.stringify(email)})`);
+    const found = await fetch(
+      `${BASE}/profiles/?filter=${filter}`,
+      { headers, signal: AbortSignal.timeout(TIMEOUT_MS) },
+    );
+    if (!found.ok) {
+      await found.body?.cancel();
+      return { ok: false, status: found.status };
+    }
+    // Only the ids are read; nothing from the response is logged.
+    const ids = ((await found.json())?.data ?? [])
+      .map((p: { id?: unknown }) => p?.id)
+      .filter((id: unknown): id is string => typeof id === "string");
+    if (ids.length === 0) return { ok: true, status: found.status };
+    const res = await fetch(
+      `${BASE}/lists/${encodeURIComponent(cfg.listId)}/relationships/profiles/`,
+      {
+        method: "DELETE",
+        headers: { ...headers, "content-type": "application/vnd.api+json" },
+        body: JSON.stringify({
+          data: ids.map((id: string) => ({ type: "profile", id })),
+        }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      },
+    );
+    await res.body?.cancel();
+    return { ok: res.ok, status: res.status };
+  } catch {
+    return { ok: false, status: 0 };
+  }
+}
+
+/**
  * Asks Klaviyo to erase the profile with this email (Klaviyo's "Request
  * profile deletion", POST /api/data-privacy-deletion-jobs/). Klaviyo accepts
  * exactly ONE identifier per request. It runs asynchronously, so { ok: true }

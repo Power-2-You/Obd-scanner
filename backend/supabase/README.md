@@ -131,7 +131,12 @@ hashed client address (5 per 10 minutes; the address is stored only as
 `sha256(ip + IP_HASH_SALT)`), stores the lead, and subscribes the address with
 `custom_source = "Garage Hero IQ app"`. A new sign-up gets an unsubscribe
 token back; the app uses it to take the address off the list (for example on
-"Stop all sharing") without an account.
+"Stop all sharing") without an account. Because anyone can submit any address
+and receive a token, the token only **removes the address from the app's list**
+(Klaviyo "Remove profiles from list"); it never changes the profile's email
+consent, so it cannot stop mail a stranger agreed to elsewhere (for example at
+the web store). The person can always unsubscribe completely with the link in
+any email footer.
 
 **Per-address cooldown.** One address can make `capture-lead` call Klaviyo at
 most once per 24 hours (`leads.last_klaviyo_attempt_at`, claimed atomically in
