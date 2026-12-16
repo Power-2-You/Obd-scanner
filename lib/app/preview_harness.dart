@@ -43,7 +43,7 @@ class PreviewHarness {
     }
     initialTab = switch (screen) {
       'faults' || 'fault' => 1,
-      'ai' => 2,
+      'mechanic' => 2,
       'shop' => 3,
       'garage' => 4,
       _ => 0,
@@ -56,7 +56,7 @@ class PreviewHarness {
     await s.connection.connectSimulated(scenario);
     if (screen == 'faults' ||
         screen == 'fault' ||
-        screen == 'ai' ||
+        screen == 'mechanic' ||
         screen == 'report') {
       s.live.start();
       await Future<void>.delayed(const Duration(seconds: 3));

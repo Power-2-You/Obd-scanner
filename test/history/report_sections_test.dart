@@ -470,38 +470,11 @@ void main() {
       expect(ReportBuilder.toText(r), isNot(contains('JTFST22P800012345')));
       expect(r.vehicleName, 'Work ute');
     });
-
-    test('the AI mechanic is sent the same readings as before, not the '
-        'whole report', () async {
-      final rig = await ScenarioRig.start(SimulationScenario.checkEngine);
-      final r = rig.snapshot();
-      final ctx = ReportBuilder.contextFor(r);
-      final allowed = {
-        for (final pid in [...Pids.dashboard, ...Pids.extras])
-          Pids.all[pid]!.name,
-        'Battery voltage at OBD port (measured by scanner)',
-      };
-      expect(ctx.readings, isNotEmpty);
-      for (final x in ctx.readings) {
-        expect(allowed, contains(x['name']));
-      }
-      for (final u in ctx.unsupported) {
-        expect(
-          allowed.any(u.startsWith) || u.contains('codes'),
-          isTrue,
-          reason: u,
-        );
-      }
-      final json = jsonEncode(ctx.toJson());
-      expect(json, isNot(contains('Fuel system status')));
-      expect(json, isNot(contains('Odometer')));
-      expect(json, isNot(contains('readiness')));
-    });
   });
 
   group('Plain-text share', () {
     test('includes every section in a readable order', () {
-      final text = ReportBuilder.toText(richReport(withAi: true));
+      final text = ReportBuilder.toText(richReport());
       final order = [
         'MY GARAGE HERO IQ – DIAGNOSTIC REPORT',
         '*** SIMULATED DATA',
@@ -535,7 +508,6 @@ void main() {
         'Distance: 18.4 km',
         'Average fuel economy: 7.7 L/100 km',
         'HEALTH SCORE',
-        'AI MECHANIC EXPLANATION',
         'RECOMMENDED NEXT STEPS',
         'not a substitute for inspection',
       ];
@@ -557,7 +529,7 @@ void main() {
 
   group('Cloud backup', () {
     test('the row keeps its shape and carries the new parts inside data', () {
-      final r = richReport(withAi: true);
+      final r = richReport();
       final row = SyncController.reportRow(r);
       expect(row.keys.toSet(), {
         'id',

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../ai/fault_format.dart';
+import '../../mechanic/fault_format.dart';
 import '../../dtc/freeze_frame.dart';
 import '../../obd/metric_catalog.dart' as catalog;
 import '../../obd/pids.dart';

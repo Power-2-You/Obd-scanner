@@ -17,8 +17,8 @@ import 'screenshot_support.dart';
 
 /// Renders what the integration pass changed to build/screenshots/int-*.png:
 /// permanent codes on the Faults tab and in the used-car check, the latest
-/// battery test on a vehicle's page, Data & privacy, and the garage's wording
-/// without the AI proxy. Skipped unless --dart-define=SCREENSHOTS=true.
+/// battery test on a vehicle's page, Data & privacy, and the garage's
+/// wording. Skipped unless --dart-define=SCREENSHOTS=true.
 void main() {
   setUpAll(loadScreenshotFonts);
 
@@ -214,7 +214,7 @@ void main() {
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 
-  testWidgets('garage without the AI proxy', (tester) async {
+  testWidgets('garage wording', (tester) async {
     final s = await boot(tester);
     size(tester, phone);
     await s.settings.completeOnboarding();

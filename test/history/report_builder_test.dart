@@ -53,7 +53,7 @@ Future<Rig> rig(
 
 void main() {
   group('A fault scan that never happened is not "zero codes"', () {
-    test('snapshot, AI request, text and next steps all say so', () async {
+    test('snapshot, text and next steps all say so', () async {
       final r = await rig({});
       final report = r.snapshot();
 
@@ -63,17 +63,10 @@ void main() {
       expect(report.reportedDtcCount, isNull);
       expect(report.knownCodeCount, isNull);
 
-      final ctx = ReportBuilder.contextFor(report);
-      expect(ctx.faultScan, 'notScanned');
-      expect(ctx.scanTime, isNull, reason: 'not "now"');
-      expect(ctx.reportedDtcCount, isNull, reason: 'not 0');
-      expect(
-        ctx.unsupported.any((u) => u.startsWith('Fault codes (not read')),
-        isTrue,
-        reason: 'the proxy forwards `unsupported`, so the AI is told here too',
-      );
-      expect(ctx.toJson()['faultScan'], 'notScanned');
-      expect(ctx.toJson()['faultCodes'], isEmpty);
+      final json = report.toJson();
+      expect(json['faultScan'], 'notScanned');
+      expect(json['scannedAt'], isNull, reason: 'not "now"');
+      expect(json['reportedDtcCount'], isNull, reason: 'not 0');
 
       final text = ReportBuilder.toText(report);
       expect(text, contains('Not scanned'));
@@ -102,11 +95,6 @@ void main() {
       expect(report.milOn, isTrue);
       expect(report.scannedAt, isNotNull);
       expect(report.knownCodeCount, isNull);
-
-      final ctx = ReportBuilder.contextFor(report);
-      expect(ctx.faultScan, 'unreadable');
-      expect(ctx.reportedDtcCount, 3);
-      expect(ctx.scanTime, report.scannedAt);
 
       final text = ReportBuilder.toText(report);
       expect(text, contains('Result unknown'));
@@ -137,11 +125,6 @@ void main() {
       expect(report.crossChecks, isEmpty);
       expect(report.knownCodeCount, 2);
 
-      final ctx = ReportBuilder.contextFor(report);
-      expect(ctx.faultScan, 'complete');
-      expect(ctx.faultCodes.map((c) => c['code']), ['P0301', 'P0420']);
-      expect(ctx.reportedDtcCount, 2);
-      expect(ctx.unsupported.any((u) => u.contains('Fault codes')), isFalse);
       expect(ReportBuilder.toText(report), isNot(contains('Result unknown')));
     });
 
@@ -161,48 +144,40 @@ void main() {
   });
 
   group('Old readings are not reported as current', () {
-    test(
-      'a reading older than ~10 s is left out of the snapshot and AI',
-      () async {
-        var now = DateTime(2026, 1, 1, 9);
-        final r = await rig({}, clock: () => now);
-        r.live.readings[Pids.rpm] = PidReading(
-          pid: Pids.rpm,
-          status: ReadingStatus.live,
-          time: now,
-          value: 820,
-        );
-        r.live.readings[Pids.speed] = PidReading(
-          pid: Pids.speed,
-          status: ReadingStatus.live,
-          time: now,
-          value: 50,
-        );
+    test('a reading older than ~10 s is left out of the snapshot', () async {
+      var now = DateTime(2026, 1, 1, 9);
+      final r = await rig({}, clock: () => now);
+      r.live.readings[Pids.rpm] = PidReading(
+        pid: Pids.rpm,
+        status: ReadingStatus.live,
+        time: now,
+        value: 820,
+      );
+      r.live.readings[Pids.speed] = PidReading(
+        pid: Pids.speed,
+        status: ReadingStatus.live,
+        time: now,
+        value: 50,
+      );
 
-        var report = r.snapshot();
-        expect(report.readings.firstWhere((x) => x.key == 'rpm').value, 820);
+      var report = r.snapshot();
+      expect(report.readings.firstWhere((x) => x.key == 'rpm').value, 820);
 
-        now = now.add(const Duration(seconds: 30));
-        // Speed is refreshed, RPM is not.
-        r.live.readings[Pids.speed] = PidReading(
-          pid: Pids.speed,
-          status: ReadingStatus.live,
-          time: now,
-          value: 52,
-        );
-        report = r.snapshot();
-        final rpm = report.readings.firstWhere((x) => x.key == 'rpm');
-        expect(rpm.value, isNull);
-        expect(rpm.status, 'stale');
-        expect(rpm.display, 'Out of date');
-        expect(report.readings.firstWhere((x) => x.key == 'speed').value, 52);
-
-        final ctx = ReportBuilder.contextFor(report);
-        expect(ctx.readings.any((x) => x['name'] == 'Engine speed'), isFalse);
-        expect(ctx.readings.any((x) => x['value'] == 52), isTrue);
-        expect(ctx.unsupported, contains('Engine speed (out of date)'));
-      },
-    );
+      now = now.add(const Duration(seconds: 30));
+      // Speed is refreshed, RPM is not.
+      r.live.readings[Pids.speed] = PidReading(
+        pid: Pids.speed,
+        status: ReadingStatus.live,
+        time: now,
+        value: 52,
+      );
+      report = r.snapshot();
+      final rpm = report.readings.firstWhere((x) => x.key == 'rpm');
+      expect(rpm.value, isNull);
+      expect(rpm.status, 'stale');
+      expect(rpm.display, 'Out of date');
+      expect(report.readings.firstWhere((x) => x.key == 'speed').value, 52);
+    });
 
     test(
       'a reading flagged stale after a failed refresh is excluded at once',
@@ -282,6 +257,44 @@ void main() {
       final r = DiagnosticReport.fromJson(legacyCodes);
       expect(r.faultScan, FaultScanState.complete);
       expect(r.storedCodes.single.code, 'P0301');
+    });
+
+    test('reports saved by builds that had an AI explanation still load; '
+        'the old AI fields are dropped', () {
+      final old = {
+        ...sample().toJson(),
+        'aiQuestion': 'Is it safe to keep driving?',
+        'aiAnswer': {
+          'summary': 'Likely a misfire on cylinder 1.',
+          'possibleCauses': [
+            {'cause': 'Spark plug', 'likelihood': 'common', 'reasoning': 'x'},
+          ],
+          'nextChecks': [
+            {'step': 'Check the plug', 'who': 'owner', 'why': 'cheap'},
+          ],
+          'safetyLevel': 'driveWithCaution',
+          'safetyNotes': ['Avoid long trips'],
+          'costOutlook': 'Low',
+          'unknowns': <String>[],
+          'disclaimer': 'Not a diagnosis.',
+          'generatedAt': '2026-01-01T09:00:00.000',
+        },
+      };
+      final r = DiagnosticReport.fromJson(old);
+      expect(r.id, 'r1');
+      expect(r.faultScan, FaultScanState.unreadable);
+      expect(r.reportedDtcCount, 3);
+
+      final saved = r.toJson();
+      expect(saved.containsKey('aiQuestion'), isFalse);
+      expect(saved.containsKey('aiAnswer'), isFalse);
+      final text = ReportBuilder.toText(r);
+      expect(text, isNot(contains('Spark plug')));
+      expect(text, isNot(contains('Likely a misfire')));
+      expect(
+        ReportBuilder.nextSteps(r).any((s) => s.contains('Check the plug')),
+        isFalse,
+      );
     });
 
     test('the default for a hand-built report is "not scanned"', () {

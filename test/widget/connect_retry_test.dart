@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/ai_mechanic_service.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/core/errors/app_exception.dart';
@@ -61,7 +60,6 @@ void main() {
     final s = await AppServices.create(
       store: MemoryDocumentStore(),
       gateway: radio,
-      aiService: const UnconfiguredAiMechanicService(),
     );
     await s.settings.completeOnboarding();
     // An IQ that connected before, and is not the one about to fail.

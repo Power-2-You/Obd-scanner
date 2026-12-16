@@ -1,7 +1,6 @@
 import 'package:uuid/uuid.dart';
 
-import '../ai/ai_models.dart';
-import '../ai/current_monitor.dart';
+import '../mechanic/current_monitor.dart';
 import '../device/connection_controller.dart';
 import '../dtc/dtc.dart';
 import '../dtc/dtc_guidance.dart';
@@ -17,8 +16,7 @@ import 'diagnostic_report.dart';
 import 'report_text.dart';
 
 /// Builds report snapshots from the current session and renders them as
-/// shareable text. The same snapshot feeds the AI mechanic, so the AI sees
-/// exactly the confirmed data the user sees.
+/// shareable text.
 class ReportBuilder {
   const ReportBuilder._();
 
@@ -33,13 +31,6 @@ class ReportBuilder {
     Pids.fuelType,
     Pids.obdStandard,
     Pids.odometer,
-  };
-
-  /// Readings the AI mechanic is sent: the same set it was always sent, so
-  /// asking it shares nothing new even though reports now hold more.
-  static final Set<String> _aiReadingKeys = {
-    for (final pid in [...Pids.dashboard, ...Pids.extras]) Pids.all[pid]!.key,
-    LiveDataController.adapterVoltageKey,
   };
 
   static DiagnosticReport snapshot({
@@ -309,51 +300,7 @@ class ReportBuilder {
     return h.isEmpty ? null : h;
   }
 
-  static DiagnosticContext contextFor(DiagnosticReport r) {
-    Map<String, Object?> code(DiagnosticTroubleCode c) => {
-      'code': c.code,
-      'status': c.status.name,
-      'description': c.description,
-      'definition': c.definitionType.label,
-      'system': c.system.label,
-      'subsystem': c.subsystem,
-      'source': c.ecuLabel,
-    };
-    final shared = r.readings.where((x) => _aiReadingKeys.contains(x.key));
-    return DiagnosticContext(
-      dataOrigin: r.dataOrigin,
-      vehicle: r.vehicle == null
-          ? null
-          : {
-              'make': r.vehicle!['make'],
-              'model': r.vehicle!['model'],
-              'year': r.vehicle!['year'],
-              'engine': r.vehicle!['engine'],
-            },
-      faultCodes: [...r.storedCodes.map(code), ...r.pendingCodes.map(code)],
-      readings: [
-        for (final x in shared.where((x) => x.value != null))
-          {'name': x.name, 'value': x.value, 'unit': x.unit},
-      ],
-      unsupported: [
-        for (final x in shared.where((x) => x.value == null))
-          x.status == 'stale' ? '${x.name} (out of date)' : x.name,
-        // The proxy only forwards this list, so it is also where the AI is
-        // told the absence of codes is not information.
-        if (!r.faultScan.storedKnown)
-          'Fault codes (not read – an empty list does not mean no faults)'
-        else if (!r.faultScan.pendingKnown)
-          'Pending fault codes (not read)',
-      ],
-      milOn: r.milOn,
-      reportedDtcCount: r.reportedDtcCount,
-      protocol: r.protocol,
-      scanTime: r.scannedAt,
-      faultScan: r.faultScan.name,
-    );
-  }
-
-  /// Rule-based next steps (plus AI suggestions when present).
+  /// Rule-based next steps.
   static List<String> nextSteps(DiagnosticReport r) {
     final steps = <String>[];
     final codes = [...r.storedCodes, ...r.pendingCodes];
@@ -433,14 +380,6 @@ class ReportBuilder {
         'few days of normal driving – a test that is not ready is not a '
         'fault.',
       );
-    }
-    final ai = r.aiAnswer;
-    if (ai != null) {
-      for (final c in ai.nextChecks.take(4)) {
-        steps.add(
-          '${c.step} (AI suggestion, ${c.who == 'owner' ? 'owner check' : 'workshop'})',
-        );
-      }
     }
     return steps;
   }

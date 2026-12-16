@@ -9,7 +9,6 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:my_garage_hero_iq/ai/ai_mechanic_service.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
@@ -20,10 +19,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('demo scanner: connect, live data, fault scan', (tester) async {
-    final s = await AppServices.create(
-      store: MemoryDocumentStore(),
-      aiService: const UnconfiguredAiMechanicService(),
-    );
+    final s = await AppServices.create(store: MemoryDocumentStore());
     await s.settings.completeOnboarding();
     await tester.pumpWidget(MghApp(services: s));
     await tester.pumpAndSettle(

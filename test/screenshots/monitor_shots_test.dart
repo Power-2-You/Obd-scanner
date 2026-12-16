@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/mechanic_guide.dart';
+import 'package:my_garage_hero_iq/mechanic/mechanic_guide.dart';
 import 'package:my_garage_hero_iq/core/settings/settings_repository.dart';
 import 'package:my_garage_hero_iq/core/telemetry/diagnostic_log.dart';
 import 'package:my_garage_hero_iq/core/telemetry/telemetry.dart';
@@ -9,7 +9,7 @@ import 'package:my_garage_hero_iq/device/connection_controller.dart';
 import 'package:my_garage_hero_iq/dtc/fault_scan_controller.dart';
 import 'package:my_garage_hero_iq/obd/live_data_controller.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
-import 'package:my_garage_hero_iq/presentation/ai/mechanic_guide_view.dart';
+import 'package:my_garage_hero_iq/presentation/mechanic/mechanic_guide_view.dart';
 import 'package:my_garage_hero_iq/presentation/faults/fault_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/faults/faults_screen.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';

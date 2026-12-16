@@ -389,17 +389,6 @@ class _OnThisPhoneCard extends StatelessWidget {
                 'Delete a vehicle, a report or your profile whenever you '
                 'like. Deleting the app removes everything.',
           ),
-          if (AppConfig.aiConfigured) ...[
-            const SizedBox(height: Space.l),
-            const FactRow(
-              icon: Icons.auto_awesome_outlined,
-              title: 'Questions to the AI mechanic',
-              body:
-                  'Only when you ask, your question and scan go to an AI '
-                  'service to write the answer – never your VIN, name or '
-                  'email.',
-            ),
-          ],
         ],
       ),
     );

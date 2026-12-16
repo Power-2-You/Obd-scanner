@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/ai_mechanic_service.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/core/errors/app_exception.dart';
 import 'package:my_garage_hero_iq/core/theme/app_theme.dart';
@@ -388,7 +387,6 @@ void main() {
     final again = await AppServices.create(
       store: store,
       gateway: NoRadioGateway(),
-      aiService: const UnconfiguredAiMechanicService(),
     );
     addTearDown(again.dispose);
     await tester.pump();

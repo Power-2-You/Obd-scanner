@@ -1,7 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import '../core/config/app_config.dart';
-
 /// One answer choice. [id] is what is stored and sent; [label] is what the
 /// person reads.
 @immutable
@@ -136,14 +134,7 @@ abstract final class ProfileQuestions {
       options: [
         QuestionOption('understand_codes', 'Understand fault codes'),
         QuestionOption('live_data', 'See live engine data'),
-        // Only a build with the AI proxy offers an AI; the stored id is the
-        // same either way.
-        QuestionOption(
-          'ask_mechanic',
-          AppConfig.aiProxyUrl == ''
-              ? 'Ask the mechanic guide'
-              : 'Ask the AI mechanic',
-        ),
+        QuestionOption('ask_mechanic', 'Ask the mechanic guide'),
         QuestionOption('track_vehicles', 'Keep track of my vehicles'),
         QuestionOption('save_money', 'Save on repairs'),
       ],

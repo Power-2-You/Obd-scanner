@@ -686,7 +686,7 @@ void main() {
           Icons.warning,
           badge: true,
         ),
-        NavItem('AI Mechanic', Icons.auto_awesome_outlined, Icons.auto_awesome),
+        NavItem('Mechanic', Icons.menu_book_outlined, Icons.menu_book),
         NavItem('Shop', Icons.storefront_outlined, Icons.storefront_rounded),
         NavItem('Garage', Icons.garage_outlined, Icons.garage),
       ],
@@ -1156,7 +1156,7 @@ void main() {
           items: const [
             NavItem('Dashboard', Icons.speed_outlined, Icons.speed),
             NavItem('Faults', Icons.warning_amber_outlined, Icons.warning),
-            NavItem('AI Mechanic', Icons.auto_awesome, Icons.auto_awesome),
+            NavItem('Mechanic', Icons.menu_book_outlined, Icons.menu_book),
             NavItem('Shop', Icons.storefront_outlined, Icons.storefront),
             NavItem('Garage', Icons.garage_outlined, Icons.garage),
           ],

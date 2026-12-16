@@ -2,23 +2,22 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/ai_mechanic_controller.dart';
-import 'package:my_garage_hero_iq/ai/mechanic_guide.dart';
+import 'package:my_garage_hero_iq/mechanic/mechanic_guide.dart';
+import 'package:my_garage_hero_iq/mechanic/mechanic_guide_controller.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
-import 'package:my_garage_hero_iq/core/config/app_config.dart';
 import 'package:my_garage_hero_iq/customer/profile_questions.dart';
 import 'package:my_garage_hero_iq/presentation/account/account_screen.dart';
-import 'package:my_garage_hero_iq/presentation/ai/ai_mechanic_screen.dart';
+import 'package:my_garage_hero_iq/presentation/mechanic/mechanic_screen.dart';
 import 'package:my_garage_hero_iq/presentation/faults/fault_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/floating_nav.dart';
 import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
 import 'package:provider/provider.dart';
 
-import 'app_flow_test.dart' show FakeAi, boot, settle, shutdown;
+import 'app_flow_test.dart' show boot, settle, shutdown;
 
-/// The AI Mechanic tab when the build has no AI proxy (the likely first App
-/// Store build): a built-in guide that answers from the scan, on the phone.
+/// The Mechanic tab: a built-in guide that answers from the scan, on the
+/// phone.
 void main() {
   /// Words that would make the tab look unfinished to a person or to App
   /// Review.
@@ -37,8 +36,8 @@ void main() {
       f.decoration?.hintText ?? '',
   ];
 
-  Future<AppServices> start(WidgetTester tester, {bool ai = false}) async {
-    final s = await boot(tester, ai: ai ? FakeAi() : null);
+  Future<AppServices> start(WidgetTester tester) async {
+    final s = await boot(tester);
     await s.settings.completeOnboarding();
     await settle(tester, steps: 4);
     return s;
@@ -81,7 +80,7 @@ void main() {
       await tester.ensureVisible(find.text(q.text));
       expect(find.text(q.text), findsOneWidget, reason: q.text);
     }
-    // No free-text box without an AI to answer it.
+    // The guide answers set questions; there is no free-text box.
     expect(find.byType(TextField), findsNothing);
     expect(find.text('Codes not read yet'), findsWidgets);
     expect(find.text('No fault codes'), findsNothing);
@@ -153,8 +152,8 @@ void main() {
     await shutdown(tester, s);
   });
 
-  testWidgets('nothing in the AI tab or the Account screen looks unfinished '
-      'when the build has no AI and no backend', (tester) async {
+  testWidgets('nothing in the Mechanic tab or the Account screen looks '
+      'unfinished when the build has no backend', (tester) async {
     final s = await start(tester);
     await openTab(tester);
     // Open every answer so all of its words are on screen.
@@ -175,8 +174,8 @@ void main() {
     await shutdown(tester, s);
   });
 
-  testWidgets('without the AI proxy nothing is called an AI: the tab, the '
-      'fault page button and the profile question', (tester) async {
+  testWidgets('nothing is called an AI: the tab, the fault page button and '
+      'the profile question', (tester) async {
     final s = await start(tester);
     // The tab is the built-in guide's, with a book rather than a sparkle.
     expect(HomeTabs.mechanicLabel, 'Mechanic');
@@ -209,18 +208,18 @@ void main() {
     await tester.tap(ask);
     await settle(tester, steps: 10);
     expect(find.text('Mechanic guide'), findsOneWidget);
-    expect(find.text(MechanicGuide.label), findsWidgets);
-    expect(s.ai.draft, isNull, reason: 'the guide used the question');
+    // The guide opened its answers about codes and what to check first.
+    expect(find.text(MechanicGuide.label), findsNWidgets(2));
+    expect(s.mechanic.pendingCode, isNull, reason: 'the guide used the code');
     await shutdown(tester, s);
-  }, skip: AppConfig.aiConfigured);
+  });
 
   testWidgets('a question from a fault page opens the guide on that code', (
     tester,
   ) async {
     final s = await start(tester);
     await scanWith(tester, s, SimulationScenario.checkEngine);
-    s.ai.draft =
-        'What does P0420 mean for my car, and what should I check first?';
+    s.mechanic.askAbout('P0420');
     await openTab(tester);
     await settle(tester, steps: 6);
 
@@ -229,34 +228,7 @@ void main() {
     final p0420 = tester.getTopLeft(find.text('P0420'));
     final p0301 = tester.getTopLeft(find.text('P0301'));
     expect(p0420.dy, lessThan(p0301.dy));
-    expect(s.ai.draft, isNull, reason: 'the draft was used up');
-    await shutdown(tester, s);
-  });
-
-  testWidgets('with the AI configured, the guide is one tap away and the AI '
-      'flow is unchanged', (tester) async {
-    final s = await start(tester, ai: true);
-    await openTab(tester);
-    expect(find.text('AI Mechanic'), findsWidgets);
-    expect(find.text('Built-in guide'), findsOneWidget);
-    expect(find.byType(TextField), findsOneWidget);
-    expect(find.text('Try asking'), findsOneWidget);
-
-    await tester.tap(find.text('Built-in guide'));
-    await settle(tester, steps: 6);
-    expect(find.byType(TextField), findsNothing);
-    await open(tester, 'Is it safe to keep driving?');
-    expect(find.text(MechanicGuide.label), findsOneWidget);
-    expect(find.text('Before you ask'), findsNothing, reason: 'nothing sent');
-
-    await tester.ensureVisible(find.text('AI mechanic'));
-    await tester.pump();
-    await tester.tap(find.text('AI mechanic'));
-    await settle(tester, steps: 6);
-    expect(find.byType(TextField), findsOneWidget);
-    await tester.tap(find.text('Is it safe to keep driving?'));
-    await settle(tester, steps: 6);
-    expect(find.text('Before you ask'), findsOneWidget);
+    expect(s.mechanic.pendingCode, isNull, reason: 'the code was used up');
     await shutdown(tester, s);
   });
 
@@ -271,7 +243,9 @@ void main() {
             ChangeNotifierProvider.value(value: s.connection),
             ChangeNotifierProvider.value(value: s.live),
             ChangeNotifierProvider.value(value: s.faults),
-            ChangeNotifierProvider<AiMechanicController>.value(value: s.ai),
+            ChangeNotifierProvider<MechanicGuideController>.value(
+              value: s.mechanic,
+            ),
           ],
           child: MaterialApp(
             home: Builder(
@@ -279,7 +253,7 @@ void main() {
               builder: (context) => MediaQuery(
                 data: MediaQuery.of(context)
                     .copyWith(padding: const EdgeInsets.only(bottom: 100)),
-                child: const Scaffold(body: AiMechanicScreen()),
+                child: const Scaffold(body: MechanicScreen()),
               ),
             ),
           ),
@@ -295,16 +269,6 @@ void main() {
         find.byType(SingleChildScrollView).first,
       );
       expect(scroll.padding!.resolve(TextDirection.ltr).bottom, 24 + 100);
-      await tester.pumpWidget(const SizedBox());
-      s.dispose();
-    });
-
-    testWidgets('the question box sits above the bar', (tester) async {
-      final s = await start(tester, ai: true);
-      await pumpTab(tester, s);
-      final box = tester.getRect(find.byType(TextField));
-      final screen = tester.getSize(find.byType(Scaffold));
-      expect(box.bottom, lessThanOrEqualTo(screen.height - 100));
       await tester.pumpWidget(const SizedBox());
       s.dispose();
     });

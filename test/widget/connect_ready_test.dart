@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/ai_mechanic_service.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/presentation/connect/connect_screen.dart';
@@ -26,7 +25,6 @@ void main() {
     final s = await AppServices.create(
       store: MemoryDocumentStore(),
       gateway: gateway,
-      aiService: const UnconfiguredAiMechanicService(),
     );
     await s.settings.completeOnboarding();
     await tester.pumpWidget(MghApp(services: s, showSplash: false));

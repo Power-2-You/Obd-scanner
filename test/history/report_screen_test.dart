@@ -283,7 +283,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await pumpReport(
         tester,
-        richReport(withAi: true),
+        richReport(),
         size: const Size(640, 1136),
         ratio: 2,
       );

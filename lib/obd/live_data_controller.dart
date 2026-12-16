@@ -39,8 +39,8 @@ class LiveDataController extends ChangeNotifier {
   final DiagnosticLog log;
 
   /// A realtime reading older than this is no longer treated as current: it
-  /// is not shown as a live value and is left out of reports and AI
-  /// requests. Parameters read less often get longer (see [maxAgeFor]).
+  /// is not shown as a live value and is left out of reports. Parameters
+  /// read less often get longer (see [maxAgeFor]).
   final Duration maxReadingAge;
   final DateTime Function() _clock;
 

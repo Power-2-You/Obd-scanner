@@ -56,28 +56,21 @@ class PrivacyScreen extends StatefulWidget {
   }
 
   /// What leaves the phone, for this build: the backup and anonymous-data
-  /// switches exist only with a backend, and the AI mechanic only with its
-  /// proxy. The built-in mechanic guide never sends anything.
+  /// switches exist only with a backend. The built-in mechanic guide never
+  /// sends anything.
   @visibleForTesting
-  static String introFor({required bool cloud, required bool ai}) => [
+  static String introFor({required bool cloud}) => [
     'Your garage, VINs, service history, battery test results, reports and '
         'profile live on this phone.',
     cloud
         ? 'Anonymous data and account backup are sent only if you switch them '
               'on below, and you can switch them off any time.'
         : 'The app doesn’t collect analytics or upload anything you add.',
-    // As onboarding and the AI mechanic's own notice say it.
-    if (ai)
-      'When you ask the AI mechanic, your question and the chat so far are '
-          'sent to an AI service with your car’s make, model, year and '
-          'engine, its fault codes and readings – never your VIN, name or '
-          'email.',
   ].join(' ');
 
   /// The rest of what the app does with data, for this build, so this page
-  /// is a complete summary on its own. The AI mechanic is covered by
-  /// [introFor], and the anonymous-data and backup switches by their own
-  /// wording above.
+  /// is a complete summary on its own. The anonymous-data and backup
+  /// switches are covered by [introFor] and their own wording above.
   @visibleForTesting
   static List<PrivacyFact> summaryFor({required bool cloud}) => [
     (
@@ -240,7 +233,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                PrivacyScreen.introFor(cloud: cloud, ai: s.ai.isConfigured),
+                PrivacyScreen.introFor(cloud: cloud),
                 style: Theme.of(context).textTheme.bodyLarge
                     ?.copyWith(color: BrandColors.lightGrey, height: 1.5),
               ),

@@ -37,10 +37,6 @@ class SettingsRepository extends ChangeNotifier {
 
   bool onboardingComplete = false;
 
-  /// The person has been told what the AI mechanic sends to a third-party AI
-  /// service and chose to continue. Asked once, before the first question.
-  bool aiDisclosureAccepted = false;
-
   /// The person has read the one-time "live data is for when you're parked"
   /// notice the dashboard shows the first time live data starts, and put it
   /// away. The short reminder under the dials stays.
@@ -72,8 +68,10 @@ class SettingsRepository extends ChangeNotifier {
     try {
       final j = await _store.read(_key);
       if (j is Map) {
+        // Settings saved by earlier builds may carry keys that are no longer
+        // used (e.g. `aiDisclosureAccepted`); they are ignored and are not
+        // written back.
         onboardingComplete = j['onboardingComplete'] == true;
-        aiDisclosureAccepted = j['aiDisclosureAccepted'] == true;
         liveDataSafetySeen = j['liveDataSafetySeen'] == true;
         savedDevice = SavedDevice.fromJson(j['savedDevice']);
         pollingIntervalMs = (j['pollingIntervalMs'] as num?)?.toInt() ?? 1000;
@@ -97,7 +95,6 @@ class SettingsRepository extends ChangeNotifier {
     try {
       await _store.write(_key, {
         'onboardingComplete': onboardingComplete,
-        'aiDisclosureAccepted': aiDisclosureAccepted,
         'liveDataSafetySeen': liveDataSafetySeen,
         if (savedDevice != null) 'savedDevice': savedDevice!.toJson(),
         'pollingIntervalMs': pollingIntervalMs,
@@ -136,11 +133,6 @@ class SettingsRepository extends ChangeNotifier {
 
   Future<void> completeOnboarding() async {
     onboardingComplete = true;
-    await _save();
-  }
-
-  Future<void> acceptAiDisclosure() async {
-    aiDisclosureAccepted = true;
     await _save();
   }
 

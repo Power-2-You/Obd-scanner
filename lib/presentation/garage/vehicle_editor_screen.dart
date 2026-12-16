@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/config/app_config.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/theme/app_theme.dart';
 import '../../device/connection_controller.dart';
@@ -222,14 +221,11 @@ class _VehicleEditorScreenState extends State<VehicleEditorScreen> {
                 },
               ),
               const SizedBox(height: Space.m),
-              InfoNote(
+              const InfoNote(
                 icon: Icons.lock_outline,
-                text: AppConfig.aiConfigured
-                    ? 'Your VIN is stored only on this phone. It is never sent '
-                          'to the AI mechanic and is hidden in shared reports '
-                          'and logs.'
-                    : 'Your VIN is stored only on this phone and is hidden in '
-                          'shared reports and logs.',
+                text:
+                    'Your VIN is stored only on this phone and is hidden in '
+                    'shared reports and logs.',
               ),
               if (demo) ...[
                 const SizedBox(height: Space.s),

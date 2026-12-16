@@ -1,25 +1,7 @@
 /// Build-time configuration, supplied with --dart-define. Nothing secret is
-/// ever compiled into the app: the AI provider key lives only on the backend
-/// proxy (see backend/ai_proxy).
+/// ever compiled into the app.
 class AppConfig {
   const AppConfig._();
-
-  /// Base URL of the AI mechanic proxy, e.g. https://ai.mygaragehero.com.au
-  /// Empty = no AI in this build: the tab is the built-in mechanic guide
-  /// ("Mechanic"), which answers from the scan on the phone and sends
-  /// nothing anywhere.
-  static const String aiProxyUrl = String.fromEnvironment('AI_PROXY_URL');
-
-  /// Public app identifier sent to the proxy for rate-limiting/abuse
-  /// controls. This is NOT a secret and must not be treated as one.
-  static const String appClientId = String.fromEnvironment(
-    'APP_CLIENT_ID',
-    defaultValue: 'mgh-iq-ios',
-  );
-
-  /// Optional value for the proxy's APP_SHARED_KEY check. Deters casual
-  /// abuse only – it is extractable from the binary, so it is not a secret.
-  static const String appSharedKey = String.fromEnvironment('APP_SHARED_KEY');
 
   /// Supabase project URL and *publishable* key for accounts, cloud
   /// backup and opt-in analytics. Both are public by design – row-level
@@ -39,8 +21,7 @@ class AppConfig {
   );
 
   /// The privacy policy and terms. Linked wherever the app collects personal
-  /// details (sign-up, profile, lead capture, AI mechanic) and from Data &
-  /// privacy.
+  /// details (sign-up, profile, lead capture) and from Data & privacy.
   ///
   /// The default is the web store's policy, which does not describe the app.
   /// Before App Store submission, publish a policy that does (what it must
@@ -70,7 +51,6 @@ class AppConfig {
 
   static const String appVersion = '1.0.0';
 
-  static bool get aiConfigured => aiProxyUrl.isNotEmpty;
   static bool get cloudConfigured =>
       supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
 }

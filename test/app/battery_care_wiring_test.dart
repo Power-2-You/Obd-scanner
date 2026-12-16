@@ -315,12 +315,10 @@ void main() {
 
     test('the opening paragraph says what lives on this phone', () {
       for (final cloud in [false, true]) {
-        for (final ai in [false, true]) {
-          final intro = PrivacyScreen.introFor(cloud: cloud, ai: ai);
-          expect(intro, contains('service history'));
-          expect(intro, contains('battery test results'));
-          expect(intro, contains('live on this phone'));
-        }
+        final intro = PrivacyScreen.introFor(cloud: cloud);
+        expect(intro, contains('service history'));
+        expect(intro, contains('battery test results'));
+        expect(intro, contains('live on this phone'));
       }
       expect(
         PrivacyScreen.onThisPhone(
@@ -391,7 +389,7 @@ void main() {
     });
   });
 
-  group('Garage wording in a build without the AI proxy', () {
+  group('Garage wording names the mechanic guide', () {
     testWidgets('the empty garage talks about the mechanic guide, not an AI', (
       tester,
     ) async {

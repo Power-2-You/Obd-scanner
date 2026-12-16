@@ -11,7 +11,7 @@ import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
 import '../widget/app_flow_test.dart' show boot, settle, shutdown;
 import 'screenshot_support.dart';
 
-/// Renders the AI Mechanic tab (built-in guide, no AI proxy) and the
+/// Renders the Mechanic tab (the built-in guide) and the
 /// Account area to build/screenshots/*.png. Skipped unless
 /// --dart-define=SCREENSHOTS=true.
 void main() {
@@ -67,30 +67,30 @@ void main() {
     await settle(tester, steps: 6);
   }
 
-  testWidgets('AI tab before a scan', (tester) async {
+  testWidgets('Mechanic tab before a scan', (tester) async {
     final s = await start(tester);
     await tab(tester, HomeTabs.mechanicLabel);
-    await captureScreen(tester, 'b5-ai-guide-before-scan');
+    await captureScreen(tester, 'b5-mechanic-guide-before-scan');
     tall(tester, 1700);
     await settle(tester, steps: 4);
-    await captureScreen(tester, 'b5-ai-guide-before-scan-full');
+    await captureScreen(tester, 'b5-mechanic-guide-before-scan-full');
     await openQuestion(tester, 'Is my car ready for an inspection?');
-    await captureScreen(tester, 'b5-ai-guide-before-scan-readiness');
+    await captureScreen(tester, 'b5-mechanic-guide-before-scan-readiness');
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 
-  testWidgets('AI tab with a check-engine scan', (tester) async {
+  testWidgets('Mechanic tab with a check-engine scan', (tester) async {
     final s = await start(tester);
     unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));
     await settle(tester, steps: 40);
     unawaited(s.faults.scan());
     await settle(tester, steps: 30);
     await tab(tester, HomeTabs.mechanicLabel);
-    await captureScreen(tester, 'b5-ai-guide-check-engine');
+    await captureScreen(tester, 'b5-mechanic-guide-check-engine');
 
     tall(tester, 2400);
     await settle(tester, steps: 4);
-    await captureScreen(tester, 'b5-ai-guide-check-engine-full');
+    await captureScreen(tester, 'b5-mechanic-guide-check-engine-full');
 
     for (final (q, name) in [
       ('What do my codes mean?', 'codes'),
@@ -103,7 +103,7 @@ void main() {
       tall(tester, 3600);
       await settle(tester, steps: 2);
       await openQuestion(tester, q);
-      await captureScreen(tester, 'b5-ai-answer-$name');
+      await captureScreen(tester, 'b5-mechanic-answer-$name');
       await tester.tap(find.text(q));
       await settle(tester, steps: 6);
     }
@@ -114,11 +114,11 @@ void main() {
     await openQuestion(tester, 'Is it safe to keep driving?');
     await tester.ensureVisible(find.text('Is it safe to keep driving?'));
     await settle(tester, steps: 4);
-    await captureScreen(tester, 'b5-ai-guide-safety-open');
+    await captureScreen(tester, 'b5-mechanic-guide-safety-open');
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 
-  testWidgets('AI tab with a healthy car', (tester) async {
+  testWidgets('Mechanic tab with a healthy car', (tester) async {
     final s = await start(tester);
     unawaited(s.connection.connectSimulated(SimulationScenario.healthyDriving));
     await settle(tester, steps: 40);
@@ -127,11 +127,11 @@ void main() {
     await tab(tester, HomeTabs.mechanicLabel);
     tall(tester, 2200);
     await settle(tester, steps: 4);
-    await captureScreen(tester, 'b5-ai-guide-healthy-full');
+    await captureScreen(tester, 'b5-mechanic-guide-healthy-full');
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 
-  testWidgets('AI tab on a small phone at 200% text', (tester) async {
+  testWidgets('Mechanic tab on a small phone at 200% text', (tester) async {
     final s = await start(tester);
     unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));
     await settle(tester, steps: 40);
@@ -142,12 +142,12 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tab(tester, HomeTabs.mechanicLabel);
-    await captureScreen(tester, 'b5-ai-guide-small-200');
+    await captureScreen(tester, 'b5-mechanic-guide-small-200');
     await openQuestion(tester, 'What do my codes mean?');
-    await captureScreen(tester, 'b5-ai-guide-small-200-codes');
+    await captureScreen(tester, 'b5-mechanic-guide-small-200-codes');
     tester.view.physicalSize = const Size(640, 9000);
     await settle(tester, steps: 4);
-    await captureScreen(tester, 'b5-ai-guide-small-200-full');
+    await captureScreen(tester, 'b5-mechanic-guide-small-200-full');
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 

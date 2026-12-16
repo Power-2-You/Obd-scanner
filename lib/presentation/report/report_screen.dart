@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../ai/ai_models.dart';
 import '../../app/app_services.dart';
 import '../../device/connection_controller.dart';
 import '../../dtc/fault_scan_controller.dart';
@@ -30,21 +29,14 @@ class ReportScreen extends StatefulWidget {
   final bool saved;
 
   /// Builds a fresh report from the current session.
-  static Future<void> openDraft(
-    BuildContext context, {
-    String? aiQuestion,
-    AiMechanicAnswer? aiAnswer,
-  }) {
-    var r = ReportBuilder.snapshot(
+  static Future<void> openDraft(BuildContext context) {
+    final r = ReportBuilder.snapshot(
       connection: context.read<ConnectionController>(),
       faults: context.read<FaultScanController>(),
       live: context.read<LiveDataController>(),
       vehicle: context.read<VehicleRepository>().active,
       trip: _trip(context),
     );
-    if (aiAnswer != null) {
-      r = r.copyWith(aiQuestion: aiQuestion, aiAnswer: aiAnswer);
-    }
     return Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => ReportScreen(report: r, saved: false)),
     );
@@ -360,14 +352,6 @@ class _ReportScreenState extends State<ReportScreen> {
               count: r.faultScan.storedKnown ? r.codeCount : null,
               child: FaultCodesCard(report: r),
             ),
-            // Someone who added the AI's answer to the report finds it next
-            // to the codes it explains, clearly marked as interpretation.
-            if (r.aiAnswer != null)
-              ReportSection(
-                title: 'AI explanation',
-                icon: Icons.auto_awesome,
-                child: AiExplanationCard(report: r),
-              ),
             if (r.recordsDetails) ...[
               ReportSection(
                 title: freezeTrigger == null

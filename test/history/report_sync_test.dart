@@ -47,7 +47,7 @@ void main() {
     final cloud = FakeCloud();
     final auth = FakeAuth();
     final first = await Phone.start(cloud, auth);
-    final report = richReport(withAi: true);
+    final report = richReport();
     await first.history.save(report);
     await first.sync.syncNow();
     expect(cloud.reports.keys, [report.id]);

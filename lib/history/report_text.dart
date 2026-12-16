@@ -178,33 +178,6 @@ class ReportText {
       line(ReportContent.healthNote);
     }
 
-    final ai = r.aiAnswer;
-    if (ai != null) {
-      heading('AI mechanic explanation (not a confirmed diagnosis)');
-      if (r.aiQuestion != null) line('Question: ${r.aiQuestion}');
-      line(ai.summary);
-      if (ai.possibleCauses.isNotEmpty) {
-        line();
-        line('Possible causes:');
-        for (final cause in ai.possibleCauses) {
-          line('  • ${cause.cause} (${cause.likelihood.replaceAll('_', ' ')})');
-        }
-      }
-      line();
-      line('Safety: ${ai.safetyLevel.label}');
-      for (final n in ai.safetyNotes) {
-        line('  • $n');
-      }
-      if (ai.costOutlook.isNotEmpty) line('Cost outlook: ${ai.costOutlook}');
-      if (ai.unknowns.isNotEmpty) {
-        line('Unknown / not supported:');
-        for (final u in ai.unknowns) {
-          line('  • $u');
-        }
-      }
-      line(ai.disclaimer);
-    }
-
     heading('Recommended next steps');
     for (final s in ReportBuilder.nextSteps(r)) {
       line('• $s');

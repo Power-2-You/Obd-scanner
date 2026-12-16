@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/guide_facts.dart';
+import 'package:my_garage_hero_iq/mechanic/guide_facts.dart';
 import 'package:my_garage_hero_iq/core/telemetry/diagnostic_log.dart';
 import 'package:my_garage_hero_iq/core/telemetry/telemetry.dart';
 import 'package:my_garage_hero_iq/device/connection_controller.dart';
@@ -86,7 +86,6 @@ void main() {
       live: live,
     );
     expect(report.dataOrigin, 'live');
-    expect(ReportBuilder.contextFor(report).dataOrigin, 'live');
 
     // Scanned for real, it says so.
     await faults.scan();
