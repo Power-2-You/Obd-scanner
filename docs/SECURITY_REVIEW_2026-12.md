@@ -13,7 +13,7 @@ was contacted.
   dependency (OSV database: 124 Dart packages, 7 npm packages, supabase-js).
 * **Fixed in this branch:** 11 issues, each with a test that failed first
   (table below).
-* **Still open:** 3 issues that need a decision or an account-level change
+* **Still open:** 2 issues (a third, the AI proxy, goes away with the AI mechanic's removal) that need a decision or an account-level change
   (section "Open – needs a decision"), plus some low-risk hardening.
 
 ## Fixed in this branch
@@ -34,7 +34,7 @@ was contacted.
 
 ## Open – needs a decision
 
-**O1. AI proxy has no real client authentication (High once deployed).**
+**O1. AI proxy has no real client authentication (High once deployed). Resolved by decision: tom chose to remove the AI mechanic (proxy and AI code) and keep only the offline Mechanic guide. Until the code is removed, never deploy `backend/ai_proxy` or build with `AI_PROXY_URL`.**
 Anyone who finds the proxy URL can use it as a free Claude endpoint until the
 daily cap (default 2,000 requests a day, each up to 16,000 output tokens on
 Opus). `APP_SHARED_KEY` can be pulled out of the app binary. Options, best
