@@ -37,6 +37,8 @@ interface World {
   pushWriteStatus: number;
   /** false = the account's email address was never confirmed. */
   emailConfirmed: boolean;
+  /** The phone number Supabase Auth has verified with a code (E.164), if any. */
+  authPhone?: string | null;
 }
 
 // deno-lint-ignore no-explicit-any
@@ -74,6 +76,13 @@ function install(world: World) {
             ...(world.emailConfirmed
               ? { email_confirmed_at: "2026-09-01T00:00:00Z" }
               : {}),
+            // Supabase Auth stores the number without the "+".
+            ...(world.authPhone
+              ? {
+                phone: world.authPhone.slice(1),
+                phone_confirmed_at: "2026-09-02T00:00:00Z",
+              }
+              : { phone: "" }),
           })
           : json({ message: "bad jwt" }, world.userStatus);
       }
@@ -289,8 +298,11 @@ Deno.test("repeating a call does not subscribe again: the grant was already deli
 });
 
 Deno.test("text messages: subscribe with the phone, withdraw by the phone, never without one", async () => {
-  world({ consent: [rec("marketing_sms", true, T1)] });
-  await call({ mode: "minimal", first_name: "Tom", phone: "+61412345678" });
+  world({
+    consent: [rec("marketing_sms", true, T1)],
+    authPhone: "+61412345678",
+  });
+  await call({ mode: "minimal", first_name: "Tom" });
   assertEquals(attrs("/profile-import/").phone_number, "+61412345678");
   const sub = attrs("/profile-subscription-bulk-create-jobs/");
   assertEquals(
@@ -306,8 +318,9 @@ Deno.test("text messages: subscribe with the phone, withdraw by the phone, never
 
   world({
     consent: [rec("marketing_sms", false, T2), rec("marketing_sms", true, T1)],
+    authPhone: "+61412345678",
   });
-  await call({ mode: "minimal", phone: "+61412345678" });
+  await call({ mode: "minimal" });
   assertEquals(paths(), [
     "/profile-import/",
     "/profile-subscription-bulk-delete-jobs/",
@@ -320,6 +333,36 @@ Deno.test("text messages: subscribe with the phone, withdraw by the phone, never
     "phone_number" in attrs("/profile-import/"),
     "no number is kept after withdrawal",
   );
+});
+
+Deno.test("a phone number nobody has verified is never sent to Klaviyo", async () => {
+  // Anyone signed in could otherwise type a stranger's number and opt it in
+  // or out of texts. Only the number Supabase Auth verified with a code
+  // counts; the request body and the backed-up profile are ignored.
+  world({
+    consent: [rec("marketing_sms", true, T1)],
+    customer: { phone: "+61411111111" },
+  });
+  await call({ mode: "full", phone: "+61422222222" });
+  assertEquals(paths(), ["/profile-import/"]);
+  assertFalse("phone_number" in attrs("/profile-import/"));
+
+  world({
+    consent: [rec("marketing_sms", false, T2), rec("marketing_sms", true, T1)],
+  });
+  await call({ mode: "minimal", phone: "+61422222222" });
+  assertFalse(paths().includes("/profile-subscription-bulk-delete-jobs/"));
+});
+
+Deno.test("the verified number is used, whatever the request says", async () => {
+  world({
+    consent: [rec("marketing_sms", true, T1)],
+    authPhone: "+61412345678",
+  });
+  await call({ mode: "minimal", phone: "+61422222222" });
+  assertEquals(attrs("/profile-import/").phone_number, "+61412345678");
+  const sub = attrs("/profile-subscription-bulk-create-jobs/");
+  assertEquals(sub.profiles.data[0].attributes.phone_number, "+61412345678");
 });
 
 Deno.test("a malformed phone is ignored", async () => {
@@ -633,13 +676,15 @@ Deno.test("if the guest row cannot be read, nothing is subscribed and the app re
 Deno.test("text messages: each kind has its own marker, and a new number is not subscribed without a new grant", async () => {
   const w = world({
     consent: [rec("marketing_sms", true, T1, T1, 4)],
+    authPhone: "+61412345678",
   });
-  await call({ mode: "minimal", phone: "+61412345678" });
+  await call({ mode: "minimal" });
   assert(paths().includes("/profile-subscription-bulk-create-jobs/"));
   assertEquals(pushWrites[0].kind, "marketing_sms");
   assertEquals(pushWrites[0].last_pushed_consent_id, 4);
 
+  w.authPhone = "+61499999999";
   install(w);
-  await call({ mode: "minimal", phone: "+61499999999" });
+  await call({ mode: "minimal" });
   assertEquals(paths(), ["/profile-import/"]);
 });

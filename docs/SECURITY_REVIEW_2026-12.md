@@ -11,10 +11,11 @@ was contacted.
 * **No critical issues.** No secrets anywhere in the git history (gitleaks
   over all commits; the 6 hits are OBD metric names). No known-vulnerable
   dependency (OSV database: 124 Dart packages, 7 npm packages, supabase-js).
-* **Fixed in this branch:** 11 issues, each with a test that failed first
+* **Fixed in this branch:** 13 issues, each with a test that failed first
   (table below).
-* **Still open:** 2 issues (a third, the AI proxy, goes away with the AI mechanic's removal) that need a decision or an account-level change
-  (section "Open – needs a decision"), plus some low-risk hardening.
+* **Still open:** none that need a decision. O1 (AI proxy) goes away with the
+  AI mechanic's removal; O2 and O3 were fixed as F12 and F13 after tom's go
+  ahead. Some low-risk hardening is listed at the end.
 
 ## Fixed in this branch
 
@@ -24,13 +25,15 @@ was contacted.
 | F2 | Medium | AI proxy | A typo in `RATE_BURST`/`RATE_PER_MINUTE`/`DAILY_CAP` (NaN) switched rate limiting off completely. | Invalid or non-positive values fall back to defaults. | `rate limiter configuration` |
 | F3 | Low | AI proxy | Shared key compared with `!==`. Startup gave no warning when it was unset. | Constant-time compare; warning logged at startup. | existing 401 test |
 | F4 | Medium | Database | Supabase's default grants give `authenticated` **TRUNCATE**, which ignores row-level security and would empty vehicles/reports/customers/products for every user. Not reachable through the REST API today, but reachable from any future SQL function. | New migration `20261216000000_revoke_dangerous_grants.sql` revokes TRUNCATE/REFERENCES/TRIGGER and sequence UPDATE from client roles. | `backend/supabase/tests/run_rls_tests.sh` (190 checks, new) |
-| F5 | Medium | Edge functions | `npm:@supabase/supabase-js@2` was unpinned, so every deploy took whatever 2.x was newest. It had already changed behaviour (15 delete-account tests failing on 2.120). | Pinned `@2.120.0` and `jsr:@std/assert@1.0.19`; test double updated. | deno tests 78/78 |
+| F5 | Medium | Edge functions | `npm:@supabase/supabase-js@2` was unpinned, so every deploy took whatever 2.x was newest. It had already changed behaviour (15 delete-account tests failing on 2.120). | Pinned `@2.120.0` and `jsr:@std/assert@1.0.19`; test double updated. | deno tests (now 84/84) |
 | F6 | Low | Edge functions | If "Confirm email" were ever switched off, anyone could sign up with a stranger's address and subscribe it to marketing, or erase its Klaviyo profile on account deletion. | `sync-customer` refuses unconfirmed addresses; `delete-account` still withdraws consent but skips the profile erasure for them. | 2 new deno tests |
 | F7 | Medium | App | `AI_PROXY_URL`, `SUPABASE_URL` and `STORE_URL` accepted `http://`. Dart's HTTP client is **not** covered by App Transport Security, so a misconfigured build would send scans, tokens and personal details in clear text. | Release builds use only `https://` (debug builds may use `http://` for a proxy on your computer). | `test/core/app_config_test.dart` |
 | F8 | Medium | App | Supabase access and refresh tokens were stored in plain-text UserDefaults, which is included in unencrypted iTunes/Finder backups. | Session now in the Keychain (`first_unlock_this_device`, never in backups) via `flutter_secure_storage`; existing sessions are moved across on update; Keychain errors never take the app offline; a reinstall does not inherit an old session. | `test/account/secure_session_storage_test.dart` (8 tests) |
 | F9 | Medium | App | The shareable "Scanner diagnostics" log (always available, also in release builds) named **every** Bluetooth device nearby, e.g. "Jane Smith's iPhone", although it says personal data is removed. | Only devices that look like scanners are named. | `device_discovery_test.dart` |
 | F10 | Low | App | Shop feed handles and image URLs were used unchecked (`../cart/1:99`, `%` escapes, `http://` images). | Handles must be plain slugs; links built from path segments; https images only. Also hides `requires_shipping: false` items (gift cards), which guideline 3.1.1 does not allow selling outside in-app purchase. | `test/shop/shop_feed_hardening_test.dart` |
 | F11 | Low | App | The proxy could replace the AI safety disclaimer and send unbounded lists. | Disclaimer is always the app's own; lists capped like the proxy. | `test/ai/ai_answer_hardening_test.dart` |
+| F12 | Medium | Edge functions | (was O2) Anyone could unsubscribe any email address from all Klaviyo email marketing: `capture-lead` hands an unsubscribe token to whoever submits an address. | A guest unsubscribe now only removes the profile from the app's own list ("Remove profiles from list"); the person's consent and other lists are untouched. The Klaviyo key needs `lists:write` and `profiles:read`. | `capture-lead/cooldown_test.ts`, `_shared/klaviyo_test.ts` (3 new) |
+| F13 | Medium | Edge functions | (was O3) Phone numbers were never verified: `sync-customer` and `delete-account` took the SMS number from the request or the user-editable `customers.phone`, so a signed-in user could subscribe or unsubscribe any number. | Only the number Supabase Auth verified with a code is used. Until the app has a "verify your number" step (needs an SMS provider in Supabase), text consent is recorded but nothing is sent to Klaviyo for SMS. | 4 new deno tests in `sync-customer` and `delete-account` |
 
 ## Open – needs a decision
 
@@ -43,7 +46,7 @@ limits per user), or Apple App Attest; also consider a lower `max_tokens` and a
 spend alert on the Anthropic account. Until then: set `APP_SHARED_KEY`, keep
 `DAILY_CAP` low and watch usage.
 
-**O2. Anyone can unsubscribe any email address from Klaviyo marketing (Medium).**
+**O2. Anyone can unsubscribe any email address from Klaviyo marketing (Medium). Fixed as F12.**
 `capture-lead` hands back an unsubscribe token to whoever submits an address,
 so a stranger can submit `customer@example.com` and then unsubscribe it.
 Klaviyo's bulk-unsubscribe call changes the profile's email consent, not just
@@ -55,7 +58,7 @@ Options: remove the profile from the app's list only ("Remove profiles from
 list") instead of unsubscribing, or rely on the email footer's unsubscribe
 link for guests.
 
-**O3. Phone numbers are never verified (Medium).** `sync-customer` and
+**O3. Phone numbers are never verified (Medium). Fixed as F13 (server side; the app's code step is still to build).** `sync-customer` and
 `delete-account` take the SMS number from the request or the user-editable
 `customers.phone`, so a signed-in user can subscribe or unsubscribe any number
 at Klaviyo. Each attempt needs a confirmed email account, which limits scale.
@@ -107,7 +110,7 @@ it for SMS consent.
 
 ```bash
 cd backend/ai_proxy && npm test                                   # 23 tests
-cd backend/supabase/functions && deno test --allow-env --allow-net=localhost,127.0.0.1 .   # 78 tests
+cd backend/supabase/functions && deno test --allow-env --allow-net=localhost,127.0.0.1 .   # 84 tests
 backend/supabase/tests/run_rls_tests.sh                           # 190 checks, needs Docker or local Postgres
 flutter analyze && flutter test                                   # Flutter 3.47.7: 1,400 tests
 ```

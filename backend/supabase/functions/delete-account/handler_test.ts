@@ -40,6 +40,8 @@ interface World {
   deleteUserStatus: number;
   /** false = the account's email address was never confirmed. */
   emailConfirmed?: boolean;
+  /** The number Supabase Auth verified with a code, if any. */
+  authPhone?: string | null;
 }
 
 // deno-lint-ignore no-explicit-any
@@ -79,6 +81,13 @@ function install(w: World) {
             ...(w.emailConfirmed === false
               ? {}
               : { email_confirmed_at: "2026-09-01T00:00:00Z" }),
+            // Supabase Auth keeps the number without the "+".
+            ...(w.authPhone
+              ? {
+                phone: w.authPhone.replace(/^\+/, ""),
+                phone_confirmed_at: "2026-09-02T00:00:00Z",
+              }
+              : { phone: "" }),
           })
           : json({ message: "bad jwt" }, w.userStatus);
       }
@@ -201,7 +210,7 @@ Deno.test("an unconfirmed address: consent is still withdrawn, but no profile is
   world({
     emailConfirmed: false,
     consent: [yes("marketing_email"), yes("marketing_sms")],
-    customer: { phone: "+61400000001" },
+    authPhone: "+61400000001",
   });
   const res = await call();
   assertEquals(res.status, 200);
@@ -264,10 +273,10 @@ Deno.test("after a failure the same request can simply be repeated", async () =>
   assertEquals(deletedUsers, [USER_ID]);
 });
 
-Deno.test("text consent with a stored phone: unsubscribe by that number", async () => {
+Deno.test("text consent with a verified phone: unsubscribe by that number", async () => {
   world({
     consent: [yes("marketing_sms")],
-    customer: { phone: "+61412345678" },
+    authPhone: "+61412345678",
   });
   const res = await call();
   assertEquals(res.status, 200);
@@ -276,9 +285,13 @@ Deno.test("text consent with a stored phone: unsubscribe by that number", async 
   assertEquals(leadUpdates.length, 0, "email was never agreed to");
 });
 
-Deno.test("backup off: the phone from the request body is the fallback", async () => {
-  world({ consent: [yes("marketing_sms")], customer: null });
-  const res = await call({ phone: "+61412345678" });
+Deno.test("backup off: the verified number is still withdrawn", async () => {
+  world({
+    consent: [yes("marketing_sms")],
+    customer: null,
+    authPhone: "+61412345678",
+  });
+  const res = await call();
   assertEquals(res.status, 200);
   assertEquals(attrsOf(klaviyoCalls[0]), { phone_number: "+61412345678" });
 });
@@ -294,29 +307,46 @@ Deno.test("an invalid body phone is ignored; with no number known the account is
   }
 });
 
-Deno.test("the body phone is only used when this account agreed to texts", async () => {
-  world({ consent: [yes("marketing_email"), no("marketing_sms")] });
+Deno.test("the verified phone is only used when this account agreed to texts", async () => {
+  world({
+    consent: [yes("marketing_email"), no("marketing_sms")],
+    authPhone: "+61412345678",
+  });
   await call({ phone: "+61412345678" });
   assertFalse(
     klaviyoCalls.some((c) => JSON.stringify(c.body).includes("61412345678")),
   );
 });
 
-Deno.test("a stored phone and a different body phone are both withdrawn", async () => {
+Deno.test("a number nobody verified is never used to withdraw texts", async () => {
+  // Otherwise anyone could make an account, agree to texts, type a
+  // stranger's number and delete the account to opt that stranger out.
   world({
     consent: [yes("marketing_sms")],
     customer: { phone: "+61411111111" },
   });
-  await call({ phone: "+61422222222" });
-  const numbers = klaviyoCalls.filter((c) => c.path !== ERASE)
-    .map((c) => attrsOf(c).phone_number).sort();
-  assertEquals(numbers, ["+61411111111", "+61422222222"]);
+  const res = await call({ phone: "+61422222222" });
+  assertEquals(res.status, 200);
+  assertEquals(paths(), [ERASE]);
+  assertEquals(deletedUsers, [USER_ID]);
+});
+
+Deno.test("the verified number is withdrawn, whatever the body or the backup says", async () => {
+  world({
+    consent: [yes("marketing_sms")],
+    customer: { phone: "+61411111111" },
+    authPhone: "+61412345678",
+  });
+  const res = await call({ phone: "+61422222222" });
+  assertEquals(res.status, 200);
+  assertEquals(paths(), [EMAIL, ERASE]);
+  assertEquals(attrsOf(klaviyoCalls[0]), { phone_number: "+61412345678" });
 });
 
 Deno.test("a failed text unsubscribe is also a 502 and keeps the account", async () => {
   world({
     consent: [yes("marketing_email"), yes("marketing_sms")],
-    customer: { phone: "+61412345678" },
+    authPhone: "+61412345678",
     klaviyoStatus: 202,
   });
   // Both go to the same endpoint; fail only the second call.
@@ -338,7 +368,7 @@ Deno.test("a failed text unsubscribe is also a 502 and keeps the account", async
 Deno.test("the profile erasure is best effort: its failure is logged without personal data and does not block", async () => {
   world({
     consent: [yes("marketing_email"), yes("marketing_sms")],
-    customer: { phone: "+61412345678" },
+    authPhone: "+61412345678",
     klaviyoByPath: { [ERASE]: 500 },
   });
   const res = await call({ phone: "+61412345678" });
@@ -365,7 +395,7 @@ Deno.test("a network error on the erasure request does not block either", async 
 Deno.test("a failed withdrawal is logged by channel and status only", async () => {
   world({
     consent: [yes("marketing_email"), yes("marketing_sms")],
-    customer: { phone: "+61412345678" },
+    authPhone: "+61412345678",
     klaviyoStatus: 429,
   });
   await call();
@@ -402,14 +432,6 @@ Deno.test("a database error before anything is sent leaves everything alone (500
   world({ consent: [yes("marketing_email")], consentReadStatus: 500 });
   const res = await call();
   assertEquals(res.status, 500);
-  assertEquals(klaviyoCalls.length, 0);
-  assertEquals(deletedUsers, []);
-
-  world({
-    consent: [yes("marketing_sms")],
-    customerReadStatus: 500,
-  });
-  assertEquals((await call()).status, 500);
   assertEquals(klaviyoCalls.length, 0);
   assertEquals(deletedUsers, []);
 });

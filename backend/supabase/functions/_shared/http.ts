@@ -49,3 +49,11 @@ export function cleanPhone(value: unknown): string | undefined {
     ? value
     : undefined;
 }
+
+/** The account's phone number in E.164, only if Supabase Auth verified it. */
+export function verifiedPhone(
+  user: { phone?: string; phone_confirmed_at?: string },
+): string | undefined {
+  if (!user.phone_confirmed_at || !user.phone) return undefined;
+  return cleanPhone(user.phone.startsWith("+") ? user.phone : `+${user.phone}`);
+}

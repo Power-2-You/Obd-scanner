@@ -35,7 +35,8 @@
 // own client, so row-level security applies. The body can only carry:
 //   mode        "full" | "minimal" (default minimal)
 //   first_name  used when the profile is not backed up
-//   phone       E.164, used when the profile is not backed up
+//   (phone      ignored: texts only ever go to the number verified in
+//               Supabase Auth, see verifiedPhone)
 //
 //   full     the app has account backup on: also read the customer's profile
 //            and products from the database and send state, postcode, owned
@@ -57,7 +58,7 @@ import {
   unsubscribeEmail,
   unsubscribeSms,
 } from "../_shared/klaviyo.ts";
-import { cleanPhone, cleanText, json, readJson } from "../_shared/http.ts";
+import { cleanText, json, readJson, verifiedPhone } from "../_shared/http.ts";
 
 type Kind = "marketing_email" | "marketing_sms" | "personalised_offers";
 
@@ -202,7 +203,10 @@ Deno.serve(async (req: Request) => {
   const firstName = anyGranted
     ? (cleanText(body.first_name, 60) ?? cleanText(row?.first_name, 60))
     : undefined;
-  const phone = cleanPhone(body.phone) ?? cleanPhone(row?.phone);
+  // Only a number Supabase Auth has verified with a one-time code is ever
+  // used for texts. The request body and the backed-up profile are typed by
+  // the caller, who could otherwise opt a stranger's number in or out.
+  const phone = verifiedPhone(user);
 
   const personalise = full && offersConsent?.granted === true;
   const properties: Record<string, unknown> = {

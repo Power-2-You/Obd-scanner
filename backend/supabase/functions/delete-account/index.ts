@@ -6,14 +6,10 @@
 // shipped in the app.
 //
 // REQUEST   POST, header  Authorization: Bearer <the signed-in user's token>
-//           Optional JSON body  { "phone": "+61412345678" }  (E.164)
-//             The phone is the number the app knows the person agreed to texts
-//             on. It is used ONLY to withdraw SMS marketing consent, and only
-//             when this account ever agreed to texts. It matters for people who
-//             have account backup off: the server never stored their number.
-//             Anything that is not a valid E.164 number is ignored, and so is
-//             any other field. WHO is deleted always comes from the token,
-//             never from the body.
+//           Any body is ignored. WHO is deleted always comes from the token,
+//           and the only phone number used is the one Supabase Auth verified
+//           with a code for this account (never one from the body or the
+//           backed-up profile, which could be a stranger's).
 //
 // RESPONSES 200 {"deleted":true}   the account is gone.
 //           401 "Unauthorized"     no or invalid token.   (405 for non-POST)
@@ -26,17 +22,17 @@
 //                                  a database / auth error. Safe to retry.
 //
 // ORDER (each step only runs if the one before it worked)
-//   1. Read what this account agreed to (consent_log) and its stored phone.
+//   1. Read what this account agreed to (consent_log) and its verified phone.
 //   2. Withdraw marketing consent at Klaviyo: email if it ever agreed to email,
-//      each known phone if it ever agreed to texts. EVERY call is checked. If any
+//      the verified phone if it ever agreed to texts. EVERY call is checked. If any
 //      of them fails the function stops with 502, so the person is never left
 //      subscribed with no record left to retry from (consent_log is deleted with
 //      the account). Nothing personal is logged, only which channel and the
 //      HTTP status.
 //      A project with no Klaviyo secrets set has nothing to withdraw (sync-customer
 //      cannot have subscribed anyone either), so this step is skipped there. If
-//      the account agreed to texts but no phone is known, there is nothing that
-//      could be withdrawn by number; step 4 still removes the profile.
+//      the account agreed to texts but has no verified phone, nothing is
+//      withdrawn by number; step 4 still removes the profile.
 //   3. Guest sign-up row (leads) for the same address, if email was withdrawn:
 //      keep only "this address unsubscribed" (email, klaviyo_status,
 //      unsubscribed_at) and null first_name and ip_hash. A failure here is
@@ -56,7 +52,7 @@ import {
   unsubscribeEmail,
   unsubscribeSms,
 } from "../_shared/klaviyo.ts";
-import { cleanPhone, json, readJson } from "../_shared/http.ts";
+import { json, verifiedPhone } from "../_shared/http.ts";
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") {
@@ -80,10 +76,6 @@ Deno.serve(async (req: Request) => {
   const userId = data.user.id;
   const address = data.user.email?.trim().toLowerCase();
 
-  // Optional body. Missing, empty, malformed or oversized is simply "no phone".
-  const body = await readJson(req);
-  const bodyPhone = cleanPhone(body?.phone);
-
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
     auth: { persistSession: false },
   });
@@ -102,25 +94,13 @@ Deno.serve(async (req: Request) => {
   const agreed = new Set(records.filter((r) => r.granted).map((r) => r.kind));
   const withdrawEmail = address !== undefined && agreed.has("marketing_email");
 
+  // Only the number Supabase Auth verified with a code is withdrawn. A number
+  // from the request body or the backed-up profile could be anyone's.
   const phones = new Set<string>();
   if (agreed.has("marketing_sms")) {
-    const stored = await admin.from("customers").select("phone")
-      .eq("user_id", userId).maybeSingle();
-    if (stored.error) {
-      console.error("delete-account: could not read phone", stored.error.code);
-      return cannotDelete();
-    }
-    for (
-      const p of [
-        cleanPhone((stored.data as { phone?: unknown } | null)?.phone),
-        bodyPhone,
-      ]
-    ) {
-      if (p) phones.add(p);
-    }
-    if (phones.size === 0) {
-      console.error("delete-account: text consent but no phone number known");
-    }
+    const p = verifiedPhone(data.user);
+    if (p) phones.add(p);
+    else console.error("delete-account: text consent but no verified phone");
   }
 
   const cfg = klaviyoConfig();
