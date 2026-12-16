@@ -120,7 +120,6 @@ class ReportPdf {
                   : '${ReportContent.tripNote} ${c.tripStarted}.',
             ),
           if (r.health != null) ..._health(r, c),
-          if (r.aiAnswer != null) ..._ai(r),
           ..._section(
             'Recommended next steps',
             _numbered(ReportBuilder.nextSteps(r)),
@@ -582,23 +581,6 @@ class ReportPdf {
         ].join(' '),
       ),
     ], intro: c.healthSummary);
-  }
-
-  static List<pw.Widget> _ai(DiagnosticReport r) {
-    final a = r.aiAnswer!;
-    return _section('AI mechanic explanation (not a confirmed diagnosis)', [
-      if (r.aiQuestion != null)
-        _para('Question: “${r.aiQuestion}”', color: _muted),
-      _para(a.summary, color: _ink),
-      if (a.possibleCauses.isNotEmpty)
-        _para(
-          'Possible causes: ${a.possibleCauses.map((p) => '${p.cause} '
-              '(${p.likelihood.replaceAll('_', ' ')})').join('; ')}.',
-          color: _ink,
-        ),
-      _para('Safety: ${a.safetyLevel.label}', color: _ink),
-      _para(a.disclaimer),
-    ]);
   }
 
   // ---------------------------------------------------------- building

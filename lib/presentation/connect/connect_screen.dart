@@ -500,7 +500,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              onPressed: () => launchUrl(Uri.parse('app-settings:')),
+              onPressed: () => _openAppSettings(context),
               style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
               icon: const Icon(Icons.settings_outlined, size: 18),
               label: const Text('Open Settings'),
@@ -911,6 +911,24 @@ class _WifiSheetState extends State<_WifiSheet> {
               child: const Text('Connect'),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Opens this app's page in iOS Settings. If iOS refuses, say where to go.
+Future<void> _openAppSettings(BuildContext context) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  var opened = false;
+  try {
+    opened = await launchUrl(Uri.parse('app-settings:'));
+  } catch (_) {}
+  if (!opened) {
+    messenger?.showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Open the Settings app, then Garage Hero IQ › Bluetooth.',
         ),
       ),
     );

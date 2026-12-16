@@ -54,11 +54,7 @@ void main() {
 
   test('every part of a full report is in it, in plain characters', () async {
     final plain = pdfText(
-      await ReportPdf.build(
-        richReport(withAi: true),
-        brand: brand,
-        compress: false,
-      ),
+      await ReportPdf.build(richReport(), brand: brand, compress: false),
     );
     for (final part in [
       'Work ute',
@@ -71,7 +67,6 @@ void main() {
       'CALCULATED BY THE APP',
       'TRIP SINCE CONNECTING',
       'HEALTH SCORE',
-      'AI MECHANIC EXPLANATION',
       'RECOMMENDED NEXT STEPS',
       '87,412 km',
       '(estimate)',
@@ -96,7 +91,7 @@ void main() {
   );
 
   test('a long report flows onto more pages instead of failing', () async {
-    final r = richReport(withAi: true);
+    final r = richReport();
     final long = r.copyWith(
       notes: List.filled(900, 'Rough idle when cold.').join(' '),
     );

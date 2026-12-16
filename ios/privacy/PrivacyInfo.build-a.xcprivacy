@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  BUILD A (the App Store 1.0 build: no SUPABASE_URL).
+  This build collects nothing: nothing about the person or their car leaves
+  the phone (docs/APP_STORE.md, "App Privacy"), so it matches the App Store
+  Connect answer "Data Not Collected". Only the required-reason APIs are
+  declared. A build with accounts must use PrivacyInfo.full.xcprivacy:
+  run `tool/privacy_manifest.sh full` before archiving it.
+  Plug-ins bring their own manifests; this file covers the app.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<!-- UserDefaults, readable only by the app: the sign-in library's
+		     small settings (builds with accounts). Declared in every build
+		     so the manifest never under-declares. -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+			</array>
+		</dict>
+		<!-- The app reads and writes its own files in its documents folder
+		     (garage, reports, profile) and checks their size and presence. -->
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

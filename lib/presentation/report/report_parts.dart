@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../ai/ai_models.dart';
 import '../../dtc/dtc.dart';
 import '../../dtc/dtc_guidance.dart';
 import '../../history/diagnostic_report.dart';
@@ -230,90 +229,6 @@ class ReadingsCard extends StatelessWidget {
             ),
             ...divided([for (final f in g.facts) FactRow(f)]),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-/// The AI's words, clearly marked as interpretation and never as a diagnosis.
-class AiExplanationCard extends StatelessWidget {
-  const AiExplanationCard({super.key, required this.report});
-  final DiagnosticReport report;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final a = report.aiAnswer!;
-    final safetyColor = switch (a.safetyLevel) {
-      SafetyLevel.okToDrive => BrandColors.success,
-      SafetyLevel.driveWithCaution => BrandColors.caution,
-      SafetyLevel.avoidDriving => BrandColors.danger,
-      SafetyLevel.stopSafely => BrandColors.danger,
-      SafetyLevel.unknown => BrandColors.muted,
-    };
-    return MghCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.auto_awesome,
-                size: 14,
-                color: BrandColors.muted,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'AI interpretation · not a diagnosis',
-                  style: text.bodySmall,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: Space.m),
-          if (report.aiQuestion != null) ...[
-            Text(
-              '“${report.aiQuestion}”',
-              style: text.bodyMedium?.copyWith(
-                color: BrandColors.muted,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-            const SizedBox(height: Space.m),
-          ],
-          Text(
-            a.summary,
-            style: text.bodyLarge?.copyWith(color: BrandColors.white),
-          ),
-          const SizedBox(height: Space.l),
-          Row(
-            children: [
-              ExcludeSemantics(
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: safetyColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Safety: ${a.safetyLevel.label}',
-                  style: text.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: BrandColors.white,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: Space.m),
-          Text(a.disclaimer, style: text.bodySmall),
         ],
       ),
     );

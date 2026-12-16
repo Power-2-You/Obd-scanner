@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/config/app_config.dart';
 import '../../vehicle/care/vehicle_care_repository.dart';
 import '../../vehicle/vehicle.dart';
 import '../widgets/design_system.dart';
@@ -95,11 +94,7 @@ class VehicleHeaderCard extends StatelessWidget {
           const SizedBox(height: Space.m),
           if (active)
             Text(
-              // Without the AI proxy the tab is the built-in mechanic guide.
-              AppConfig.aiConfigured
-                  ? 'Used for reports, battery tests and AI mechanic '
-                        'questions.'
-                  : 'Used for reports, battery tests and the mechanic guide.',
+              'Used for reports, battery tests and the mechanic guide.',
               textAlign: TextAlign.center,
               style: text.bodySmall,
             )

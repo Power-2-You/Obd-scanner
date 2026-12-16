@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../ai/current_monitor.dart';
+import '../../mechanic/current_monitor.dart';
 import '../../dtc/fault_scan_controller.dart';
 import '../../history/report_builder.dart';
 import '../../obd/live_data_controller.dart';

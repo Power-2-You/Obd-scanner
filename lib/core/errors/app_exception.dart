@@ -47,13 +47,6 @@ class ObdException extends AppException {
   final ObdFailure failure;
 }
 
-enum AiFailure { notConfigured, network, server, rateLimited, invalidResponse }
-
-class AiException extends AppException {
-  const AiException(this.failure, super.userMessage, {super.detail});
-  final AiFailure failure;
-}
-
 class StorageException extends AppException {
   const StorageException(super.userMessage, {super.detail});
 }

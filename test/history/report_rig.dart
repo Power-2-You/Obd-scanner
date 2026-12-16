@@ -1,4 +1,3 @@
-import 'package:my_garage_hero_iq/ai/ai_models.dart';
 import 'package:my_garage_hero_iq/core/settings/settings_repository.dart';
 import 'package:my_garage_hero_iq/core/telemetry/diagnostic_log.dart';
 import 'package:my_garage_hero_iq/core/telemetry/telemetry.dart';
@@ -117,7 +116,6 @@ Vehicle sampleVehicle({String? vin = 'JTFST22P800012345'}) => Vehicle(
 DiagnosticReport richReport({
   String dataOrigin = 'simulated',
   TripSummary? trip,
-  bool withAi = false,
 }) => DiagnosticReport(
   id: 'rich-1',
   createdAt: DateTime(2026, 10, 26, 14, 30),
@@ -259,28 +257,6 @@ DiagnosticReport richReport({
       ),
     ),
   ),
-  aiQuestion: withAi ? 'Is it safe to keep driving?' : null,
-  aiAnswer: withAi
-      ? AiMechanicAnswer(
-          summary: 'A cylinder 1 misfire is the main concern.',
-          possibleCauses: const [
-            PossibleCause(
-              cause: 'Worn spark plug',
-              likelihood: 'common',
-              reasoning: 'Frequent cause.',
-            ),
-          ],
-          nextChecks: const [
-            NextCheck(step: 'Inspect the coil', who: 'workshop', why: 'Swap'),
-          ],
-          safetyLevel: SafetyLevel.driveWithCaution,
-          safetyNotes: const ['Avoid heavy load.'],
-          costOutlook: 'Usually modest.',
-          unknowns: const [],
-          disclaimer: AiMechanicAnswer.standardDisclaimer,
-          generatedAt: DateTime(2026),
-        )
-      : null,
 );
 
 /// What a report written by the previous version of the app looks like on

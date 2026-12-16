@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../ai/current_monitor.dart';
+import '../../mechanic/current_monitor.dart';
 import '../../core/settings/settings_repository.dart';
 import '../../dtc/fault_scan_controller.dart';
 import '../../obd/metric_catalog.dart' show MonitorCatalog;

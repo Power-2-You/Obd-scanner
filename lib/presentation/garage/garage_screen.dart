@@ -3,7 +3,6 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../cloud/sync_controller.dart';
-import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../dtc/dtc.dart';
 import '../../history/diagnostic_report.dart';
@@ -164,12 +163,8 @@ class _EmptyGarage extends StatelessWidget {
           ),
           const SizedBox(height: Space.s),
           Text(
-            // Without the AI proxy the tab is the built-in mechanic guide.
-            AppConfig.aiConfigured
-                ? 'Save its make, model and engine so reports and AI '
-                      'mechanic answers are about your car.'
-                : 'Save its make, model and engine so reports and the '
-                      'mechanic guide are about your car.',
+            'Save its make, model and engine so reports and the '
+            'mechanic guide are about your car.',
             textAlign: TextAlign.center,
             style: text.bodyMedium?.copyWith(color: BrandColors.muted),
           ),

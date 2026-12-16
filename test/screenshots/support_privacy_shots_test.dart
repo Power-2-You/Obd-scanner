@@ -339,8 +339,8 @@ void main() {
         final steps = [
           ConnectionStep('Connect to scanner')..state = ProgressState.failed,
           ConnectionStep('Identify scanner'),
-          ConnectionStep('Initialise diagnostic session'),
-          ConnectionStep('Detect vehicle protocol'),
+          ConnectionStep('Start talking to your car'),
+          ConnectionStep('Find how your car talks'),
         ];
         await tester.pumpWidget(
           MaterialApp(

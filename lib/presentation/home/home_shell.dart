@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../app/app_services.dart';
 import '../../app/preview_harness.dart';
-import '../../core/config/app_config.dart';
 import '../../core/settings/settings_repository.dart';
 import '../../dtc/fault_scan_controller.dart';
 import '../../vehicle/vehicle_repository.dart';
@@ -14,7 +13,7 @@ import '../developer/developer_screen.dart';
 import '../account/account_screen.dart';
 import '../faults/fault_detail_screen.dart';
 import '../report/report_screen.dart';
-import '../ai/ai_mechanic_screen.dart';
+import '../mechanic/mechanic_screen.dart';
 import '../connect/connect_screen.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../faults/faults_screen.dart';
@@ -34,16 +33,15 @@ class HomeTabs extends InheritedWidget {
 
   static const dashboard = 0, faults = 1, mechanic = 2, shop = 3, garage = 4;
 
-  /// The mechanic tab's name. Only a build with the AI proxy calls it "AI
-  /// Mechanic"; without one the tab is the built-in mechanic guide, so it is
-  /// "Mechanic" with a book icon and never mentions an AI.
-  static String get mechanicLabel =>
-      AppConfig.aiConfigured ? 'AI Mechanic' : 'Mechanic';
+  /// The mechanic tab's name: the built-in mechanic guide.
+  static const String mechanicLabel = 'Mechanic';
 
-  /// The mechanic tab in the tab bar: [mechanicLabel] and its icons.
-  static NavItem get mechanicItem => AppConfig.aiConfigured
-      ? NavItem(mechanicLabel, Icons.auto_awesome_outlined, Icons.auto_awesome)
-      : NavItem(mechanicLabel, Icons.menu_book_outlined, Icons.menu_book);
+  /// The mechanic tab in the tab bar: [mechanicLabel] and its book icons.
+  static const NavItem mechanicItem = NavItem(
+    mechanicLabel,
+    Icons.menu_book_outlined,
+    Icons.menu_book,
+  );
 
   static HomeTabs? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<HomeTabs>();
@@ -115,13 +113,7 @@ class _HomeShellState extends State<HomeShell> {
     }
   }
 
-  static const _names = [
-    'dashboard',
-    'faults',
-    'ai_mechanic',
-    'shop',
-    'garage',
-  ];
+  static const _names = ['dashboard', 'faults', 'mechanic', 'shop', 'garage'];
 
   void _select(int i) {
     if (i == _index) return;
@@ -141,7 +133,7 @@ class _HomeShellState extends State<HomeShell> {
     final pages = const [
       DashboardScreen(),
       FaultsScreen(),
-      AiMechanicScreen(),
+      MechanicScreen(),
       ShopScreen(),
       GarageScreen(),
     ];

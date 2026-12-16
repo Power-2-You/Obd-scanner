@@ -5,7 +5,7 @@ import '../transport/ble/ble_gateway.dart';
 /// Shown when the system refuses the Bluetooth permission prompt.
 const String bluetoothPermissionMessage =
     'Bluetooth permission is needed to find your IQ. '
-    'Open Settings › My Garage Hero IQ › Bluetooth and allow access.';
+    'Open Settings › Garage Hero IQ › Bluetooth and allow access.';
 
 /// Whether Bluetooth can be used, given what the radio reported. On the web
 /// "unknown" only means the browser has not reported an adapter yet; its own
@@ -20,7 +20,7 @@ String? bluetoothBlockedMessage(BleAvailability a, {bool web = kIsWeb}) {
     BleAvailability.poweredOff =>
       'Bluetooth is turned off. Turn it on in Control Centre.',
     BleAvailability.unauthorized =>
-      'Bluetooth access is not allowed. Open Settings › My Garage Hero IQ › '
+      'Bluetooth access is not allowed. Open Settings › Garage Hero IQ › '
           'Bluetooth.',
     BleAvailability.unsupported => 'Bluetooth is not available on this device.',
     _ => 'Bluetooth is not ready yet. Please try again.',

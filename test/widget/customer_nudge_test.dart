@@ -329,6 +329,20 @@ void main() {
     await kit.finish(tester);
   });
 
+  testWidgets('at 200% text the heading uses the full card width', (
+    tester,
+  ) async {
+    await start(tester, width: 320);
+    await show(tester, textScale: 2.0);
+    final title = tester.getRect(find.text('Save your IQ’s details'));
+    final close = tester.getRect(find.byTooltip('Hide this for now'));
+    // The ring and the close button sit above the words, not beside them.
+    expect(title.top, greaterThanOrEqualTo(close.bottom));
+    expect(title.width, greaterThan(200));
+    expect(tester.takeException(), isNull);
+    await kit.finish(tester);
+  });
+
   testWidgets('every step survives a small screen at 130% text', (
     tester,
   ) async {

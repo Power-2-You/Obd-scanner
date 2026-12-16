@@ -288,7 +288,7 @@ void main() {
     testWidgets('the whole page fits at 200% text on a 320-point phone', (
       tester,
     ) async {
-      await loadScreenshotFonts();
+      await tester.runAsync(loadScreenshotFonts);
       useView(tester, width: 320, height: 568);
       for (final cloud in [false, true]) {
         final s = await boot(cloud: cloud);

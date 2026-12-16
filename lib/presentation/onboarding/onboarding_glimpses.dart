@@ -253,7 +253,7 @@ class _CodeChip extends StatelessWidget {
 
 /// What a feature row shows on its left: a small tile holding a miniature of
 /// the real thing.
-enum GlimpseKind { readiness, battery, service, mechanic, guide }
+enum GlimpseKind { readiness, battery, service, guide }
 
 /// A feature on the first-run pages: a miniature on the left, a title and
 /// one line on the right. Read as "title. line".
@@ -378,12 +378,6 @@ class _GlimpseTile extends StatelessWidget {
             size: 14,
             color: BrandColors.muted,
           ),
-        );
-      case GlimpseKind.mechanic:
-        return const Icon(
-          Icons.auto_awesome_rounded,
-          size: 22,
-          color: BrandColors.lightGrey,
         );
       case GlimpseKind.guide:
         return const Icon(

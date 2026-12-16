@@ -16,7 +16,6 @@ enum LogCategory {
   parser,
   decode,
   storage,
-  ai,
   error,
 }
 

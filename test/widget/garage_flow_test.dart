@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/ai_mechanic_service.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/dtc/dtc.dart';
@@ -229,7 +228,6 @@ Future<AppServices> bootGarage(
   final services = await AppServices.create(
     store: store,
     gateway: NoRadioGateway(),
-    aiService: const UnconfiguredAiMechanicService(),
   );
   await tester.pumpWidget(MghApp(services: services, showSplash: false));
   await tester.pump();

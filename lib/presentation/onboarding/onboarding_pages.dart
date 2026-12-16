@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/app_services.dart';
-import '../../core/config/app_config.dart';
 import '../account/consent_tiles.dart';
 import '../widgets/design_system.dart';
 import 'onboarding_glimpses.dart';
@@ -191,7 +190,7 @@ class FeaturesPage extends StatelessWidget {
   const FeaturesPage({super.key, required this.play});
   final bool play;
 
-  static List<(GlimpseKind, String, String)> get _features => [
+  static const List<(GlimpseKind, String, String)> _features = [
     (
       GlimpseKind.readiness,
       'Readiness and used-car check',
@@ -208,25 +207,16 @@ class FeaturesPage extends StatelessWidget {
       'Service reminders',
       'Your service history, and what is due next.',
     ),
-    // Only promise answers this build can give.
-    if (AppConfig.aiConfigured)
-      (
-        GlimpseKind.mechanic,
-        'AI mechanic',
-        'Ask about your scan in plain English, kept apart from your car\'s '
-            'own data.',
-      )
-    else
-      (
-        GlimpseKind.guide,
-        'Mechanic guide',
-        'Plain-English help for every code, and what to ask your mechanic.',
-      ),
+    (
+      GlimpseKind.guide,
+      'Mechanic guide',
+      'Plain-English help for every code, and what to ask your mechanic.',
+    ),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final features = _features;
+    const features = _features;
     return OnboardingPageFrame(
       children: [
         SizedBox(height: _gap(context, Space.l, Space.s)),
@@ -261,21 +251,12 @@ class PrivacyPage extends StatelessWidget {
   const PrivacyPage({super.key, required this.play});
   final bool play;
 
-  /// What leaves the phone in a build with no backend and no AI mechanic.
+  /// What leaves the phone in a build with no backend.
   /// Nothing about the person or their car does – but the Shop tab does
   /// fetch the store's products, so the page does not say "nothing at all".
   static const offlineNote =
       'The app never sends anything about you or your car. The Shop tab '
       'loads products from mygaragehero.com.';
-
-  /// What leaves the phone in a build with the AI mechanic but no backend:
-  /// everything the AI request carries, as the disclosure before the first
-  /// question says it.
-  static const aiNote =
-      'This version keeps your garage, reports and VIN on your phone. When '
-      'you ask the AI mechanic, it sends your question, the chat so far, '
-      'your car’s make, model, year and engine, and its fault codes and '
-      'readings to an AI service – never your VIN, name or email.';
 
   @override
   Widget build(BuildContext context) {
@@ -319,10 +300,8 @@ class PrivacyPage extends StatelessWidget {
             ),
             child: cloud
                 ? const AnonymousDataSwitches()
-                : OnboardingCheck(
-                    // Say everything that leaves the phone, and no more.
-                    AppConfig.aiConfigured ? aiNote : offlineNote,
-                  ),
+                // Say everything that leaves the phone, and no more.
+                : const OnboardingCheck(offlineNote),
           ),
         ),
         if (cloud) ...[

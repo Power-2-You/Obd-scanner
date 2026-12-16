@@ -331,6 +331,68 @@ class _Shell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // At large text sizes the words get the whole width: the ring and the
+    // close button move above them instead of squeezing them to one word.
+    final stacked =
+        leading != null && MediaQuery.textScalerOf(context).scale(10) >= 15;
+    final Widget heading =
+        child ??
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (eyebrow != null) ...[
+              Text(
+                eyebrow!,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: BrandColors.muted,
+                ),
+              ),
+              const SizedBox(height: Space.xs),
+            ],
+            Semantics(
+              header: true,
+              child: Text(
+                title!,
+                style: const TextStyle(
+                  fontSize: 17,
+                  height: 1.3,
+                  fontWeight: FontWeight.w600,
+                  color: BrandColors.white,
+                ),
+              ),
+            ),
+            if (body != null) ...[
+              const SizedBox(height: Space.xs),
+              Text(
+                body!,
+                style: const TextStyle(
+                  fontSize: 14,
+                  height: 1.45,
+                  color: BrandColors.muted,
+                ),
+              ),
+            ],
+          ],
+        );
+    final Widget close = onClose == null
+        ? const SizedBox(width: Space.m)
+        : SizedBox.square(
+            dimension: 44,
+            child: IconButton(
+              tooltip: 'Hide this for now',
+              onPressed: () {
+                Haptics.tap();
+                onClose!();
+              },
+              icon: const Icon(
+                Icons.close_rounded,
+                size: 18,
+                color: BrandColors.faint,
+              ),
+            ),
+          );
     return SizedBox(
       width: double.infinity,
       child: MghCard(
@@ -343,82 +405,36 @@ class _Shell extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (leading != null) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(top: Space.xs),
-                    child: leading,
-                  ),
-                  const SizedBox(width: Space.l),
-                ],
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: Space.xs + 2),
-                    child:
-                        child ??
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (eyebrow != null) ...[
-                              Text(
-                                eyebrow!,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: BrandColors.muted,
-                                ),
-                              ),
-                              const SizedBox(height: Space.xs),
-                            ],
-                            Semantics(
-                              header: true,
-                              child: Text(
-                                title!,
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  height: 1.3,
-                                  fontWeight: FontWeight.w600,
-                                  color: BrandColors.white,
-                                ),
-                              ),
-                            ),
-                            if (body != null) ...[
-                              const SizedBox(height: Space.xs),
-                              Text(
-                                body!,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  height: 1.45,
-                                  color: BrandColors.muted,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                  ),
-                ),
-                if (onClose != null)
-                  SizedBox.square(
-                    dimension: 44,
-                    child: IconButton(
-                      tooltip: 'Hide this for now',
-                      onPressed: () {
-                        Haptics.tap();
-                        onClose!();
-                      },
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        size: 18,
-                        color: BrandColors.faint,
-                      ),
+            if (stacked) ...[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [leading!, const Spacer(), close],
+              ),
+              const SizedBox(height: Space.m),
+              Padding(
+                padding: const EdgeInsets.only(right: Space.m),
+                child: heading,
+              ),
+            ] else
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (leading != null) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.xs),
+                      child: leading,
                     ),
-                  )
-                else
-                  const SizedBox(width: Space.m),
-              ],
-            ),
+                    const SizedBox(width: Space.l),
+                  ],
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: Space.xs + 2),
+                      child: heading,
+                    ),
+                  ),
+                  close,
+                ],
+              ),
             if (footer != null) ...[
               const SizedBox(height: Space.l),
               Padding(

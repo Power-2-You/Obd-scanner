@@ -5,8 +5,6 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../account/account_controller.dart';
 import '../account/auth_service.dart';
 import '../account/supabase_auth_service.dart';
-import '../ai/ai_mechanic_controller.dart';
-import '../ai/ai_mechanic_service.dart';
 import '../cloud/cloud_gateway.dart';
 import '../cloud/cloud_telemetry_sink.dart';
 import '../cloud/diagnostic_contributor.dart';
@@ -25,6 +23,7 @@ import '../customer/lead_service.dart';
 import '../device/connection_controller.dart';
 import '../device/device_discovery.dart';
 import '../device/milestone_runner.dart';
+import '../mechanic/mechanic_guide_controller.dart';
 import '../dtc/fault_scan_controller.dart';
 import '../history/history_repository.dart';
 import '../obd/live_data_controller.dart';
@@ -53,7 +52,7 @@ class AppServices {
     required this.trip,
     required this.faults,
     required this.milestone,
-    required this.ai,
+    required this.mechanic,
     required this.consent,
     required this.account,
     required this.cloud,
@@ -88,7 +87,9 @@ class AppServices {
   final TripComputer trip;
   final FaultScanController faults;
   final MilestoneRunner milestone;
-  final AiMechanicController ai;
+
+  /// Carries a fault code to the Mechanic tab's built-in guide.
+  final MechanicGuideController mechanic;
   final ConsentRepository consent;
   final AccountController account;
   final CloudGateway cloud;
@@ -140,7 +141,6 @@ class AppServices {
     DocumentStore? store,
     Future<DocumentStore> Function()? storeFactory,
     BleGateway? gateway,
-    AiMechanicService? aiService,
     AuthService? authService,
     CloudGateway? cloudGateway,
     ShopService? shopService,
@@ -299,11 +299,7 @@ class AppServices {
       trip: trip,
       faults: faults,
       milestone: MilestoneRunner(connection: connection, log: log),
-      ai: AiMechanicController(
-        service: aiService ?? createAiMechanicService(),
-        log: log,
-        telemetry: telemetry,
-      ),
+      mechanic: MechanicGuideController(),
       consent: consent,
       account: account,
       cloud: cloud,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/current_monitor.dart';
+import 'package:my_garage_hero_iq/mechanic/current_monitor.dart';
 import 'package:my_garage_hero_iq/core/telemetry/diagnostic_log.dart';
 import 'package:my_garage_hero_iq/core/telemetry/telemetry.dart';
 import 'package:my_garage_hero_iq/core/theme/app_theme.dart';
@@ -524,7 +524,7 @@ void main() {
       expect(find.text('How fast the engine was turning.'), findsOneWidget);
       // The time is when the app read it, not when the fault happened.
       expect(find.textContaining('Read from your car at'), findsOneWidget);
-      // The existing sections and the way to the AI mechanic remain.
+      // The existing sections and the way to the mechanic guide remain.
       expect(find.text('Confirmed from your vehicle'), findsOneWidget);
       expect(find.text(FaultDetailScreen.askLabel('P0301')), findsOneWidget);
     });

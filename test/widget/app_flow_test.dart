@@ -3,12 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/ai_mechanic_service.dart';
-import 'package:my_garage_hero_iq/ai/ai_models.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
-import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/gauges.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 import 'package:my_garage_hero_iq/transport/ble/ble_gateway.dart';
@@ -59,47 +56,13 @@ class NoRadioGateway implements BleGateway {
   }) async {}
 }
 
-class FakeAi implements AiMechanicService {
-  AiMechanicRequest? last;
-  @override
-  bool get isConfigured => true;
-  @override
-  Future<AiMechanicAnswer> ask(AiMechanicRequest request) async {
-    last = request;
-    return AiMechanicAnswer(
-      summary: 'A cylinder 1 misfire is the main concern.',
-      possibleCauses: const [
-        PossibleCause(
-          cause: 'Worn spark plug',
-          likelihood: 'common',
-          reasoning: 'Frequent cause.',
-        ),
-      ],
-      nextChecks: const [
-        NextCheck(
-          step: 'Inspect the cylinder 1 coil',
-          who: 'workshop',
-          why: 'Swap test',
-        ),
-      ],
-      safetyLevel: SafetyLevel.driveWithCaution,
-      safetyNotes: const ['Avoid heavy load.'],
-      costOutlook: 'Usually modest if it is a plug or coil.',
-      unknowns: const ['Mileage not provided'],
-      disclaimer: AiMechanicAnswer.standardDisclaimer,
-      generatedAt: DateTime(2026),
-    );
-  }
-}
-
-Future<AppServices> boot(WidgetTester tester, {AiMechanicService? ai}) async {
+Future<AppServices> boot(WidgetTester tester) async {
   tester.view.physicalSize = const Size(1170, 2532); // iPhone-sized
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final services = await AppServices.create(
     store: MemoryDocumentStore(),
     gateway: NoRadioGateway(),
-    aiService: ai ?? const UnconfiguredAiMechanicService(),
   );
   await tester.pumpWidget(MghApp(services: services, showSplash: false));
   await tester.pump();
@@ -114,7 +77,7 @@ Future<void> settle(WidgetTester tester, {int steps = 20, int ms = 150}) async {
 
 Future<void> shutdown(WidgetTester tester, AppServices s) async {
   s.live.stop();
-  unawaited(s.connection.disconnect());
+  await tester.runAsync(s.connection.disconnect);
   await settle(tester, steps: 10);
 }
 
@@ -205,79 +168,6 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     expect(find.text('Further diagnosis required'), findsOneWidget);
-
-    await shutdown(tester, s);
-  });
-
-  testWidgets('AI mechanic separates confirmed data from AI interpretation', (
-    tester,
-  ) async {
-    final ai = FakeAi();
-    final s = await boot(tester, ai: ai);
-    await s.settings.completeOnboarding();
-    await s.vehicles.add(
-      make: 'Toyota',
-      model: 'Corolla',
-      year: 2015,
-      vin: 'MGHDEM00000000009',
-    );
-    await settle(tester, steps: 4);
-    unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));
-    await settle(tester, steps: 30);
-    s.live.stop();
-    await settle(tester, steps: 10);
-    unawaited(s.faults.scan());
-    await settle(tester, steps: 20);
-
-    await tester.tap(find.text(HomeTabs.mechanicLabel));
-    await settle(tester, steps: 4);
-    await tester.tap(find.text('Is it safe to keep driving?'));
-    await settle(tester, steps: 10);
-    // The first question comes with a plain "what gets sent" disclosure.
-    expect(find.text('Before you ask'), findsOneWidget);
-    expect(ai.last, isNull, reason: 'nothing is sent before they agree');
-    await tester.tap(find.text('Continue'));
-    await settle(tester, steps: 10);
-    expect(s.settings.aiDisclosureAccepted, isTrue);
-
-    expect(find.text('Confirmed diagnostic data'), findsOneWidget);
-    expect(find.text('Possible causes'), findsOneWidget);
-    expect(find.text('Safety considerations'), findsOneWidget);
-    expect(find.text('AI interpretation'), findsWidgets);
-    // The VIN never leaves the phone.
-    final payload = ai.last!.toJson().toString();
-    expect(payload.contains('MGHDEM00000000009'), isFalse);
-    expect(
-      ai.last!.context.faultCodes.map((c) => c['code']),
-      contains('P0301'),
-    );
-
-    await shutdown(tester, s);
-  });
-
-  testWidgets('declining the AI disclosure sends nothing and asks again', (
-    tester,
-  ) async {
-    final ai = FakeAi();
-    final s = await boot(tester, ai: ai);
-    await s.settings.completeOnboarding();
-    await settle(tester, steps: 4);
-
-    await tester.tap(find.text(HomeTabs.mechanicLabel));
-    await settle(tester, steps: 4);
-    await tester.tap(find.text('Is it safe to keep driving?'));
-    await settle(tester, steps: 6);
-    expect(find.text('Before you ask'), findsOneWidget);
-
-    await tester.tap(find.text('Not now'));
-    await settle(tester, steps: 6);
-    expect(ai.last, isNull);
-    expect(s.settings.aiDisclosureAccepted, isFalse);
-
-    // Asking again brings the disclosure back rather than assuming a yes.
-    await tester.tap(find.text('Is it safe to keep driving?'));
-    await settle(tester, steps: 6);
-    expect(find.text('Before you ask'), findsOneWidget);
 
     await shutdown(tester, s);
   });

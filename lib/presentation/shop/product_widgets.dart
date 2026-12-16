@@ -6,6 +6,7 @@ import '../../shop/product.dart';
 import '../motion/motion.dart';
 import '../motion/reveal.dart';
 import '../motion/shimmer.dart';
+import '../widgets/brand.dart';
 import '../widgets/haptics.dart';
 
 final _money = NumberFormat.currency(symbol: r'$', decimalDigits: 2);
@@ -108,9 +109,7 @@ class ProductImage extends StatelessWidget {
                                 ),
                               ),
                             ),
-                      errorBuilder: (_, _, _) => const Center(
-                        child: Icon(Icons.wifi_off_rounded, color: _ink),
-                      ),
+                      errorBuilder: (_, _, _) => const _OfflinePhoto(),
                     ),
                   ),
                 ),
@@ -118,6 +117,37 @@ class ProductImage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Stands in for a product photo that could not load (usually no
+/// connection on a first launch, when the Shop shows the products that came
+/// with the app): the brand mark and a plain reason, not an empty tile.
+class _OfflinePhoto extends StatelessWidget {
+  const _OfflinePhoto();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MghMark(size: 40),
+          const SizedBox(height: 8),
+          Text(
+            'Photo shows when you’re online',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: const Color(0xFF5C636B),
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              fontFamily: Theme.of(context).textTheme.bodySmall?.fontFamily,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Small, quiet label that sits on a photo tile or beside a price.

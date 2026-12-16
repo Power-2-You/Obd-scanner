@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
@@ -69,7 +67,6 @@ void main() {
     final s = await boot(tester, cloud: false);
     await toPrivacyPage(tester);
     expect(find.byType(Switch), findsNothing);
-    // This test build has no AI proxy: the offline wording.
     expect(find.text(PrivacyPage.offlineNote), findsOneWidget);
     // The shop does fetch products, so no absolute "nothing is sent".
     expect(find.textContaining('Nothing is sent anywhere'), findsNothing);
@@ -84,24 +81,6 @@ void main() {
     expect(note, contains('mygaragehero.com'));
     expect(note, isNot(contains('Nothing is sent anywhere')));
     expect(note, isNot(contains('keeps everything')));
-  });
-
-  test('the AI-build wording names everything the AI request carries', () {
-    // AppConfig.aiConfigured is fixed when the app is compiled, so the
-    // wording is checked directly rather than on the page.
-    const note = PrivacyPage.aiNote;
-    expect(note, isNot(contains('only thing sent')));
-    for (final part in [
-      'your question',
-      'the chat so far',
-      'make, model, year and engine',
-      'fault codes',
-      'readings',
-      'AI service',
-      'never your VIN, name or email',
-    ]) {
-      expect(note, contains(part), reason: part);
-    }
   });
 
   testWidgets('with Reduce Motion the pages change at once, and the demo '
@@ -125,7 +104,7 @@ void main() {
     }
     expect(find.text('Demo scanner connected'), findsOneWidget);
     s.live.stop();
-    unawaited(s.connection.disconnect());
+    await tester.runAsync(s.connection.disconnect);
     await settle(tester);
     await end(tester, s);
   });

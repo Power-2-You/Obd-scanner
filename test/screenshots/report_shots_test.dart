@@ -12,7 +12,7 @@ import 'package:my_garage_hero_iq/obd/trip_computer.dart';
 import 'package:my_garage_hero_iq/presentation/report/report_screen.dart';
 import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
 
-import '../history/report_rig.dart' show richReport, sampleTrip;
+import '../history/report_rig.dart' show sampleTrip;
 import '../widget/app_flow_test.dart' show boot, settle, shutdown;
 import 'screenshot_support.dart';
 
@@ -182,19 +182,6 @@ void main() {
     await expand(tester, 'Live readings');
     await captureAll(tester, 'report-turbo-diesel');
     await writeShares(tester, 'report-turbo-diesel');
-    await shutdown(tester, s);
-  }, skip: skipScreenshots);
-
-  testWidgets('saved report with an AI explanation', (tester) async {
-    final s = await boot(tester);
-    tester.view.physicalSize = const Size(1179, 2556);
-    tester.view.devicePixelRatio = 3;
-    await s.settings.completeOnboarding();
-    await settle(tester, steps: 4);
-    final ctx = tester.element(find.byType(Scaffold).first);
-    unawaited(ReportScreen.openSaved(ctx, richReport(withAi: true)));
-    await settle(tester, steps: 14);
-    await captureAll(tester, 'report-saved-ai');
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 

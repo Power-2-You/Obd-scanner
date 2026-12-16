@@ -90,15 +90,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Future<void> _share(BuildContext ctx) async {
     final box = ctx.findRenderObject() as RenderBox?;
     final shop = context.read<ShopController>();
+    final messenger = ScaffoldMessenger.maybeOf(ctx);
     shop.telemetry.count('product.shared', {'handle': p.handle});
-    await SharePlus.instance.share(
-      ShareParams(
-        text: '${p.title} – ${shop.productUri(p, placement: 'share')}',
-        sharePositionOrigin: box == null
-            ? null
-            : box.localToGlobal(Offset.zero) & box.size,
-      ),
-    );
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: '${p.title} – ${shop.productUri(p, placement: 'share')}',
+          sharePositionOrigin: box == null || !box.hasSize
+              ? null
+              : box.localToGlobal(Offset.zero) & box.size,
+        ),
+      );
+    } catch (_) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('Could not open sharing. Try again.')),
+      );
+    }
   }
 
   @override

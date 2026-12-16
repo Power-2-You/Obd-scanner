@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../ai/mechanic_guide.dart';
+import '../../mechanic/mechanic_guide.dart';
 import '../../dtc/dtc.dart';
 import '../../dtc/dtc_guidance.dart';
 import '../../dtc/fault_scan_controller.dart';

@@ -28,14 +28,16 @@ you edit.
 
 ## Which build this describes
 
-The app has three optional services, each switched on at build time with a
-`--dart-define`. What you declare to Apple depends on which you include:
+The app has one optional service, the accounts backend, switched on at build
+time with `--dart-define`. What you declare to Apple depends on whether you
+include it. (There is no AI mechanic: it was removed on 16 Dec 2026, along
+with its server. The Mechanic tab is the built-in, offline mechanic guide in
+every build.)
 
-| Build | `AI_PROXY_URL` | `SUPABASE_URL` + `SUPABASE_PUBLISHABLE_KEY` | What the mechanic tab shows | Account screen |
-|---|---|---|---|---|
-| **A – offline (recommended for 1.0)** | – | – | Built-in mechanic guide only; the tab is labelled *Mechanic* | "Your data stays on this phone" |
-| B – with AI | set | – | AI mechanic and the built-in guide; the tab is labelled *AI Mechanic* | "Your data stays on this phone" |
-| C – full | set | set | AI mechanic and the built-in guide; the tab is labelled *AI Mechanic* | Optional account, backup, deletion |
+| Build | `SUPABASE_URL` + `SUPABASE_PUBLISHABLE_KEY` | Privacy manifest | Account screen |
+|---|---|---|---|
+| **A – offline (recommended for 1.0)** | – | `tool/privacy_manifest.sh a` (the committed one) | "Your data stays on this phone" |
+| B – with accounts | set | `tool/privacy_manifest.sh full` before archiving | Optional account, backup, deletion |
 
 Build A has no features that depend on a server the owner has to run, sends
 nothing about the person, and is the simplest to get through review. This
@@ -99,8 +101,11 @@ Ask the built-in guide: What do my codes mean? What should I check first? Is it 
 READINESS
 See whether your car's emissions self-tests have finished – handy before an inspection, or when you're looking at a used car.
 
+BATTERY & CHARGING TEST
+A guided four-step check at the diagnostic port: resting voltage, the dip while starting, and charging at idle and under load, explained in plain English.
+
 GARAGE AND REPORTS
-Keep your vehicles in one place and create a diagnostic report to share with your mechanic.
+Keep your vehicles in one place with their odometer, tyre pressures, service history and reminders, and create a diagnostic report to share with your mechanic.
 
 TRY IT WITHOUT A SCANNER
 The demo scanner lets you explore every screen with a simulated car. Demo data is always clearly labelled as simulated.
@@ -115,7 +120,8 @@ WHAT YOU NEED
 
 Please use the app only when you're parked. Never use your phone while driving. The app gives general information, not a mechanical diagnosis – have a qualified mechanic inspect your car before replacing parts, or if you're worried about safety.
 
-Shop the full My Garage Hero range at mygaragehero.com. Purchases are made on the website.
+SHOP
+Browse the My Garage Hero range in the Shop tab. Purchases are made on mygaragehero.com in your browser; there are no in-app purchases.
 ```
 
 Why the scanner wording is careful: the app talks to ELM327-compatible
@@ -125,12 +131,9 @@ Wi-Fi ELM327 scanners over TCP (`lib/transport/wifi`). Bluetooth Classic
 adapters cannot work on iPhone without Apple's MFi programme. Do not name
 other brands of scanner.
 
-**Build B/C additions** (replace the "Your data stays on your phone" section):
+**Build B (accounts) addition** (replace the "Your data stays on your phone" section):
 
 ```
-AI MECHANIC
-Ask your own questions about your scan. Answers come from an AI service and keep what your car reported separate from the AI's interpretation. Before your first question the app shows exactly what is sent – your question, your car's make, model, year and engine, and its codes and readings – and your VIN, name and email are never sent.
-
 YOUR DATA, YOUR CHOICE
 Your garage, reports and VIN stay on your phone. An account is optional: with one you can back up your garage and reports, and you can delete the account and its backup in the app at any time. Anonymous usage data and fault-data sharing are off until you switch them on. No ads, no tracking.
 ```
@@ -164,7 +167,7 @@ Answer **None / No** to every question in the current questionnaire
 | Medical or treatment information; health or wellness topics | None | Vehicle information only |
 | Gambling, simulated gambling, contests, loot boxes | None | |
 | Unrestricted web access | No | Web links (shop, policies) open in Safari, outside the app |
-| User-generated content shared with others; messaging or chat with other people | No | The AI mechanic (builds B/C) is a question to a service, not contact between people; nothing is published |
+| User-generated content shared with others; messaging or chat with other people | No | Nothing is published or shared between people |
 | Advertising | No | |
 | Parental controls / age assurance | No | |
 
@@ -200,13 +203,7 @@ The real hardware is the Boost N' Inflate IQ (a jump starter and tyre inflator s
 The Shop tab shows products from our website; purchases open in Safari on mygaragehero.com. There are no in-app purchases. If the website cannot be reached the first time the Shop opens, it shows the products that came with the app, labelled as such with a note that prices may have changed; buying then opens the product's page in Safari.
 ```
 
-For **build B/C** add:
-
-```
-AI Mechanic: questions are answered by an AI service through our own server (no API key is in the app). Before the first question the app explains what is sent and asks for permission ("Continue" / "Not now"). The VIN, name and email are never sent.
-```
-
-For **build C** add:
+For **build B** add:
 
 ```
 Accounts are optional. To test them, tap the person icon › Create account. Account deletion: person icon › Delete account (removes the account and its cloud backup).
@@ -219,11 +216,11 @@ of hardware-dependent apps goes faster with one.
 ## App Privacy ("nutrition label")
 
 Derived from `ios/Runner/PrivacyInfo.xcprivacy` and the code paths that send
-data (`lib/cloud/*`, `lib/customer/*`, `lib/account/*`, `lib/ai/*`,
+data (`lib/cloud/*`, `lib/customer/*`, `lib/account/*`,
 `lib/shop/*`). The app has no advertising SDK, no IDFA, and no tracking in
 any build: answer **No** to "used for tracking" everywhere.
 
-### Build A (no AI, no backend) – "Data Not Collected"
+### Build A (no backend) – "Data Not Collected"
 
 Nothing about the person or their car leaves the phone:
 
@@ -232,24 +229,13 @@ Nothing about the person or their car leaves the phone:
 | Shop catalogue | GET `https://mygaragehero.com/products.json` (public feed, no identifiers). With no network on a first launch, the copy bundled in the app (`assets/shop/catalogue.json`) is shown instead | No – nothing about the person is sent |
 | Shop, policies, "Shop My Garage Hero" and "Help & support" (Account), "Contact us" (Data & privacy, Connect tips) | Opened in Safari; the website's own policy applies | No (outside the app) |
 | Analytics, fault-data sharing, backup, email sign-up | Not available: `OfflineCloudGateway` sends nothing | No |
-| AI mechanic | Not available: the built-in guide works on the phone | No |
+| Mechanic guide | Worked out on the phone; no network | No |
 | Diagnostic log | Kept in memory while the app runs. Personal details (VINs, device addresses) are taken out before anything is logged. Leaves the phone only if the person shares it from Account › Scanner diagnostics › Log (iOS share sheet, every build) | No – only ever an explicit share by the person |
 | Export my data | A JSON file handed to the iOS share sheet (Data & privacy); where it goes is the person's choice | No |
 
 Choose **"No, we do not collect data from this app."**
 
-### Build B (AI proxy only)
-
-Only when the person asks the AI mechanic a question and has accepted the
-in-app disclosure. The proxy does not log content (backend/ai_proxy/README),
-but the AI provider may keep requests for a limited time, so declare it:
-
-| Apple category | Data | Linked to identity | Tracking | Purposes |
-|---|---|---|---|---|
-| User Content › Other User Content | The question typed | No | No | App Functionality |
-| Other Data › Other Data Types | Vehicle make, model, year, engine; fault codes; readings | No | No | App Functionality |
-
-### Build C (AI proxy + backend) – matches `PrivacyInfo.xcprivacy`
+### Build B (accounts backend) – matches `ios/privacy/PrivacyInfo.full.xcprivacy`
 
 | Apple category | Data | Linked | Tracking | Purposes | When |
 |---|---|---|---|---|---|
@@ -258,24 +244,27 @@ but the AI provider may keep requests for a limited time, so declare it:
 | Contact Info › Phone Number | Mobile, only with text-message consent | Yes | No | Developer's Advertising or Marketing | Profile |
 | Location › Coarse Location | State and postcode typed into the profile | Yes | No | Product Personalisation; Developer's Advertising or Marketing | Profile |
 | Purchases › Purchase History | Registered products (serial, date, order number) | Yes | No | App Functionality | Your products, only while signed in with backup on (otherwise they stay on the phone and the app says "saved on this phone", not "registered") |
-| User Content › Other User Content | Vehicles and nicknames (backup), profile answers, AI questions | Yes | No | App Functionality; Product Personalisation | Backup, profile, AI |
+| User Content › Other User Content | Vehicles and nicknames (backup), profile answers | Yes | No | App Functionality; Product Personalisation | Backup, profile |
 | Identifiers › User ID | Account id | Yes | No | App Functionality | Account |
 | Identifiers › Device ID | Random per-install id sent with analytics (not the IDFA or IDFV) | No | No | Analytics | Analytics switched on |
 | Usage Data › Product Interaction | Screens used, connect success/failure, scanner model | No | No | Analytics | Analytics switched on |
 | Diagnostics › Other Diagnostic Data | Error type (never its message) | No | No | Analytics | Analytics switched on |
-| Other Data › Other Data Types | Scan reports, fault codes and readings (backup, AI); anonymous fault data | Yes | No | App Functionality; Analytics | Backup, AI, fault-data sharing |
+| Other Data › Other Data Types | Scan reports, fault codes and readings (backup); anonymous fault data | Yes | No | App Functionality; Analytics | Backup, fault-data sharing |
 
 Notes:
-* The manifest lists the build C superset. For build A, App Store Connect
-  is answered "Data Not Collected" as above; over-declaring in the manifest is
-  not a rejection reason, but if you want the generated privacy report to
-  match exactly, archive build A with only the two
-  `NSPrivacyAccessedAPITypes` entries kept (do not commit that change).
+* Two manifests are kept in `ios/privacy/`: `PrivacyInfo.build-a.xcprivacy`
+  (collects nothing; the one committed in `ios/Runner/`) and
+  `PrivacyInfo.full.xcprivacy` (build B). Switch with
+  `tool/privacy_manifest.sh a|full` before archiving; a test
+  (`test/ios/privacy_manifest_test.dart`) keeps both declaring the same
+  required-reason APIs. Build A's manifest, Xcode's privacy report and the
+  "Data Not Collected" answer now agree.
 * Vehicle scan data is declared as **Other Data Types**, not
   "Other Diagnostic Data": Apple's diagnostics categories are about the app,
   not the car.
-* Required-reason APIs declared by the app: UserDefaults (CA92.1 – the
-  sign-in session, build C), file timestamps (C617.1 – the app checks its own
+* Required-reason APIs declared by the app: UserDefaults (CA92.1 – small
+  settings kept by the sign-in library in build B; the sign-in session itself
+  is in the iOS Keychain, this device only, once the security fixes land), file timestamps (C617.1 – the app checks its own
   files in its Documents folder). Plug-ins bring their own manifests: check
   Xcode › Product › Archive › Generate Privacy Report before uploading.
 
@@ -293,7 +282,7 @@ ask per build. If asked: "Does your app use encryption?" → only exempt
 | Bundle id | `au.com.mygaragehero.iq` | All three configurations. RunnerTests: `.RunnerTests`. |
 | Devices | iPhone only (`TARGETED_DEVICE_FAMILY = 1`), portrait | iPhone apps also run on iPad in compatibility mode and App Review sometimes tests there; the layout keeps a phone width (max 560 pt), so it works. |
 | Minimum iOS | 15.0 | |
-| Version / build | `pubspec.yaml` `1.0.0+1` → `CFBundleShortVersionString` / `CFBundleVersion` | `AppConfig.appVersion` is hard-coded `1.0.0` (shown in Account and sent to the AI proxy): keep it in step. |
+| Version / build | `pubspec.yaml` `1.0.0+1` → `CFBundleShortVersionString` / `CFBundleVersion` | `AppConfig.appVersion` is hard-coded `1.0.0` (shown in Account): keep it in step. |
 | Signing | Automatic, team `W35D528NZV` | **OWNER:** confirm this is your team. |
 | Bluetooth purpose string | Updated: names the IQ's OBD-II scanner "or another compatible Bluetooth scanner", reading live data and fault codes | iOS shows it the first time the Connect screen opens. |
 | Local network purpose string | Updated: only when the person chooses a Wi-Fi OBD-II scanner | The Wi-Fi option is real (`lib/transport/wifi`). |
@@ -316,7 +305,7 @@ show.
 
 Draft renders for layout checks (Roboto, not San Francisco) come from the
 screenshot harness, e.g.
-`flutter test test/screenshots/ai_account_shots_test.dart --dart-define=SCREENSHOTS=true`
+`flutter test test/screenshots/mechanic_account_shots_test.dart --dart-define=SCREENSHOTS=true`
 (`build/screenshots/b5-*.png`). The harness can render 1320 × 2868 directly
 with `tester.view.physicalSize = Size(1320, 2868)` and `devicePixelRatio = 3`.
 
@@ -331,18 +320,18 @@ with `tester.view.physicalSize = Size(1320, 2868)` and `devicePixelRatio = 3`.
 | 7 | Report screen or Garage | Reports for your mechanic |
 | 8 | Account › Data & privacy | Your data stays on your phone |
 
-Keep captions short, calm and true; no "AI" in captions for build A.
+Keep captions short, calm and true; never "AI" (the app has none).
 
 ### Ready-made set (27 Oct 2026)
 
-`docs/app-store-screenshots/` holds a 6.9-inch set (1320 × 2868, iPhone 17
+`docs/app-store-screenshots/` holds a 6.9-inch set (RGB PNGs with no alpha channel, 1320 × 2868, iPhone 17
 Pro Max simulator, San Francisco type, demo scanner – each shows the honest
 "Simulated data" strip). Suggested captions:
 
 | File | Caption |
 |---|---|
-| 01-dashboard.png (Turbo-diesel ute) | See what your car is telling you |
-| 02-reading-detail.png (boost, live chart) | Every reading, explained |
+| 01-dashboard.png (Turbo-diesel ute) – **retake before upload (OWNER):** it shows the car at 106 km/h, which contradicts the driving-safety position above (guideline 1.4). Retake parked at 0 km/h, e.g. `{"screen":"dashboard","scenario":"checkEngine"}` | See what your car is telling you |
+| 02-reading-detail.png (boost, live chart) – caught mid-cycle: the headline (53) is newer than the session stats (Highest 51), which only count finished polling cycles. Not a bug, but a retake looks tidier | Every reading, explained |
 | 03-used-car-check.png (Codes recently cleared) | Spot codes that were just cleared |
 | 04-fault-detail.png (P0301) | Fault codes in plain English |
 | 05-mechanic-guide.png | Answers from your own scan |
@@ -354,7 +343,7 @@ To regenerate: build with `flutter build ios --simulator --debug
 and before each launch write `Documents/preview.json` in the app's container
 (`xcrun simctl get_app_container <udid> au.com.mygaragehero.iq data`), e.g.
 `{"screen":"metric","scenario":"turboDiesel","metric":"boost_pressure"}`.
-Screens: dashboard, faults, fault, ai, shop, garage, report, account, connect,
+Screens: dashboard, faults, fault, mechanic, shop, garage, report, account, connect,
 battery, metric, vehicle, disconnected. A Garage shot is worth adding once a
 car has real service history in it.
 
@@ -376,7 +365,7 @@ legal review against the Australian Privacy Principles):
 What the published policy must say, by build (each point is what the code
 does today; the app's Data & privacy screen says the same in short):
 
-**Every build (A, B and C)**
+**Every build (A and B)**
 * Who we are and how to contact us (legal entity, an email address or the
   contact page).
 * **Kept on the phone:** vehicles (make, model, year, engine, nickname, VIN
@@ -385,8 +374,8 @@ does today; the app's Data & privacy screen says the same in short):
   (readings, fault codes, freeze frame, readiness), and the profile (name,
   email, mobile, state and postcode, answers to the profile questions,
   products added with serial number, purchase date, where bought and order
-  number, communication choices). In build A none of it is collected; builds
-  B and C send only what is listed below for them, and only when the person
+  number, communication choices). In build A none of it is collected; build
+  B sends only what is listed below for it, and only when the person
   asks or switches it on.
 * **The scanner:** the app connects to the person's OBD-II scanner over
   Bluetooth, or Wi-Fi if they choose one (iOS asks for local network access
@@ -405,16 +394,7 @@ does today; the app's Data & privacy screen says the same in short):
   the app at any time (removing a vehicle removes its service history and
   battery tests); deleting the app removes everything on the phone.
 
-**Build B and C – the AI mechanic** (only with `AI_PROXY_URL`)
-* Only when the person asks, after a one-time explanation: the question, the
-  vehicle's make, model, year and engine, and its fault codes and readings
-  are sent through our server to the AI provider (Anthropic) to write the
-  answer. Never the VIN, name or email.
-* Our server does not log questions, scan data or answers (metadata only:
-  status, timing, token counts – `backend/ai_proxy/README.md`); state the
-  provider's own retention period.
-
-**Build C – accounts and the backend** (only with `SUPABASE_URL`)
+**Build B – accounts and the backend** (only with `SUPABASE_URL`)
 * **Account (optional):** email address and password (held by the sign-in
   service, Supabase); the account's email and text-message choices, each
   with its time and wording version.
@@ -439,8 +419,8 @@ does today; the app's Data & privacy screen says the same in short):
   Klaviyo profile. *Stop all sharing* turns everything off and resets the
   anonymous ID; data already contributed anonymously cannot be traced back,
   so it cannot be removed.
-* **Where data is stored:** say which countries the backend, Klaviyo and the
-  AI provider store data in (Australian Privacy Principle 8).
+* **Where data is stored:** say which countries the backend and Klaviyo
+  store data in (Australian Privacy Principle 8).
 
 ## Build, upload and submit – checklist
 
@@ -455,8 +435,12 @@ does today; the app's Data & privacy screen says the same in short):
 4. **Versions:** `pubspec.yaml` `version: 1.0.0+1` and
    `AppConfig.appVersion = '1.0.0'`. Each upload needs a new build number
    (`--build-number`).
-5. **Archive and upload** on a Mac with Xcode (not run in this repository's
-   checks). First refresh the Shop's built-in catalogue, which is shown only
+5. **Archive and upload** on a Mac with **Xcode 26 or later and the iOS 26
+   SDK**: since 28 April 2026 App Store Connect rejects uploads built with
+   anything older. The project is ready for it (UIScene lifecycle, Swift
+   Package Manager, no deprecated plist keys). The repo is tested on Flutter
+   3.47.7 and 3.50.3 (`flutter test` passes on both); not run in this
+   repository's checks. First refresh the Shop's built-in catalogue, which is shown only
    when the store cannot be reached on a first launch:
    `curl -fsS 'https://mygaragehero.com/products.json?limit=250' -o assets/shop/catalogue.json`
    (check it parses and lists the products; then run `flutter test test/shop`).
@@ -464,7 +448,7 @@ does today; the app's Data & privacy screen says the same in short):
    flutter clean && flutter pub get
    flutter build ipa --release --build-name 1.0.0 --build-number 1 \
      --dart-define=PRIVACY_POLICY_URL=https://…   # the app's own policy (blocker)
-   # build B/C: add --dart-define=AI_PROXY_URL=https://… (and the SUPABASE_* defines)
+   # build B: add the SUPABASE_* defines and run tool/privacy_manifest.sh full first
    open build/ios/archive/Runner.xcarchive   # Organizer › Distribute App › App Store Connect › Upload
    ```
    Or upload `build/ios/ipa/*.ipa` with Apple's Transporter app. Before
@@ -494,9 +478,8 @@ does today; the app's Data & privacy screen says the same in short):
 
 - [ ] Get Milestone 1 passing on a real IQ – or remove the IQ/Bluetooth claims
       from the listing.
-- [ ] Decide the build (A recommended). For B/C: deploy the AI proxy over
-      HTTPS with App Attest or accounts (backend/ai_proxy › Before production)
-      and/or the Supabase backend.
+- [ ] Decide the build (A recommended). For B: deploy the Supabase backend
+      and run `tool/privacy_manifest.sh full` before archiving.
 - [ ] Confirm the app name is available; decide the home-screen name.
 - [ ] Confirm the signing team, register the bundle id, create the App Store
       Connect record.
@@ -512,7 +495,7 @@ does today; the app's Data & privacy screen says the same in short):
 - [ ] Confirm the app icon is the final artwork.
 - [ ] Take the 6.9-inch screenshots on a simulator or device.
 - [ ] App Review contact details; optional video with a real IQ.
-- [ ] Legal review of the guide and AI wording (Australian Consumer Law) –
+- [ ] Legal review of the mechanic guide wording (Australian Consumer Law) –
       already on the PHASE_STATUS list.
 
 ## Rejection risks found (and what was done)
@@ -526,8 +509,8 @@ does today; the app's Data & privacy screen says the same in short):
 | The tab was labelled "AI Mechanic" in build A, where it is a built-in guide | 2.3.1 (accuracy) | Fixed: without `AI_PROXY_URL` the tab is *Mechanic* (book icon) and the page *Mechanic guide*. |
 | Customer profile said "Accounts are coming soon" in the communication choices (no backend) | 2.1 | Fixed: without accounts the email and text choices are not offered ("Email and text updates are not offered in this version of the app."). |
 | Fault detail button "Ask the AI Mechanic about P0301" in build A | 2.3.1 | Fixed: in build A it reads "Ask the mechanic guide about P0301" and opens the guide's answer for that code. |
-| AI sharing personal data with a third-party AI (builds B/C) | 5.1.2(i) | Handled: disclosure sheet with explicit Continue / Not now before anything is sent. |
-| Account deletion (build C) | 5.1.1(v) | Handled in the app (Account › Delete account). |
+| AI mechanic sending scan data to a third-party AI | 5.1.2(i), 2.5.19 | Removed (16 Dec 2026): the AI mechanic, its `AI_PROXY_URL` switch and its server are gone, so no dormant feature is left in the binary. The built-in guide is offline. |
+| Account deletion (build B) | 5.1.1(v) | Handled in the app (Account › Delete account). |
 | Using the phone while driving | 1.4 | The first time live data starts, a one-time *For your safety* card above the dials says "Live data is for when you’re parked, or for a passenger to watch. Never use your phone while driving." and is remembered once the person taps *Got it*. A standing line under the dials says "Check live data only when parked, or let a passenger hold the phone." The trip card says "It adds up by itself – no need to watch it while you drive." The listing keeps "Please use the app only when you're parked", the store screenshots show the car idling, and the review notes state the app is read-only. |
 | Privacy policy is the web store's and does not describe the app | 5.1.1(i) | **Open – owner (launch blocker).** What it must cover is under *Privacy policy*. Meanwhile the in-app Data & privacy screen is a complete, per-build summary of what the app does with data, with the policy link and a *Contact us* link. |
 | "Register your IQ … so support is quick" and "Thanks, you are registered" while nothing left the phone | 2.3.1, 5.1.1 (and Australian Consumer Law) | Fixed: unless the person is signed in with backup on, the nudge, the connect moment, the form and the profile say "Save your IQ's details", "Add a product", "Save product" and "Saved on this phone". "Register" is used only when the details reach the account. |
@@ -537,3 +520,11 @@ does today; the app's Data & privacy screen says the same in short):
 | Hidden gestures or features in the App Store build | 2.3.1 | None: the App Store archive has no hidden gestures, and the scanner diagnostics are an open row in Account. The Milestone, Traffic and Hardware tools exist only in internal builds (see *Archive and upload*). |
 | "Each code comes with its standard title" (only about 200 common codes have one) | 2.3.1 | Fixed in the description: "Common codes come with their standard title". |
 | A Wi-Fi scanner failure never mentioned iOS Local Network access | 2.1 | Fixed: on iPhone the error and the Wi-Fi sheet say where to allow it (Settings › Privacy & Security › Local Network). |
+| Hidden, dormant or undocumented features (new guideline 2.5.19, Oct 2026) | 2.5.19, 2.3.1 | Checked 16 Dec 2026: the preview harness (`PREVIEW`) and developer tools (`DEV_TOOLS`, debug/profile) are compile-time switches that are off in the App Store archive; no remote config or feature flags. The AI mechanic and its `AI_PROXY_URL` switch were removed rather than left switched off. |
+| Connect screen said "Bluetooth isn't available on this device" if the iOS Bluetooth prompt stayed open more than 10 s on first launch | 2.1 | Fixed 16 Dec 2026: a state query that times out is "unknown", never "unsupported", and the screen follows the radio's later states (also clears "Bluetooth is turned off" once it is switched on). |
+| Bluetooth messages pointed to "Settings › My Garage Hero IQ", a name iOS does not list | 2.1 | Fixed: "Settings › Garage Hero IQ" (the display name). |
+| Offline Shop showed blank white photo tiles | 2.1, 4.0 | Fixed: the brand mark and "Photo shows when you're online". |
+| Privacy manifest declared eleven data types while App Store Connect says "Data Not Collected" (build A) | 5.1.1 | Fixed: the committed manifest is build A's; build B's is switched in with `tool/privacy_manifest.sh full`. |
+| Sign-in and account deletion could spin for a minute or more on a bad network (build B) | 2.1 | Fixed: 20-second limit with a plain message. |
+| Upload rejected if built with an old Xcode | Upload requirement | Since 28 Apr 2026 uploads need Xcode 26 / iOS 26 SDK; stated in *Archive and upload*. |
+| Store screenshots carried an alpha channel | Upload | Fixed: flattened to RGB on 16 Dec 2026. |

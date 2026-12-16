@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../ai/ai_mechanic_controller.dart';
-import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
 import '../../device/connection_controller.dart';
 import '../../dtc/dtc.dart';
 import '../../dtc/dtc_database.dart';
 import '../../dtc/dtc_guidance.dart';
 import '../../dtc/fault_scan_controller.dart';
+import '../../mechanic/mechanic_guide_controller.dart';
 import '../../obd/pids.dart';
 import '../home/home_shell.dart';
 import '../motion/reveal.dart';
@@ -31,11 +30,8 @@ class FaultDetailScreen extends StatelessWidget {
     );
   }
 
-  /// The button that takes [code] to the mechanic tab. It names the AI only
-  /// in a build that has one; otherwise the built-in guide answers.
-  static String askLabel(String code) => AppConfig.aiConfigured
-      ? 'Ask the AI Mechanic about $code'
-      : 'Ask the mechanic guide about $code';
+  /// The button that takes [code] to the Mechanic tab's built-in guide.
+  static String askLabel(String code) => 'Ask the mechanic guide about $code';
 
   @override
   Widget build(BuildContext context) {
@@ -107,16 +103,11 @@ class FaultDetailScreen extends StatelessWidget {
               const SizedBox(height: Space.xl),
               FilledButton.icon(
                 onPressed: () {
-                  context.read<AiMechanicController>().draft =
-                      'What does ${dtc.code} mean for my car, and what should I check first?';
+                  context.read<MechanicGuideController>().askAbout(dtc.code);
                   Navigator.of(context).pop();
                   tabs?.select(HomeTabs.mechanic);
                 },
-                icon: Icon(
-                  AppConfig.aiConfigured
-                      ? Icons.auto_awesome
-                      : Icons.menu_book_outlined,
-                ),
+                icon: const Icon(Icons.menu_book_outlined),
                 label: Text(askLabel(dtc.code)),
               ),
             ],

@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../ai/ai_models.dart';
-import '../ai/current_monitor.dart';
+import '../mechanic/current_monitor.dart';
 import '../dtc/cleared_history.dart';
 import '../dtc/dtc.dart';
 import '../dtc/freeze_frame.dart';
@@ -105,8 +104,6 @@ class DiagnosticReport {
     this.permanentCodes = const [],
     this.permanentAnswered,
     this.readings = const [],
-    this.aiQuestion,
-    this.aiAnswer,
     this.notes = '',
     this.schema = currentSchema,
     this.readiness,
@@ -172,8 +169,6 @@ class DiagnosticReport {
 
   /// Every reading captured, current values only (see [ReadingSnapshot]).
   final List<ReadingSnapshot> readings;
-  final String? aiQuestion;
-  final AiMechanicAnswer? aiAnswer;
   final String notes;
 
   /// Which layout this report was made with; see [currentSchema].
@@ -254,8 +249,6 @@ class DiagnosticReport {
   /// A copy with any of the editable parts changed. The vehicle is replaced
   /// as a pair: its id and its profile snapshot (VIN already excluded).
   DiagnosticReport copyWith({
-    String? aiQuestion,
-    AiMechanicAnswer? aiAnswer,
     String? notes,
     String? vehicleId,
     Map<String, Object?>? vehicle,
@@ -279,8 +272,6 @@ class DiagnosticReport {
     permanentCodes: permanentCodes,
     permanentAnswered: permanentAnswered,
     readings: readings,
-    aiQuestion: aiQuestion ?? this.aiQuestion,
-    aiAnswer: aiAnswer ?? this.aiAnswer,
     notes: notes ?? this.notes,
     schema: schema,
     readiness: readiness,
@@ -313,8 +304,6 @@ class DiagnosticReport {
     if (permanentKnown)
       'permanentCodes': permanentCodes.map((c) => c.toJson()).toList(),
     'readings': readings.map((r) => r.toJson()).toList(),
-    'aiQuestion': aiQuestion,
-    'aiAnswer': aiAnswer?.toJson(),
     'notes': notes,
     'schema': schema,
     if (readiness != null) 'readiness': readiness!.toJson(),
@@ -379,12 +368,8 @@ class DiagnosticReport {
         for (final m in (j['readings'] as List? ?? []).whereType<Map>())
           ?_part(m, ReadingSnapshot.fromJson),
       ],
-      aiQuestion: j['aiQuestion'] as String?,
-      aiAnswer: j['aiAnswer'] is Map
-          ? AiMechanicAnswer.fromJson(
-              Map<String, dynamic>.from(j['aiAnswer'] as Map),
-            )
-          : null,
+      // Reports saved by earlier builds may hold `aiQuestion` and
+      // `aiAnswer`; the app no longer has that feature, so they are ignored.
       notes: j['notes'] as String? ?? '',
       // Files written before the schema existed are schema 1.
       schema: (j['schema'] as num?)?.toInt() ?? 1,

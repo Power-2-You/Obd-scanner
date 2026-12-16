@@ -10,7 +10,7 @@ import 'package:my_garage_hero_iq/dtc/fault_scan_controller.dart';
 import 'package:my_garage_hero_iq/history/diagnostic_report.dart';
 import 'package:my_garage_hero_iq/obd/live_data_controller.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
-import 'package:my_garage_hero_iq/presentation/ai/mechanic_guide_view.dart';
+import 'package:my_garage_hero_iq/presentation/mechanic/mechanic_guide_view.dart';
 import 'package:my_garage_hero_iq/presentation/faults/fault_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/faults/faults_screen.dart';
 import 'package:my_garage_hero_iq/presentation/report/report_parts.dart';

@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/ai_mechanic_service.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/core/settings/settings_repository.dart';
@@ -81,11 +80,7 @@ void main() {
       'onboardingComplete': true,
       'liveDataSafetySeen': true,
     });
-    final s = await AppServices.create(
-      store: store,
-      gateway: NoRadioGateway(),
-      aiService: const UnconfiguredAiMechanicService(),
-    );
+    final s = await AppServices.create(store: store, gateway: NoRadioGateway());
     await tester.pumpWidget(MghApp(services: s, showSplash: false));
     await settle(tester, steps: 4);
     unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));

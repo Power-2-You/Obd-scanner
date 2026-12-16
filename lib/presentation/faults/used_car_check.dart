@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../ai/fault_format.dart';
+import '../../mechanic/fault_format.dart';
 import '../../dtc/cleared_history.dart';
 import '../../obd/readiness.dart';
 

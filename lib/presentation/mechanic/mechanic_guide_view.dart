@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-import '../../ai/current_monitor.dart';
-import '../../ai/mechanic_guide.dart';
+import '../../mechanic/current_monitor.dart';
+import '../../mechanic/mechanic_guide.dart';
 import '../../device/connection_controller.dart';
 import '../../dtc/dtc_guidance.dart';
 import '../../dtc/fault_scan_controller.dart';

@@ -252,8 +252,8 @@ class ConnectionController extends ChangeNotifier {
     steps = [
       ConnectionStep('Connect to scanner'),
       ConnectionStep('Identify scanner'),
-      ConnectionStep('Initialise diagnostic session'),
-      ConnectionStep('Detect vehicle protocol'),
+      ConnectionStep('Start talking to your car'),
+      ConnectionStep('Find how your car talks'),
     ];
     telemetry.count('connect.attempt', {'kind': t.kind.name});
     log.info(LogCategory.connection, 'Connecting via ${t.kind.label}');

@@ -2,14 +2,14 @@
 
 ```
 ┌──────────────────────────── presentation/ ─────────────────────────────┐
-│ onboarding · connect · dashboard · faults · ai · garage · report ·     │
+│ onboarding · connect · dashboard · faults · mechanic · garage · report │
 │ developer · widgets (gauges, cards, brand)                             │
 └───────────────▲───────────────────────────▲────────────────────────────┘
                 │ ChangeNotifier (provider) │
 ┌───────────────┴──────────┐  ┌─────────────┴─────────────┐  ┌───────────┐
-│ device/                  │  │ obd/live_data_controller  │  │ ai/       │
-│  DeviceDiscovery (scan)  │  │ dtc/fault_scan_controller │  │  client → │──► backend/ai_proxy ──► Claude API
-│  ConnectionController    │  │ history/report_builder    │  │  proxy    │
+│ device/                  │  │ obd/live_data_controller  │  │ mechanic/ │
+│  DeviceDiscovery (scan)  │  │ dtc/fault_scan_controller │  │  guide    │
+│  ConnectionController    │  │ history/report_builder    │  │ (offline) │
 │  MilestoneRunner         │  └─────────────┬─────────────┘  └───────────┘
 └───────────────┬──────────┘                │
                 │                 ┌─────────┴─────────┐
@@ -46,7 +46,7 @@ core/telemetry/ (redacted DiagnosticLog, Telemetry sink) · core/errors/ (typed 
 | 6 | Vehicle models | `lib/vehicle/` |
 | 7 | Fault code decoding | `lib/dtc/` (codes, freeze frame, since-cleared history) |
 | 8 | Diagnostic history | `lib/history/`, `lib/storage/` |
-| 9 | AI diagnostic service | `lib/ai/`, `backend/ai_proxy/` |
+| 9 | Mechanic guide (offline) | `lib/mechanic/`, `lib/presentation/mechanic/` |
 | 10 | Error handling and telemetry | `lib/core/errors/`, `lib/core/telemetry/` |
 
 ## Key decisions
@@ -66,9 +66,11 @@ core/telemetry/ (redacted DiagnosticLog, Telemetry sink) · core/errors/ (typed 
   prints, including echo, `SEARCHING...`, ISO-TP frames, padding, legacy
   checksums and 20-byte BLE-sized chunks. Demo mode therefore exercises the
   same parser as real hardware.
-* **AI behind a proxy.** The app never holds an AI key. The proxy constrains
-  answers to a JSON schema and strips VINs. "Confirmed data" in the UI is
-  rendered by the app from the scan, not by the AI.
+* **Mechanic guide on the phone.** The guide works its answers out from the
+  scan, readiness, freeze frame and live readings, offline and the same way
+  every time; nothing is sent anywhere. (An optional AI mechanic behind a
+  proxy was removed, with its server, on 16 Dec 2026 by the owner's
+  decision.)
 
 ## Reading the vehicle
 
@@ -125,7 +127,7 @@ the car supports, as often as it is worth asking.
   module reports it incomplete. Unknown readiness is never "all ready".
   The check-engine light, the car's stored-code count and readiness shown
   anywhere – the Faults tab, the dashboard, the guide, reports – come from
-  `CurrentMonitor` (`lib/ai/current_monitor.dart`): the newer of the last
+  `CurrentMonitor` (`lib/mechanic/current_monitor.dart`): the newer of the last
   scan's status and a current live reading.
 * **Fault scan** (`FaultScanController.scan`): stored (mode 03) and pending
   (07) codes, then the monitor status, then – best effort, never failing a
@@ -151,8 +153,8 @@ the car supports, as often as it is worth asking.
   permanent code that was also read as stored or pending appearing once
   under that status (`isAlsoPermanent` keeps the second status visible on
   its tile). Reports keep them as well (see *Saved reports*), so they reach
-  the person's own backup only when that is switched on; the AI context,
-  anonymous fault data, the backup row's `code_count` and the scan's
+  the person's own backup only when that is switched on; anonymous fault
+  data, the backup row's `code_count` and the scan's
   telemetry count still carry stored and pending codes only.
 * **Health score** (`HealthScore`, `lib/vehicle/health_score.dart`). A
   transparent heuristic, every deduction listed. Its inputs come from one
@@ -317,9 +319,7 @@ after a first-ever attempt that nothing was remembered from.
 
 ## Privacy
 
-* VINs are never logged (mode 09 responses are summarised) and never sent to
-  the AI proxy. The proxy scrubs any VIN-like text as a second line of
-  defence.
+* VINs are never logged (mode 09 responses are summarised).
 * Device identifiers are masked in logs and exports.
 * The Shop reads the store's public product feed, which carries nothing
   about the person or the car: at launch only once onboarding is done
