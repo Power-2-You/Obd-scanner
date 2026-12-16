@@ -2,9 +2,8 @@
 
 Branded iPhone app (Flutter) for the **Boost N' Inflate IQ**. It reads live
 engine data and check-engine codes through the IQ's OBD-II scanner, explains
-them in plain English with a built-in mechanic guide (and an AI mechanic in
-builds that have one), and keeps a garage of vehicles and shareable
-diagnostic reports.
+them in plain English with a built-in, offline mechanic guide, and keeps a
+garage of vehicles and shareable diagnostic reports.
 
 > **Honest status:** the app is fully functional with its built-in
 > **simulated scanner**, and the Bluetooth/ELM327 stack is implemented and
@@ -14,9 +13,9 @@ diagnostic reports.
 > details are still unconfirmed. See
 > [docs/HARDWARE_INVESTIGATION.md](docs/HARDWARE_INVESTIGATION.md).
 
-| Dashboard | Fault codes | Fault detail | AI mechanic |
-|---|---|---|---|
-| ![](docs/screenshots/03-dashboard.png) | ![](docs/screenshots/05-faults.png) | ![](docs/screenshots/06-fault-detail.png) | ![](docs/screenshots/07-ai-mechanic.png) |
+| Dashboard | Fault codes | Fault detail |
+|---|---|---|
+| ![](docs/screenshots/03-dashboard.png) | ![](docs/screenshots/05-faults.png) | ![](docs/screenshots/06-fault-detail.png) |
 
 (Screenshots are from the web preview build with simulated data, so they are
 clearly labelled as simulated.)
@@ -60,18 +59,16 @@ status* above).
   starter suggested only when a reading justifies it. The resting step works
   with the ignition off. Results stay on the phone, per vehicle, and the
   latest shows on the vehicle's page.
-* **Mechanic tab** (*AI Mechanic* in a build with the AI proxy): always has
-  a **built-in mechanic guide** that answers
+* **Mechanic tab:** a **built-in mechanic guide** that answers
   "What do my codes mean?", "What should I check first?", "Is it safe to keep
   driving?", "Could this be expensive?", "Is my car ready for an inspection?"
   and "What do these readings mean?" from the scan, readiness, freeze frame
   and live readings – worked out on the phone, offline, deterministic,
   labelled *general information, not a diagnosis*, and never inventing prices
-  (`lib/ai/mechanic_guide.dart`). With an AI proxy configured the tab also
-  offers the **AI mechanic**, which separates *confirmed data* (from the car)
-  from *possible causes*, *next checks*, *safety*, *cost outlook* and
-  *unknowns*. It runs through a backend proxy, so no API key is in the app and
-  VINs are never sent.
+  (`lib/mechanic/mechanic_guide.dart`, screen in
+  `lib/presentation/mechanic/`). Nothing is sent anywhere. (The app once had
+  an AI mechanic as an option; the owner removed it, and its server, on
+  16 Dec 2026.)
 * **Accounts & cloud backup (optional):** guest mode is the default. With a
   backend configured, users can create an account to back up their garage and
   reports and sync across phones, and delete the account in-app. **Nothing
@@ -128,7 +125,7 @@ status* above).
 lib/
   main.dart, app/                 app bootstrap, dependency wiring, preview harness
   core/                           theme, config, settings, errors, telemetry (redacted log)
-  presentation/                   onboarding, connect, dashboard, faults, ai, garage,
+  presentation/                   onboarding, connect, dashboard, faults, mechanic, garage,
                                   report, developer, home shell, widgets
   device/                         discovery, connection state machine, milestone runner
   transport/                      ObdTransport + simulated / ble / wifi / iq adapters
@@ -137,8 +134,7 @@ lib/
                                   live data poller
   dtc/                            DTC decoding, SAE J2012 descriptions, guidance, scan
   vehicle/, history/, storage/    garage, reports, JSON document store
-  ai/                             AI models, proxy client, controller
-backend/ai_proxy/                 Node.js AI proxy (holds the API key) + tests
+  mechanic/                       built-in mechanic guide (offline), its controller
 test/                             unit, integration (simulated) and widget tests
 integration_test/                 on-device end-to-end test
 docs/                             hardware investigation, architecture, phase status,
@@ -174,10 +170,6 @@ iOS apps can only be built on a Mac with Xcode.
    ```
    Bluetooth does **not** work in the iOS Simulator. Use a real iPhone for
    the IQ. The demo scanner works everywhere.
-5. With the AI mechanic (after deploying `backend/ai_proxy`):
-   ```bash
-   flutter run -d <iphone-id> --dart-define=AI_PROXY_URL=https://your-proxy.example.com
-   ```
 
 ## Mockup for a mate's phone (Expo Go, no Mac)
 
@@ -204,13 +196,12 @@ then build with:
 ```bash
 flutter run -d <iphone-id> \
   --dart-define=SUPABASE_URL=https://<ref>.supabase.co \
-  --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable key> \
-  --dart-define=AI_PROXY_URL=https://your-proxy.example.com
+  --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable key>
 ```
 
 Without those defines the app is fully offline: the Account screen says
-"Your data stays on this phone", Data & privacy says nothing is shared, and the
-AI Mechanic tab is the built-in mechanic guide. In every build Data & privacy
+"Your data stays on this phone" and Data & privacy says nothing is shared.
+The Mechanic tab is the built-in, offline mechanic guide in every build. In every build Data & privacy
 also summarises everything the app does with data (the scanner, the Shop, the
 diagnostic log, removing data and – with a backend – the account, backup and
 Klaviyo), and *Export my data* shares a JSON file. Products added in the
@@ -244,7 +235,6 @@ what it must cover).
 flutter analyze
 flutter test                                   # unit, integration and widget tests
 flutter test integration_test -d <device-id>   # on a phone or simulator
-cd backend/ai_proxy && npm install && npm test # 16 tests
 ```
 
 ## Your first real-hardware test (Milestone 1)
@@ -294,7 +284,7 @@ Details and the full verification checklist:
 ## Licences of key dependencies
 
 `universal_ble` (BSD-3), `provider` (MIT), `share_plus` / `path_provider`
-(BSD-3), `http` / `intl` / `uuid` (BSD-3 / MIT), `@anthropic-ai/sdk` (MIT).
+(BSD-3), `http` / `intl` / `uuid` (BSD-3 / MIT).
 The BLE profile UUIDs are documented in SwiftOBD2 (MIT, © 2024 Kemo Konteh).
 `flutter_blue_plus` was deliberately not used: its licence requires a paid
 commercial licence for for-profit companies.

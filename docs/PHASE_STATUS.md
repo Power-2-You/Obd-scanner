@@ -15,8 +15,8 @@ Checks run for this report on a Mac (macOS 26, Flutter 3.47.7 / Dart
   Roboto rather than San Francisco) at 393 pt and at 200 % text on a
   320 pt phone; `test/widget/large_text_test.dart` checks 130 % and 200 %
 * **Not run here:** `flutter build ios`, an Xcode archive or upload, the app
-  on an iPhone or in the iOS Simulator, a real IQ, a real car, the AI
-  proxy's own tests (`npm ci` first), a real Supabase or Klaviyo project.
+  on an iPhone or in the iOS Simulator, a real IQ, a real car, a real
+  Supabase or Klaviyo project.
 
 **What is verified, and how.** The redesigned app (the "instrument cluster
 at night" design system in [DESIGN.md](DESIGN.md)) works end to end with
@@ -47,7 +47,7 @@ ELM327 replies. None of it has met a real IQ or a real car.
 | 5. Tests + diagnostic logs | ✅ | 1,336 unit, integration (simulated) and widget tests; redacted log; Account › Scanner diagnostics; milestone runner in builds with the developer tools | Recorded fixtures from the IQ |
 | 6. IQ integration | 🟡 / ⛔ | Command layer confirmed by the supplier document (ELM327 AT set, protocols 1–9) and already implemented, including unbranded-banner acceptance | **Radio link details** (BLE UUIDs / name, or Wi-Fi address) – see questions in HARDWARE_INVESTIGATION.md |
 | 7. Garage, history, reports | ✅ | Vehicle profiles, VIN read/mask, service log and reminders, odometer from the car (only for the right car), battery tests, saved reports as text and PDF | Share sheet on device |
-| 8. AI mechanic + secure backend | ✅ / 🟡 | Built-in mechanic guide (offline); proxy with schema-constrained answers, VIN scrubbing, rate limits; app client + UI | An Anthropic API key and a deployed HTTPS proxy |
+| 8. Mechanic guide (offline) | ✅ | Built-in mechanic guide worked out on the phone (`lib/mechanic/`, screen in `lib/presentation/mechanic/`); nothing is sent anywhere. The AI mechanic and its proxy were removed on 16 Dec 2026 by the owner's decision | – |
 | 9. Performance, permissions, privacy, release | 🟡 | Info.plist purpose strings, privacy manifest, Android permissions, portrait lock, export-compliance flag, privacy design, App Store package | See release checklist below |
 
 ## Milestone 1 – real scanner connectivity
@@ -61,8 +61,9 @@ until it runs against real hardware.
 
 The submission package – listing, review notes, privacy answers, screenshot
 plan and step-by-step checklist – is in [APP_STORE.md](APP_STORE.md). It
-recommends shipping 1.0 as the offline build (no `AI_PROXY_URL`, no
-Supabase), which needs no server and collects no data.
+recommends shipping 1.0 as build A, the offline build (no Supabase), which
+needs no server and collects no data. Build B adds the Supabase accounts
+backend (`SUPABASE_URL`).
 
 - [ ] **Launch blocker:** Milestone 1 on a real IQ (the listing says the app
       works with the IQ over Bluetooth)
@@ -73,8 +74,7 @@ Supabase), which needs no server and collects no data.
       vehicles or VINs, Klaviyo, Supabase or deleting app data (Guideline
       5.1.1(i)). Publish one covering exactly what APP_STORE.md › *Privacy
       policy* lists – the data kept only on the phone, the scanner, the Shop,
-      the diagnostic log, export and deletion; the AI provider and what is
-      sent to it when `AI_PROXY_URL` is set; the Supabase account and backup,
+      the diagnostic log, export and deletion; the Supabase account and backup,
       Klaviyo emails and texts, anonymous analytics and fault data, retention
       and account deletion when `SUPABASE_URL` is set – then build with
       `--dart-define=PRIVACY_POLICY_URL=<its address>` and paste the same
@@ -83,7 +83,8 @@ Supabase), which needs no server and collects no data.
 - [x] `PrivacyInfo.xcprivacy` registered in the Runner target. Reviewed
       27 Oct: vehicle scan data is declared as "Other data types" (it is about
       the car, not app diagnostics); app error types as unlinked "Other
-      diagnostic data". It lists the full (cloud + AI) build.
+      diagnostic data". The committed manifest is build A's; build B's is
+      switched in with `tool/privacy_manifest.sh full` (APP_STORE.md).
 - [ ] App Store privacy "nutrition label" – answers per build in
       APP_STORE.md (offline build: "Data Not Collected")
 - [ ] Privacy policy text updated to describe the app (owner) – the
@@ -102,22 +103,21 @@ Supabase), which needs no server and collects no data.
       mark) reviewed. App icon: every size listed in `Contents.json` is present
       and none has an alpha channel (checked with a script – no Xcode build)
 - [ ] Confirm the current app icon is the final artwork (owner)
-- [x] No "coming soon" or disabled placeholder in the AI Mechanic tab or the
-      Account area of a build without AI or backend: the tab is a working
-      built-in mechanic guide (test/widget/ai_guide_test.dart)
-- [x] No other "coming soon" / AI wording in a build without AI: the tab is
-      *Mechanic*, the fault page asks "the mechanic guide", and the profile
-      doesn't offer email or text choices without accounts
-- [ ] Apple App Attest (or accounts) on the AI proxy before public launch
-      (only for a build with `AI_PROXY_URL`)
-- [ ] Deploy proxy over HTTPS; set `AI_PROXY_URL` in release builds (only if
-      shipping the AI)
+- [x] No "coming soon" or disabled placeholder in the Mechanic tab or the
+      Account area of a build without a backend: the tab is a working
+      built-in mechanic guide (test/widget/mechanic_guide_screen_test.dart)
+- [x] No "coming soon" wording: the tab is *Mechanic*, the fault page asks
+      "the mechanic guide", and the profile doesn't offer email or text
+      choices without accounts
+- [x] AI mechanic removed (16 Dec 2026, owner's decision), with its
+      `AI_PROXY_URL` switch and its server, so there is no proxy to deploy or
+      protect and no dormant feature in the binary
 - [ ] Archive, upload and TestFlight on a Mac (`flutter build ipa`) – not run
       here
 - [ ] Test Bluetooth permission denial / Bluetooth off / airplane mode flows
 - [ ] Test on the oldest supported iPhone (iOS 15) and with large text sizes
 - [ ] Battery/heat check: 20 minutes of live polling at 1 s on device
-- [ ] Legal review of AI, guidance and built-in guide wording (Australian
+- [ ] Legal review of guidance and built-in guide wording (Australian
       Consumer Law)
 - [ ] Optional: `bluetooth-central` background mode only if a background
       feature is added (currently not requested, so not declared)
@@ -132,7 +132,7 @@ Supabase), which needs no server and collects no data.
 - [x] Design system: backdrop, haptics, press feedback, native transitions, animated readings
 - [ ] Apply `backend/supabase/migrations` (all six, in order) to a dedicated project, **then** deploy the functions
 - [ ] Update the App Store privacy nutrition label to match `ios/Runner/PrivacyInfo.xcprivacy`
-- [x] `PrivacyInfo.xcprivacy` added and registered in the Xcode project (**a person must check the declared data types and purposes**, especially for Klaviyo and the AI provider)
+- [x] `PrivacyInfo.xcprivacy` added and registered in the Xcode project (**a person must check the declared data types and purposes**, especially for Klaviyo)
 - [x] Privacy policy linked in-app (`AppConfig.privacyPolicyUrl`). Checked 27 Oct: the linked page is the web store's policy and does not describe the app – a submission blocker for the owner (Release checklist above).
 
 ## Quality pass (26 Oct 2026)
@@ -142,19 +142,20 @@ Checks: `flutter analyze` clean · `flutter test` 487 pass (two consecutive runs
 walked at 375×667 (iPhone SE) and in `test/widget/large_text_test.dart` at
 130 % and 200 % text. Still **not run**: a real iPhone, a real IQ, a real
 Supabase/Klaviyo project, the AI proxy tests (`npm ci` first: the SDK is not
-installed in this checkout).
+installed in this checkout; the proxy has since been removed).
 
 What changed, by area:
 * **Honest diagnostics.** An unanswered fault-code read is "Result unknown", never
-  a green "No fault codes"; unscanned/failed scans are not sent to the AI or saved as
-  "zero codes"; stale readings are marked out of date instead of live; replies are
+  a green "No fault codes"; unscanned/failed scans were not sent to the AI
+  (since removed) or saved as "zero codes"; stale readings are marked out of date instead of live; replies are
   matched to requests; a timed-out BLE connect no longer connects later; storage
   failures no longer lose data silently.
 * **Privacy and consent.** Account deletion refuses (retryably) if marketing
   withdrawal at Klaviyo cannot be confirmed, then erases the Klaviyo profile; consent
   ordering uses server time; subscribe is sent only for a *new* grant; a second
   account on a shared phone starts with backup off; phone is uploaded only with SMS
-  consent; one-time AI disclosure before the first question.
+  consent; one-time AI disclosure before the first question (the AI mechanic
+  has since been removed).
 * **Accessibility and polish.** Text follows the system size to 200 %; contrast
   fixed (`faint` is decorative only); errors are announced; Reduce Motion honoured
   everywhere; 44 pt targets; one gold primary per screen; pinned primary actions on
@@ -168,8 +169,8 @@ What changed, by area:
       `data-privacy:write`; add the unsubscribe webhook (see backend README).
 - [ ] **Account deletion is blocked while Klaviyo is unreachable** (by design, so
       nobody stays subscribed with no record). Decide if that trade-off is right.
-- [ ] **Privacy policy** must describe the app's data, Klaviyo, Supabase, SMS and the
-      AI provider (submission blocker – what it must cover is in APP_STORE.md ›
+- [ ] **Privacy policy** must describe the app's data, Klaviyo, Supabase and SMS
+      (submission blocker – what it must cover is in APP_STORE.md ›
       *Privacy policy*).
 - [ ] `capture-lead` abuse protection (App Attest / Turnstile) before public launch.
 - [ ] The BLE allow-list is deliberately narrow.
@@ -191,9 +192,8 @@ scripted scanner replies only.
       is never an all-clear. The used-car check adds a hedged "permanent codes"
       signal. Simulator: the check-engine and recently-cleared cars keep P0420,
       the healthy car none, the ISO 9141 car answers NO DATA. Reports keep
-      them too (so they reach the person's own backup when that is on); the
-      AI context and anonymous fault data still carry stored and pending
-      codes only.
+      them too (so they reach the person's own backup when that is on);
+      anonymous fault data still carries stored and pending codes only.
 - [x] Saved reports and the built-in mechanic guide know about permanent
       codes: a car that keeps one with nothing stored is never "No fault
       codes" in either.
@@ -206,8 +206,8 @@ scripted scanner replies only.
       tests; the vehicle page shows the latest test; *Export my data* includes
       service history and battery tests, and Data & privacy says they stay on
       this phone.
-- [x] Garage wording in a build without the AI proxy talks about the mechanic
-      guide, not an AI.
+- [x] Garage wording talks about the mechanic guide, not an AI (the AI
+      mechanic was removed on 16 Dec 2026).
 
 ## Review fixes – account, profile, Shop and Connect (27 Oct 2026)
 
