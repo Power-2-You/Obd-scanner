@@ -415,3 +415,13 @@ the tests replace `fetch`, so nothing touches a network or a real project.)
 The SQL (`migrations/`) has no automated test here. Each file is written to be
 safe to run twice; if you change one, apply it to a scratch Supabase project (or
 a local `supabase start` database) twice before pushing.
+
+## Testing row-level security locally
+
+`tests/run_rls_tests.sh` applies every migration to a throwaway local Postgres
+(the `supabase/postgres` Docker image, or a temporary cluster from a local
+PostgreSQL install with `RLS_DB=local`) and runs `tests/rls_test.sql`: about 190
+checks that one user can never read or change another's rows, that clients
+cannot touch `leads`, `klaviyo_push_state` or the `analytics` views, that
+consent times are server-controlled, and that no client role holds TRUNCATE.
+It never connects to a real project. Run it after any migration change.
