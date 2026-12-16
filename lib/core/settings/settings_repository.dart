@@ -91,7 +91,7 @@ class SettingsRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool notify = true}) async {
     // Listeners hear about the change even if the write fails: the new value
     // is already in memory, and a screen waiting on it must not look stuck.
     try {
@@ -106,7 +106,7 @@ class SettingsRepository extends ChangeNotifier {
         'dashboardPins': dashboardPins,
       });
     } finally {
-      notifyListeners();
+      if (notify) notifyListeners();
     }
   }
 
@@ -151,7 +151,7 @@ class SettingsRepository extends ChangeNotifier {
     if (liveDataSafetySeen) return;
     liveDataSafetySeen = true;
     notifyListeners();
-    await _save();
+    await _save(notify: false);
   }
 
   Future<void> rememberDevice(SavedDevice? d) async {
