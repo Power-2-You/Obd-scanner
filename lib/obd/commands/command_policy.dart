@@ -10,6 +10,7 @@
 ///    routines, flashing
 ///  * Adapter commands that change persistent adapter settings or the bus
 ///    (ATPP, ATSH, ATCRA, ATMA, ATWS/ATD …)
+///  * Requests for several PIDs at once, and freeze frames other than 0
 class CommandPolicy {
   const CommandPolicy._();
 
@@ -29,12 +30,17 @@ class CommandPolicy {
   /// Read-only OBD-II services (SAE J1979).
   static const Set<String> allowedModes = {
     '01', // current data
+    '02', // freeze frame data (frame 0 only, see [isAllowed])
     '03', // stored DTCs
     '07', // pending DTCs
     '0A', // permanent DTCs
   };
 
   static const Set<String> allowedMode09Pids = {'00', '02'};
+
+  /// Mode 02 frame numbers that may be requested: only frame 0, the one
+  /// OBD-II requires a vehicle to keep with an emission fault.
+  static const Set<String> allowedFreezeFrames = {'00'};
 
   static final RegExp _hex = RegExp(r'^[0-9A-F]+$');
 
@@ -48,6 +54,10 @@ class CommandPolicy {
     }
     if (!allowedModes.contains(mode)) return false;
     if (mode == '01') return c.length == 4;
+    // Exactly one PID from one frame: 02 <pid> <frame>.
+    if (mode == '02') {
+      return c.length == 6 && allowedFreezeFrames.contains(c.substring(4));
+    }
     return c.length == 2;
   }
 }

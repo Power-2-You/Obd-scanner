@@ -64,11 +64,24 @@ class BleElmTransport extends BaseTransport {
     try {
       await gateway.connect(deviceId, timeout: timeout);
     } catch (e) {
-      setState(LinkState.disconnected);
+      // A connect that timed out or failed can still be pending inside the
+      // OS (CoreBluetooth keeps trying). Cancel it, or the phone could
+      // silently connect later, behind the app's back.
+      await _abort();
       throw TransportException(
         TransportFailure.connectFailed,
         'Could not connect to $deviceName.',
         detail: '$e',
+      );
+    }
+    if (state != LinkState.connecting) {
+      // close() was called while the connect was in flight (the attempt was
+      // cancelled or replaced). Do not carry on with the link that just came
+      // up. Whoever owns this transport decides whether to drop it at the
+      // radio: a newer attempt may already be using the same device.
+      throw const TransportException(
+        TransportFailure.connectFailed,
+        'The connection was cancelled.',
       );
     }
     _connSub = gateway.connectionChanges(deviceId).listen((connected) {

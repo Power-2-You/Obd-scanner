@@ -66,6 +66,14 @@ describe('validation', () => {
     assert.equal(r.context.faultCodes[0].code, 'P0301');
   });
 
+  it('passes only a known faultScan value, so an unread scan stays unread', () => {
+    const scan = (faultScan) =>
+      parseMechanicRequest({ ...validBody, context: { ...validBody.context, faultScan } }).context.faultScan;
+    for (const ok of ['notScanned', 'unreadable', 'storedOnly', 'complete']) assert.equal(scan(ok), ok);
+    assert.equal(scan('allClear'), null);
+    assert.equal(scan(undefined), null);
+  });
+
   it('does not mistake hex frames for VINs', () => {
     assert.equal(scrubVin('7E804410C1AF800000'), '7E804410C1AF800000');
   });

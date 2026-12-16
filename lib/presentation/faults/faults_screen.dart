@@ -1,24 +1,27 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_theme.dart';
 import '../../device/connection_controller.dart';
 import '../../dtc/dtc.dart';
-import '../../dtc/dtc_guidance.dart';
 import '../../dtc/fault_scan_controller.dart';
-import '../connect/connect_screen.dart';
+import '../account/account_screen.dart';
 import '../report/report_screen.dart';
-import '../widgets/common.dart';
 import '../widgets/connection_pill.dart';
-import 'fault_detail_screen.dart';
+import '../widgets/design_system.dart';
+import 'fault_code_tile.dart';
+import 'fault_summary_card.dart';
+import 'readiness_card.dart';
+import 'since_cleared_card.dart';
+import 'used_car_card.dart';
+import 'used_car_check.dart';
 
-Color guidanceColor(GuidanceLevel l) => switch (l) {
-  GuidanceLevel.checkSoon => BrandColors.yellow,
-  GuidanceLevel.inspectPromptly => BrandColors.caution,
-  GuidanceLevel.stopAndInspect => BrandColors.danger,
-};
+export 'guidance_style.dart' show guidanceColor;
 
+/// The Faults tab: what's wrong and whether to worry. Before a scan it
+/// explains what the scan reads; after one it shows the codes grouped by
+/// kind (stored, pending, permanent), a used-car verdict, emissions
+/// readiness and what the car reports since its codes were last cleared.
+/// Read-only – nothing is ever cleared.
 class FaultsScreen extends StatelessWidget {
   const FaultsScreen({super.key});
 
@@ -26,280 +29,230 @@ class FaultsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.watch<ConnectionController>();
     final f = context.watch<FaultScanController>();
+    // Content may scroll under the floating tab bar; the shell reports its
+    // height as bottom padding.
+    final bottom = MediaQuery.paddingOf(context).bottom;
 
     return SafeArea(
       bottom: false,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Fault codes',
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-              ),
-              const ConnectionPill(),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (f.scannedSimulated == true)
+      child: SingleChildScrollView(
+        padding: EdgeInsets.only(bottom: Space.section + bottom),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             const Padding(
-              padding: EdgeInsets.only(bottom: 14),
-              child: SimulatedBanner(),
+              padding: TabHeader.margin,
+              child: TabHeader(
+                title: 'Fault codes',
+                actions: [ConnectionPill(), AccountButton()],
+              ),
             ),
-          _ScanCard(connection: c, faults: f),
-          if (f.error != null) ...[
-            const SizedBox(height: 12),
-            InfoNote(
-              text: f.error!,
-              icon: Icons.error_outline,
-              color: BrandColors.danger,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.l,
+                Space.screen,
+                0,
+              ),
+              child: _body(context, c, f),
             ),
           ],
-          if (f.hasResult) ..._results(context, f),
-          const SizedBox(height: 18),
-          const InfoNote(
-            icon: Icons.lock_outline,
-            text:
-                'Clearing codes is not available in this version. Leaving them '
-                'stored helps your mechanic diagnose the fault, and clearing '
-                'also resets emissions readiness monitors.',
-          ),
-        ],
+        ),
       ),
     );
   }
 
-  List<Widget> _results(BuildContext context, FaultScanController f) {
-    final stored = f.stored?.codes ?? const <DiagnosticTroubleCode>[];
-    final pending = f.pending?.codes ?? const <DiagnosticTroubleCode>[];
-    return [
-      if (stored.isEmpty && pending.isEmpty)
-        const EmptyState(
-          icon: Icons.verified_outlined,
-          title: 'No trouble codes reported',
-          message:
-              'The vehicle did not report any stored or pending '
-              'emission-related codes.',
-        ),
-      if (stored.isNotEmpty) ...[
-        SectionTitle('Stored codes (${stored.length})'),
-        for (final d in stored) _FaultCard(dtc: d),
-      ],
-      if (pending.isNotEmpty) ...[
-        SectionTitle('Pending codes (${pending.length})'),
-        const Padding(
-          padding: EdgeInsets.only(bottom: 10, left: 4),
-          child: Text(
-            'Detected once but not yet confirmed by the vehicle.',
-            style: TextStyle(color: BrandColors.muted, fontSize: 13),
+  Widget _body(
+    BuildContext context,
+    ConnectionController c,
+    FaultScanController f,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Labels a scan of the demo scanner's codes.
+        if (f.hasResult && f.scannedSimulated == true)
+          const Padding(
+            padding: EdgeInsets.only(bottom: Space.m),
+            child: SimulatedBanner(),
           ),
-        ),
-        for (final d in pending) _FaultCard(dtc: d),
-      ],
-      if (f.problems.isNotEmpty) ...[
-        const SizedBox(height: 8),
-        for (final p in f.problems)
+        FaultSummaryCard(connection: c, faults: f),
+        if (f.error case final error?)
           Padding(
-            padding: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.only(top: Space.m),
             child: InfoNote(
-              text: p,
-              icon: Icons.report_gmailerrorred_outlined,
-              color: BrandColors.caution,
+              text: error,
+              icon: Icons.error_outline,
+              color: BrandColors.danger,
+              live: true,
             ),
           ),
+        if (f.hasResult) ..._results(context, f),
+        const SizedBox(height: Space.xl),
+        const InfoNote(
+          icon: Icons.lock_outline,
+          text:
+              'This app never clears codes. Leaving them stored helps your '
+              'mechanic diagnose the fault, and clearing also resets the '
+              'emissions self-tests.',
+        ),
       ],
-      const SizedBox(height: 14),
-      OutlinedButton.icon(
-        onPressed: () => ReportScreen.openDraft(context),
-        icon: const Icon(Icons.description_outlined),
-        label: const Text('Create diagnostic report'),
+    );
+  }
+
+  List<Widget> _results(BuildContext context, FaultScanController f) {
+    final codes = f.allCodes;
+    final groups = [
+      for (final status in DtcStatus.values)
+        (
+          status,
+          [
+            for (final d in codes)
+              if (d.status == status) d,
+          ],
+        ),
+    ].where((g) => g.$2.isNotEmpty).toList();
+    // Tiles arrive one after another, then the cards below them.
+    var next = 0;
+    final firsts = <int>[];
+    for (final g in groups) {
+      firsts.add(next);
+      next += g.$2.length;
+    }
+
+    Widget section(String title, Key key, Widget child) => Column(
+      key: key,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(title: title),
+        Reveal(index: next++, offset: const Offset(0, 10), child: child),
+      ],
+    );
+
+    return [
+      for (var g = 0; g < groups.length; g++)
+        FaultCodeGroup(
+          key: ValueKey(groups[g].$1),
+          status: groups[g].$1,
+          codes: groups[g].$2,
+          firstIndex: firsts[g],
+          // A stored or pending code the car also keeps as permanent says
+          // so on its tile, rather than being listed twice.
+          alsoPermanent: f.isAlsoPermanent,
+        ),
+      _ScanNotes(faults: f),
+      section(
+        'Used-car check',
+        const ValueKey('used-car'),
+        const _UsedCarSection(),
+      ),
+      section(
+        'Emissions readiness',
+        const ValueKey('readiness'),
+        const _ReadinessSection(),
+      ),
+      section(
+        'Since codes were cleared',
+        const ValueKey('since-cleared'),
+        SinceClearedCard(history: f.sinceCleared, milOn: f.monitor?.milOn),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: Space.xl),
+        child: Reveal(
+          index: next,
+          offset: const Offset(0, 10),
+          child: OutlinedButton.icon(
+            onPressed: () => ReportScreen.openDraft(context),
+            icon: const Icon(Icons.description_outlined),
+            label: const Text('Create diagnostic report'),
+          ),
+        ),
       ),
     ];
   }
 }
 
-class _ScanCard extends StatelessWidget {
-  const _ScanCard({required this.connection, required this.faults});
-  final ConnectionController connection;
+/// Cautions under the code list: what the scan couldn't read, and where the
+/// car's own report and the codes don't add up. The light and the code
+/// count are the newest reading (see [watchMonitor]), so this alone
+/// rebuilds when live data re-reads them.
+class _ScanNotes extends StatelessWidget {
+  const _ScanNotes({required this.faults});
   final FaultScanController faults;
 
   @override
   Widget build(BuildContext context) {
     final f = faults;
-    final mil = f.monitor?.milOn;
-    final scanned = f.scannedAt;
-    final (icon, color, title) = !f.hasResult
-        ? (
-            Icons.manage_search_rounded,
-            BrandColors.yellow,
-            'Check for trouble codes',
-          )
-        : mil == true
-        ? (
-            Icons.warning_rounded,
-            BrandColors.danger,
-            'Check-engine light is ON',
-          )
-        : f.allCodes.isEmpty
-        ? (Icons.check_circle_rounded, BrandColors.success, 'All clear')
-        : (
-            Icons.info_rounded,
-            BrandColors.caution,
-            '${f.allCodes.length} code(s) found',
-          );
+    final state = f.state;
+    final notes = [
+      if (state == FaultScanState.storedOnly && f.allCodes.isNotEmpty)
+        'Pending codes could not be read, so there may be more than the '
+            'codes shown here.',
+      ...watchMonitor(context).notes(
+        state: state,
+        storedCount: f.stored?.codes.length ?? 0,
+        pendingCount: f.pending?.codes.length ?? 0,
+      ),
+      if (state != FaultScanState.unreadable) ...f.problems,
+    ];
+    if (notes.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s),
+      child: Column(children: [for (final n in notes) _Note(n)]),
+    );
+  }
+}
 
-    return MghCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(icon, color: color, size: 28),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: Theme.of(context).textTheme.titleMedium),
-                    const SizedBox(height: 3),
-                    Text(
-                      scanned == null
-                          ? 'Reads stored and pending codes from your vehicle.'
-                          : 'Last scan ${DateFormat('h:mm a, d MMM').format(scanned)}'
-                                '${mil == null ? '' : ' · light ${mil ? 'ON' : 'OFF'}'}',
-                      style: const TextStyle(
-                        color: BrandColors.muted,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (connection.isReady)
-            FilledButton.icon(
-              onPressed: f.scanning ? null : f.scan,
-              icon: f.scanning
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        color: BrandColors.faint,
-                      ),
-                    )
-                  : const Icon(Icons.search_rounded),
-              label: Text(
-                f.scanning
-                    ? 'Reading codes…'
-                    : (f.hasResult ? 'Scan again' : 'Scan for codes'),
-              ),
-            )
-          else
-            OutlinedButton.icon(
-              onPressed: () => ConnectScreen.open(context),
-              icon: const Icon(Icons.bluetooth_searching),
-              label: const Text('Connect your IQ to scan'),
-            ),
+/// A calm caution under the code list.
+class _Note extends StatelessWidget {
+  const _Note(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: Space.s, bottom: Space.s),
+    child: InfoNote(
+      text: text,
+      icon: Icons.report_gmailerrorred_outlined,
+      color: BrandColors.caution,
+    ),
+  );
+}
+
+/// Rebuilds with readiness and the scan's counters only, not with every
+/// live reading.
+class _UsedCarSection extends StatelessWidget {
+  const _UsedCarSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final readiness = watchMonitor(context);
+    // Each scan replaces these results rather than changing them, so this
+    // rebuilds only when a scan finishes or is cleared.
+    context.select<FaultScanController, Object>(
+      (f) => (f.sinceCleared, f.stored, f.pending, f.permanent),
+    );
+    final f = context.read<FaultScanController>();
+    return UsedCarCard(
+      check: UsedCarCheck.evaluate(
+        readiness: readiness.status,
+        sinceCleared: f.sinceCleared,
+        codes: f.allCodes.length,
+        permanent: f.permanentKnown
+            ? [for (final c in f.permanentCodes) c.code]
+            : null,
+        listed: [
+          for (final c in [...?f.stored?.codes, ...?f.pending?.codes]) c.code,
         ],
       ),
     );
   }
 }
 
-class _FaultCard extends StatelessWidget {
-  const _FaultCard({required this.dtc});
-  final DiagnosticTroubleCode dtc;
+class _ReadinessSection extends StatelessWidget {
+  const _ReadinessSection();
 
   @override
-  Widget build(BuildContext context) {
-    final g = DtcGuidance.forCode(dtc);
-    final color = guidanceColor(g.level);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: MghCard(
-        padding: EdgeInsets.zero,
-        onTap: () => FaultDetailScreen.open(context, dtc),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Container(width: 5, color: color),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Text(
-                            dtc.code,
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1,
-                              fontFeatures: AppTheme.tabular,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Pill(g.level.label, color: color),
-                            ),
-                          ),
-                          const Icon(
-                            Icons.chevron_right,
-                            color: BrandColors.faint,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        dtc.description ??
-                            (dtc.definitionType ==
-                                    DtcDefinitionType.manufacturer
-                                ? 'Manufacturer-specific code – description depends on the make.'
-                                : 'Description not in the local database.'),
-                        style: TextStyle(
-                          height: 1.35,
-                          color: dtc.description == null
-                              ? BrandColors.muted
-                              : BrandColors.lightGrey,
-                          fontStyle: dtc.description == null
-                              ? FontStyle.italic
-                              : FontStyle.normal,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        '${dtc.system.label} · ${dtc.definitionType.label} · ${dtc.ecuLabel}',
-                        style: const TextStyle(
-                          color: BrandColors.faint,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) =>
+      ReadinessCard(monitor: watchMonitor(context));
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -6,7 +7,6 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/telemetry/diagnostic_log.dart';
 import '../../core/telemetry/redactor.dart';
-import '../../core/theme/app_theme.dart';
 import '../../device/connection_controller.dart';
 import '../../device/device_discovery.dart';
 import '../../device/discovered_device.dart';
@@ -15,12 +15,33 @@ import '../../obd/parsing/elm_reply.dart';
 import '../../transport/ble/ble_profiles.dart';
 import '../../transport/iq/iq_adapter.dart';
 import '../connect/connect_screen.dart';
-import '../widgets/common.dart';
+import '../widgets/design_system.dart';
 import '../widgets/connection_pill.dart';
 import 'hardware_report.dart';
 
+/// Scanner diagnostics: how the scanner connection stands, and a log the
+/// person can choose to share with support (personal details are taken out
+/// before anything is logged).
+///
+/// Builds made for the team – debug, profile, or an internal hardware-capture
+/// build made with `--dart-define=DEV_TOOLS=true` – also carry the developer
+/// tools: the milestone test, the raw command traffic and the hardware tools.
+/// An App Store build never shows them, and nothing in it opens this screen
+/// from a hidden gesture.
 class DeveloperScreen extends StatelessWidget {
-  const DeveloperScreen({super.key});
+  const DeveloperScreen({super.key, this.developerTools});
+
+  /// Whether this build carries the developer tools. Never true in an App
+  /// Store build (a release archived without `DEV_TOOLS=true`).
+  static const bool toolsInThisBuild =
+      kDebugMode || kProfileMode || bool.fromEnvironment('DEV_TOOLS');
+
+  /// The screen's name, wherever it is offered.
+  static const title = 'Scanner diagnostics';
+
+  /// Shows the developer tools as well. Left unset it follows
+  /// [toolsInThisBuild].
+  final bool? developerTools;
 
   static Future<void> open(BuildContext context) =>
       Navigator.of(context)
@@ -28,82 +49,127 @@ class DeveloperScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tools = developerTools ?? toolsInThisBuild;
+    final tabs = <(String, Widget)>[
+      ('Status', _StatusTab(developerTools: tools)),
+      if (tools) ('Milestone', const _MilestoneTab()),
+      if (tools) ('Traffic', const _TrafficTab()),
+      ('Log', const _LogTab()),
+      if (tools) ('Hardware', const _HardwareTab()),
+    ];
     return DefaultTabController(
-      length: 5,
+      length: tabs.length,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Developer diagnostics'),
+          scrolledUnderElevation: 0,
+          title: const Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           actions: const [
             Padding(
-              padding: EdgeInsets.only(right: 12),
+              padding: EdgeInsets.only(right: Space.m),
               child: ConnectionPill(),
             ),
           ],
-          bottom: const TabBar(
+          bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
+            dividerColor: Colors.transparent,
             indicatorColor: BrandColors.yellow,
             labelColor: BrandColors.yellow,
             unselectedLabelColor: BrandColors.muted,
-            tabs: [
-              Tab(text: 'Status'),
-              Tab(text: 'Milestone'),
-              Tab(text: 'Traffic'),
-              Tab(text: 'Log'),
-              Tab(text: 'Hardware'),
-            ],
+            tabs: [for (final (name, _) in tabs) Tab(text: name)],
           ),
         ),
-        body: const TabBarView(
-          children: [
-            _StatusTab(),
-            _MilestoneTab(),
-            _TrafficTab(),
-            _LogTab(),
-            _HardwareTab(),
-          ],
+        body: MghBackdrop(
+          child: TabBarView(children: [for (final (_, tab) in tabs) tab]),
         ),
       ),
     );
   }
 }
 
+/// Commands, UUIDs and logs in a fixed-width face: Menlo on iPhone (there
+/// is no font called "monospace" there), the platform's own elsewhere.
+const _mono = 'Menlo';
+const _monoFallback = ['Courier', 'monospace'];
+
+const _tabPadding = EdgeInsets.fromLTRB(
+  Space.screen,
+  Space.s,
+  Space.screen,
+  Space.xxl,
+);
+
 Widget _kv(String k, String? v, {bool mono = false, VoidCallback? onTap}) =>
-    Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 130,
-            child: Text(
-              k,
-              style: const TextStyle(color: BrandColors.muted, fontSize: 13),
-            ),
-          ),
-          Expanded(
-            child: GestureDetector(
-              onLongPress: v == null
-                  ? null
-                  : () => Clipboard.setData(ClipboardData(text: v)),
-              onTap: onTap,
-              child: Text(
-                v ?? '—',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: mono ? 'monospace' : null,
-                  color: v == null ? BrandColors.faint : BrandColors.white,
-                ),
-              ),
-            ),
-          ),
-        ],
+    _Fact(name: k, value: v, mono: mono, onTap: onTap);
+
+/// One fact: its name in a narrow column and the value beside it. Above
+/// 150 % text the value goes under its name instead, so neither breaks
+/// mid-word in a column too narrow for it. Long-press copies the value.
+class _Fact extends StatelessWidget {
+  const _Fact({
+    required this.name,
+    required this.value,
+    this.mono = false,
+    this.onTap,
+  });
+  final String name;
+  final String? value;
+  final bool mono;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = value;
+    final large = MediaQuery.textScalerOf(context).scale(10) > 15;
+    final label = Text(
+      name,
+      style: const TextStyle(color: BrandColors.muted, fontSize: 13),
+    );
+    final shown = GestureDetector(
+      onLongPress: v == null
+          ? null
+          : () => Clipboard.setData(ClipboardData(text: v)),
+      onTap: onTap,
+      child: Text(
+        v ?? '—',
+        style: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          fontFamily: mono ? _mono : null,
+          fontFamilyFallback: mono ? _monoFallback : null,
+          color: v == null ? BrandColors.muted : BrandColors.white,
+        ),
       ),
     );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: large
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [label, const SizedBox(height: 2), shown],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(width: 130, child: label),
+                Expanded(child: shown),
+              ],
+            ),
+    );
+  }
+}
 
 class _StatusTab extends StatefulWidget {
-  const _StatusTab();
+  const _StatusTab({required this.developerTools});
+
+  /// The team's tools are on: there is a Hardware tab to point to, and the
+  /// source of each Bluetooth profile (the team's notes) is shown.
+  final bool developerTools;
+
   @override
   State<_StatusTab> createState() => _StatusTabState();
 }
@@ -119,16 +185,16 @@ class _StatusTabState extends State<_StatusTab> {
     final s = c.session;
     final ch = c.channel;
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: _tabPadding,
       children: [
         if (c.isSimulated)
           const Padding(
-            padding: EdgeInsets.only(bottom: 12),
+            padding: EdgeInsets.only(bottom: Space.m),
             child: SimulatedBanner(compact: true),
           ),
         const SectionTitle(
           'Connection',
-          padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
+          padding: EdgeInsets.fromLTRB(4, 0, 4, Space.m),
         ),
         MghCard(
           child: Column(
@@ -160,7 +226,8 @@ class _StatusTabState extends State<_StatusTab> {
           child: Column(
             children: [
               _kv('Matched profile', d?.profileName),
-              _kv('Profile source', d?.profileSource),
+              if (widget.developerTools)
+                _kv('Profile source', d?.profileSource),
               _kv('Service UUID', d?.serviceUuid, mono: true),
               _kv('Notify char.', d?.notifyUuid, mono: true),
               _kv('Write char.', d?.writeUuid, mono: true),
@@ -168,7 +235,8 @@ class _StatusTabState extends State<_StatusTab> {
                 'GATT services',
                 d == null
                     ? null
-                    : '${d.gattServices.length} discovered (see Hardware tab)',
+                    : '${d.gattServices.length} discovered'
+                          '${widget.developerTools ? ' (see Hardware tab)' : ''}',
               ),
             ],
           ),
@@ -216,7 +284,7 @@ class _StatusTabState extends State<_StatusTab> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Space.l),
         const InfoNote(text: 'Long-press any value to copy it.'),
       ],
     );
@@ -234,19 +302,19 @@ class _MilestoneTab extends StatelessWidget {
         m.hardwareVerified &&
         m.steps.every((s) => s.state == ProgressState.done);
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: _tabPadding,
       children: [
-        const Text(
+        Text(
           'Milestone 1 – real scanner connectivity',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+          style: Theme.of(context).textTheme.titleLarge,
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: Space.s),
         const Text(
           'Proves the app can retrieve genuine diagnostic data. It only counts '
           'as passed when run against a real IQ plugged into a running vehicle.',
-          style: TextStyle(color: BrandColors.muted, height: 1.4),
+          style: TextStyle(color: BrandColors.muted, height: 1.45),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Space.l),
         if (!c.isReady)
           OutlinedButton.icon(
             onPressed: () => ConnectScreen.open(context),
@@ -259,7 +327,7 @@ class _MilestoneTab extends StatelessWidget {
             icon: const Icon(Icons.play_arrow_rounded),
             label: Text(m.running ? 'Running…' : 'Run milestone test'),
           ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Space.l),
         MghCard(
           child: Column(
             children: [
@@ -270,7 +338,7 @@ class _MilestoneTab extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _stepIcon(s.state),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: Space.m),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -287,7 +355,8 @@ class _MilestoneTab extends StatelessWidget {
                                 style: const TextStyle(
                                   color: BrandColors.muted,
                                   fontSize: 12.5,
-                                  fontFamily: 'monospace',
+                                  fontFamily: _mono,
+                                  fontFamilyFallback: _monoFallback,
                                 ),
                               ),
                           ],
@@ -299,41 +368,35 @@ class _MilestoneTab extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Space.l),
         MghCard(
-          highlight: m.rpm != null,
           child: Column(
             children: [
               const Text(
-                'DECODED ENGINE RPM',
+                'Decoded engine RPM',
                 style: TextStyle(
                   color: BrandColors.muted,
-                  letterSpacing: 1.4,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: Space.s),
               Text(
                 m.rpm == null ? '—' : m.rpm!.toStringAsFixed(0),
                 style: const TextStyle(
                   fontSize: 56,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   fontFeatures: AppTheme.tabular,
                 ),
               ),
-              if (m.rpm != null && c.isSimulated)
-                const Text(
-                  'SIMULATED',
-                  style: TextStyle(
-                    color: BrandColors.yellow,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+              if (m.rpm != null && c.isSimulated) ...[
+                const SizedBox(height: Space.s),
+                const Pill('Simulated', color: BrandColors.yellow),
+              ],
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Space.l),
         InfoNote(
           text: m.verdict,
           icon: passedHw ? Icons.verified_outlined : Icons.info_outline,
@@ -387,43 +450,53 @@ class _TrafficTab extends StatelessWidget {
       );
     }
     return ListView.separated(
-      padding: const EdgeInsets.all(16),
+      padding: _tabPadding,
       itemCount: history.length,
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (_, i) {
         final e = history[i];
         final ok = e.status == ElmStatus.ok;
         return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.symmetric(vertical: Space.s),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
-                  Text(
-                    '> ${e.command}',
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontWeight: FontWeight.w700,
-                      color: BrandColors.yellow,
+                  Flexible(
+                    child: Text(
+                      '> ${e.command}',
+                      style: const TextStyle(
+                        fontFamily: _mono,
+                        fontFamilyFallback: _monoFallback,
+                        fontWeight: FontWeight.w600,
+                        color: BrandColors.yellow,
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  Text(
-                    '${e.elapsed.inMilliseconds} ms · ${tf.format(e.time)}',
-                    style: const TextStyle(
-                      color: BrandColors.faint,
-                      fontSize: 11,
+                  const SizedBox(width: Space.m),
+                  Flexible(
+                    child: Text(
+                      '${e.elapsed.inMilliseconds} ms · ${tf.format(e.time)}',
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        color: BrandColors.muted,
+                        fontSize: 11,
+                      ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: Space.xs),
               Text(
                 '< ${e.response.isEmpty ? '(nothing)' : e.response}',
-                style: const TextStyle(fontFamily: 'monospace', fontSize: 12.5),
+                style: const TextStyle(
+                  fontFamily: _mono,
+                  fontFamilyFallback: _monoFallback,
+                  fontSize: 12.5,
+                ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: Space.xs),
               Text(
                 e.error ?? e.status?.name ?? '',
                 style: TextStyle(
@@ -462,13 +535,28 @@ class _LogTabState extends State<_LogTab> {
           height: 52,
           child: ListView(
             scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            padding: const EdgeInsets.fromLTRB(
+              Space.screen,
+              Space.s,
+              Space.screen,
+              Space.xs,
+            ),
             children: [
               for (final cat in LogCategory.values)
                 Padding(
-                  padding: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsets.only(right: Space.s),
                   child: FilterChip(
                     label: Text(cat.name),
+                    side: BorderSide.none,
+                    showCheckmark: false,
+                    selectedColor: BrandColors.yellowSoft,
+                    labelStyle: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: _filter.contains(cat)
+                          ? BrandColors.yellow
+                          : BrandColors.lightGrey,
+                    ),
                     selected: _filter.contains(cat),
                     onSelected: (v) => setState(
                       () => v ? _filter.add(cat) : _filter.remove(cat),
@@ -478,26 +566,60 @@ class _LogTabState extends State<_LogTab> {
             ],
           ),
         ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(
+            Space.screen,
+            Space.xs,
+            Space.screen,
+            Space.xs,
+          ),
+          child: InfoNote(
+            icon: Icons.lock_outline_rounded,
+            text:
+                'Personal details are taken out before anything is logged. '
+                'The log stays on this phone unless you share it.',
+          ),
+        ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+          padding: const EdgeInsets.fromLTRB(
+            Space.screen,
+            0,
+            Space.s,
+            Space.xs,
+          ),
           child: Row(
             children: [
-              Text(
-                '${entries.length} entries',
-                style: const TextStyle(color: BrandColors.muted),
+              Expanded(
+                child: Text(
+                  '${entries.length} entries',
+                  style: const TextStyle(color: BrandColors.muted),
+                ),
               ),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: log.clear,
-                icon: const Icon(Icons.delete_sweep_outlined, size: 18),
-                label: const Text('Clear'),
-              ),
-              Builder(
-                builder: (bctx) => TextButton.icon(
-                  onPressed: () =>
-                      _share(bctx, log.exportText(), 'My Garage Hero IQ log'),
-                  icon: const Icon(Icons.ios_share_rounded, size: 18),
-                  label: const Text('Export'),
+              // The two actions stack at large text rather than squeeze
+              // the count.
+              Flexible(
+                flex: 2,
+                child: OverflowBar(
+                  alignment: MainAxisAlignment.end,
+                  overflowAlignment: OverflowBarAlignment.end,
+                  children: [
+                    TextButton.icon(
+                      onPressed: log.clear,
+                      icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                      label: const Text('Clear'),
+                    ),
+                    Builder(
+                      builder: (bctx) => TextButton.icon(
+                        onPressed: () => _share(
+                          bctx,
+                          log.exportText(),
+                          'My Garage Hero IQ log',
+                        ),
+                        icon: const Icon(Icons.ios_share_rounded, size: 18),
+                        label: const Text('Share'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -505,14 +627,19 @@ class _LogTabState extends State<_LogTab> {
         ),
         Expanded(
           child: ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            padding: const EdgeInsets.fromLTRB(
+              Space.screen,
+              0,
+              Space.screen,
+              Space.l,
+            ),
             itemCount: entries.length,
             itemBuilder: (_, i) {
               final e = entries[i];
               final color = switch (e.level) {
                 LogLevel.error => BrandColors.danger,
                 LogLevel.warning => BrandColors.caution,
-                LogLevel.debug => BrandColors.faint,
+                LogLevel.debug => BrandColors.muted,
                 LogLevel.info => BrandColors.lightGrey,
               };
               return Padding(
@@ -520,7 +647,8 @@ class _LogTabState extends State<_LogTab> {
                 child: Text(
                   e.format(),
                   style: TextStyle(
-                    fontFamily: 'monospace',
+                    fontFamily: _mono,
+                    fontFamilyFallback: _monoFallback,
                     fontSize: 11.5,
                     color: color,
                     height: 1.3,
@@ -577,16 +705,29 @@ class _HardwareTabState extends State<_HardwareTab> {
     }
   }
 
+  Widget _scanTile(DiscoveredDevice dev, bool busy) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: Space.l),
+    title: Text(dev.name),
+    subtitle: Text(
+      '${Redactor.deviceId(dev.id)} · ${dev.rssi ?? '?'} dBm · ${dev.compatibility.label}'
+      '${dev.serviceUuids.isEmpty ? '' : '\nadv: ${dev.serviceUuids.map(shortUuid).join(', ')}'}',
+      style: const TextStyle(fontSize: 12, color: BrandColors.muted),
+    ),
+    trailing: TextButton(
+      onPressed: _inspecting || busy ? null : () => _inspect(dev),
+      child: const Text('Inspect'),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final c = context.watch<ConnectionController>();
     final disc = context.watch<DeviceDiscovery>();
     final d = c.details;
     return ListView(
-      padding: const EdgeInsets.all(20),
+      padding: _tabPadding,
       children: [
         MghCard(
-          highlight: !IqAdapterSpec.verified,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -600,23 +741,25 @@ class _HardwareTabState extends State<_HardwareTab> {
                         ? BrandColors.success
                         : BrandColors.yellow,
                   ),
-                  const SizedBox(width: 10),
-                  Text(
-                    IqAdapterSpec.verified
-                        ? 'IQ adapter verified'
-                        : 'IQ adapter NOT verified',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  const SizedBox(width: Space.m),
+                  Expanded(
+                    child: Text(
+                      IqAdapterSpec.verified
+                          ? 'IQ adapter verified'
+                          : 'IQ adapter not verified',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: Space.s),
               const Text(
                 'The Boost N\' Inflate IQ\'s radio protocol has not been confirmed. '
                 'Search with the IQ powered on, inspect it read-only below, then '
                 'share the hardware report so the IQ adapter can be completed.',
-                style: TextStyle(color: BrandColors.muted, height: 1.4),
+                style: TextStyle(color: BrandColors.muted, height: 1.45),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: Space.l),
               Builder(
                 builder: (bctx) => FilledButton.icon(
                   onPressed: () => _share(
@@ -642,29 +785,38 @@ class _HardwareTabState extends State<_HardwareTab> {
         else
           for (final s in d.gattServices)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: Space.s),
               child: MghCard(
-                padding: const EdgeInsets.all(14),
-                highlight: BleProfiles.documented.any(
-                  (p) => p.serviceUuid == s.uuid,
-                ),
+                padding: const EdgeInsets.all(Space.l),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Service ${shortUuid(s.uuid)}',
                       style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontWeight: FontWeight.w700,
+                        fontFamily: _mono,
+                        fontFamilyFallback: _monoFallback,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
+                    if (BleProfiles.documented.any(
+                      (p) => p.serviceUuid == s.uuid,
+                    ))
+                      const Padding(
+                        padding: EdgeInsets.only(top: Space.s),
+                        child: Pill(
+                          'Documented profile',
+                          color: BrandColors.success,
+                        ),
+                      ),
                     for (final ch in s.characteristics)
                       Padding(
                         padding: const EdgeInsets.only(top: 4, left: 10),
                         child: Text(
                           '↳ ${shortUuid(ch.uuid)}  [${ch.properties.join(', ')}]',
                           style: const TextStyle(
-                            fontFamily: 'monospace',
+                            fontFamily: _mono,
+                            fontFamilyFallback: _monoFallback,
                             fontSize: 12,
                             color: BrandColors.muted,
                           ),
@@ -677,58 +829,64 @@ class _HardwareTabState extends State<_HardwareTab> {
         const SectionTitle('Read-only inspection'),
         const Text(
           'Connects, lists services and disconnects. Never writes to the device.',
-          style: TextStyle(color: BrandColors.muted, fontSize: 13),
+          style: TextStyle(color: BrandColors.muted, fontSize: 13, height: 1.4),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: Space.m),
         OutlinedButton.icon(
           onPressed: disc.scanning ? disc.stop : disc.start,
           icon: Icon(disc.scanning ? Icons.stop : Icons.radar),
           label: Text(disc.scanning ? 'Stop scan' : 'Scan all nearby devices'),
         ),
         if (_message != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: Space.m),
           InfoNote(text: _message!, color: BrandColors.yellow),
         ],
-        const SizedBox(height: 8),
-        for (final dev in disc.devices)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(dev.name),
-            subtitle: Text(
-              '${Redactor.deviceId(dev.id)} · ${dev.rssi ?? '?'} dBm · ${dev.compatibility.label}'
-              '${dev.serviceUuids.isEmpty ? '' : '\nadv: ${dev.serviceUuids.map(shortUuid).join(', ')}'}',
-              style: const TextStyle(fontSize: 12, color: BrandColors.muted),
-            ),
-            trailing: TextButton(
-              onPressed: _inspecting || c.isBusy ? null : () => _inspect(dev),
-              child: const Text('Inspect'),
+        if (disc.devices.isNotEmpty) ...[
+          const SizedBox(height: Space.m),
+          MghCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (var i = 0; i < disc.devices.length; i++) ...[
+                  if (i > 0)
+                    const Divider(
+                      height: 1,
+                      indent: Space.l,
+                      endIndent: Space.l,
+                    ),
+                  _scanTile(disc.devices[i], c.isBusy),
+                ],
+              ],
             ),
           ),
+        ],
         const SectionTitle('Documented profiles'),
         for (final p in BleProfiles.documented)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: Space.s),
             child: MghCard(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(Space.l),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     p.name,
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: Space.xs),
                   Text(
                     p.notes,
                     style: const TextStyle(
                       color: BrandColors.muted,
                       fontSize: 12.5,
+                      height: 1.4,
                     ),
                   ),
+                  const SizedBox(height: Space.xs),
                   Text(
                     'Source: ${p.source}',
                     style: const TextStyle(
-                      color: BrandColors.faint,
+                      color: BrandColors.muted,
                       fontSize: 11.5,
                     ),
                   ),

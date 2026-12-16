@@ -100,11 +100,14 @@ charging functions. The app never sends firmware commands.
    capture (free app by Nordic Semiconductor) if you can test before building:
    * Power on the IQ's scanner, connect it to a car, ignition ON.
    * Fully close Mini OBDII. A BLE scanner only accepts one connection.
-   * **This app:** Developer diagnostics › Hardware › *Scan all nearby
-     devices* › *Inspect* on the likely device › *Share hardware report*.
-     Then Connect your IQ › tap the device. If it matches a documented
-     profile, run Developer › Milestone › *Run milestone test* and share the
-     report again.
+   * **This app** (a debug, profile or `--dart-define=DEV_TOOLS=true`
+     build – the Hardware and Milestone tools aren't in the App Store build):
+     Account › Scanner diagnostics › Hardware › *Scan all nearby devices* ›
+     *Inspect* on the likely device › *Share hardware report*. (In those
+     builds a long-press on the Dashboard logo opens the same screen.) Then
+     Connect your IQ › tap the device. If it matches a documented profile,
+     run Account › Scanner diagnostics › Milestone › *Run milestone test*
+     and share the report again.
    * **nRF Connect:** Scanner tab › find the device › note name, RSSI and
      advertised services › *Connect* › screenshot the full service and
      characteristic list (UUIDs + properties). Do **not** write to any

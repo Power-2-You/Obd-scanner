@@ -41,6 +41,9 @@ dependencies:
   http: ^1.6.0
   uuid: ^4.6.0
   intl: ^0.20.3
+  supabase_flutter: ^2.18.3
+  url_launcher: ^6.3.3
+  pdf: ^3.13.1
 
 dev_dependencies:
   flutter_test:
@@ -61,6 +64,16 @@ dev_dependencies:
 
 # The following section is specific to Flutter packages.
 flutter:
+  assets:
+    - assets/brand/mgh_icon_white.png
+    - assets/brand/mgh_icon_gold.png
+    - assets/brand/mgh_wordmark_white.png
+    - assets/brand/mgh_wordmark_gold.png
+    - assets/brand/mgh_lockup_white.png
+    - assets/brand/mgh_lockup_gold.png
+    # The Shop's fallback for a first launch with no network: the store's
+    # products.json as it was at release (refresh it before each release).
+    - assets/shop/catalogue.json
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

@@ -148,6 +148,17 @@ class SimulatedElm327 {
             : [
                 [0x41, pid, ...data],
               ];
+      case '02':
+        // Freeze frame: 02 <pid> <frame>.
+        if (cmd.length != 6) return null;
+        final pid = int.parse(cmd.substring(2, 4), radix: 16);
+        final frame = int.parse(cmd.substring(4), radix: 16);
+        final data = vehicle.mode02(ecu, pid, frame);
+        return data == null
+            ? null
+            : [
+                [0x42, pid, frame, ...data],
+              ];
       case '03':
       case '07':
         final codes = mode == '03' ? ecu.storedDtcs : ecu.pendingDtcs;
@@ -167,11 +178,17 @@ class SimulatedElm327 {
         }
         return frames;
       case '0A':
-        return isCan
-            ? [
-                [0x4A, 0x00],
-              ]
-            : null;
+        // Permanent codes came with 2010-on cars, which all use CAN; the
+        // older protocols here answer NO DATA.
+        if (!isCan) return null;
+        final codes = ecu.permanentDtcs;
+        return [
+          [
+            0x4A,
+            codes.length,
+            for (final c in codes) ...SimulatedVehicle.encodeDtc(c),
+          ],
+        ];
       case '09':
         if (cmd == '0900') {
           return [

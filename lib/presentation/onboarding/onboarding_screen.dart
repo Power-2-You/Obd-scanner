@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../app/app_services.dart';
 import '../../core/settings/settings_repository.dart';
-import '../../core/theme/app_theme.dart';
-import '../widgets/brand.dart';
-import '../widgets/common.dart';
+import '../widgets/design_system.dart';
+import 'onboarding_pages.dart';
 
+/// First run: four pages – the promise and the live dashboard, what the app
+/// does for you, your data, and Bluetooth – then straight on to connecting
+/// (or exploring first).
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -16,6 +19,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pages = PageController();
   int _page = 0;
+  static const _lastPage = 3;
 
   @override
   void dispose() {
@@ -27,85 +31,169 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final settings = context.read<SettingsRepository>();
     // The home shell opens the connect flow once it has been built.
     settings.openConnectOnHome = openConnect;
+    context.read<AppServices>().telemetry.count('onboarding.complete', {
+      'connect_now': openConnect,
+    });
+    Haptics.success();
     await settings.completeOnboarding();
   }
 
-  void _next() {
-    if (_page < 2) {
-      _pages.nextPage(
-        duration: const Duration(milliseconds: 380),
-        curve: Curves.easeOutCubic,
-      );
+  /// Moves to [page]: a short slide, or straight there under Reduce Motion
+  /// (a scroll animation cannot have zero length).
+  void _go(int page, Duration duration) {
+    if (Motion.reduced(context)) {
+      _pages.jumpToPage(page);
+    } else {
+      _pages.animateToPage(page, duration: duration, curve: Motion.enter);
     }
   }
 
+  void _next() {
+    if (_page < _lastPage) _go(_page + 1, Motion.base);
+  }
+
+  // It jumps to the last page, not out of onboarding.
+  void _skip() => _go(_lastPage, Motion.slow);
+
   @override
   Widget build(BuildContext context) {
+    final last = _page == _lastPage;
     return Scaffold(
-      body: SafeArea(
-        child: Column(
+      body: MghBackdrop(
+        intensity: 1.5,
+        child: SafeArea(
+          child: Column(
+            children: [
+              _TopBar(showSkip: !last, onSkip: _skip),
+              Expanded(
+                child: PageView(
+                  controller: _pages,
+                  onPageChanged: (i) => setState(() => _page = i),
+                  children: [
+                    IntroPage(play: _page == 0),
+                    FeaturesPage(play: _page == 1),
+                    PrivacyPage(play: _page == 2),
+                    BluetoothPage(play: _page == 3),
+                  ],
+                ),
+              ),
+              Padding(
+                // Short phones (iPhone SE) give the page a little more room.
+                padding: EdgeInsets.symmetric(
+                  vertical: MediaQuery.sizeOf(context).height < 700
+                      ? Space.m
+                      : Space.l,
+                ),
+                child: _Dots(count: _lastPage + 1, index: _page),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  Space.xl,
+                  0,
+                  Space.xl,
+                  Space.s,
+                ),
+                child: Column(
+                  children: [
+                    FilledButton(
+                      onPressed: last ? () => _finish() : _next,
+                      child: AnimatedSwitcher(
+                        duration: Motion.quick,
+                        child: last
+                            ? const Row(
+                                key: ValueKey('final'),
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.bluetooth_searching, size: 20),
+                                  SizedBox(width: Space.s),
+                                  Flexible(
+                                    child: Text(
+                                      'Connect My IQ',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : const Text('Continue', key: ValueKey('next')),
+                      ),
+                    ),
+                    // Reserved on every page so the main button never moves.
+                    SizedBox(
+                      height: 52,
+                      child: AnimatedSwitcher(
+                        duration: Motion.quick,
+                        child: last
+                            ? TextButton(
+                                key: const ValueKey('explore'),
+                                onPressed: () => _finish(openConnect: false),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: BrandColors.muted,
+                                ),
+                                child: const Text('Explore the app first'),
+                              )
+                            : const SizedBox.shrink(key: ValueKey('none')),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({required this.showSkip, required this.onSkip});
+  final bool showSkip;
+  final VoidCallback onSkip;
+
+  // A fixed-height bar: its label stops growing at 130% so it cannot push the
+  // brand off the screen; the page itself follows the system text size.
+  @override
+  Widget build(BuildContext context) =>
+      MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: _bar());
+
+  Widget _bar() {
+    return SizedBox(
+      height: 56,
+      child: Padding(
+        padding: const EdgeInsets.only(left: Space.xl, right: Space.m),
+        child: Row(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 16, 12, 0),
-              child: Row(
-                children: [
-                  const Expanded(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: BrandWordmark(),
-                    ),
-                  ),
-                  if (_page < 2)
-                    TextButton(
-                      onPressed: () => _pages.animateToPage(
-                        2,
-                        duration: const Duration(milliseconds: 420),
-                        curve: Curves.easeOutCubic,
-                      ),
-                      child: const Text('Skip'),
-                    ),
-                ],
-              ),
-            ),
+            // The page header's signature: mark, lettering and the IQ badge,
+            // read once as the brand. It keeps one size on every page and
+            // shrinks only if it must.
             Expanded(
-              child: PageView(
-                controller: _pages,
-                onPageChanged: (i) => setState(() => _page = i),
-                children: const [
-                  _IntroPage(),
-                  _FeaturesPage(),
-                  _BluetoothPage(),
-                ],
+              child: Semantics(
+                label: 'My Garage Hero IQ',
+                excludeSemantics: true,
+                child: const Align(
+                  alignment: Alignment.centerLeft,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: BrandWordmark(size: 0.9),
+                  ),
+                ),
               ),
             ),
-            _Dots(count: 3, index: _page),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 18, 24, 12),
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 250),
-                child: _page < 2
-                    ? FilledButton(
-                        key: const ValueKey('next'),
-                        onPressed: _next,
-                        child: const Text('Continue'),
-                      )
-                    : Column(
-                        key: const ValueKey('final'),
-                        children: [
-                          FilledButton.icon(
-                            onPressed: () => _finish(),
-                            icon: const Icon(Icons.bluetooth_searching),
-                            label: const Text('Connect My IQ'),
-                          ),
-                          const SizedBox(height: 6),
-                          TextButton(
-                            onPressed: () => _finish(openConnect: false),
-                            child: const Text('Explore the app first'),
-                          ),
-                        ],
+            AnimatedSwitcher(
+              duration: Motion.quick,
+              child: showSkip
+                  ? TextButton(
+                      key: const ValueKey('skip'),
+                      onPressed: onSkip,
+                      style: TextButton.styleFrom(
+                        foregroundColor: BrandColors.muted,
+                        minimumSize: const Size(64, 44),
                       ),
-              ),
+                      // It jumps to the last page, not out of onboarding.
+                      child: const Text('Skip intro'),
+                    )
+                  : const SizedBox.shrink(key: ValueKey('no-skip')),
             ),
           ],
         ),
@@ -114,222 +202,37 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-class _IntroPage extends StatelessWidget {
-  const _IntroPage();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
-      children: [
-        const SizedBox(height: 24),
-        const Center(child: IqHeroGraphic(size: 240)),
-        const SizedBox(height: 24),
-        Text('Your IQ just got smarter.', style: t.headlineMedium),
-        const SizedBox(height: 12),
-        const Text(
-          'The Boost N\' Inflate IQ already jump starts, inflates and lights the '
-          'way. Connect its OBD-II scanner to your car\'s diagnostic port and this '
-          'app turns it into a clear, friendly window into your vehicle\'s health.',
-          style: TextStyle(color: BrandColors.muted, fontSize: 16, height: 1.5),
-        ),
-      ],
-    );
-  }
-}
-
-class _FeaturesPage extends StatelessWidget {
-  const _FeaturesPage();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    const features = [
-      (
-        Icons.speed_rounded,
-        'Live engine data',
-        'RPM, speed, coolant temperature, voltage, load and throttle – when your car reports them.',
-      ),
-      (
-        Icons.warning_amber_rounded,
-        'Check-engine codes',
-        'Read stored and pending trouble codes with plain-English descriptions.',
-      ),
-      (
-        Icons.auto_awesome_rounded,
-        'AI Mechanic',
-        'Ask what a code means and what to check first. Clearly separated from confirmed data.',
-      ),
-      (
-        Icons.description_outlined,
-        'Shareable reports',
-        'Save sessions to your garage and send a tidy report to your mechanic.',
-      ),
-    ];
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      children: [
-        const SizedBox(height: 28),
-        Text('Diagnostics, made clear.', style: t.headlineMedium),
-        const SizedBox(height: 8),
-        const Text(
-          'Everything you need before you visit the workshop.',
-          style: TextStyle(color: BrandColors.muted, fontSize: 15),
-        ),
-        const SizedBox(height: 22),
-        for (final (icon, title, body) in features)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: MghCard(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: BrandColors.yellowSoft,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(icon, color: BrandColors.yellow),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(title, style: t.titleMedium),
-                        const SizedBox(height: 4),
-                        Text(
-                          body,
-                          style: const TextStyle(
-                            color: BrandColors.muted,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-class _BluetoothPage extends StatelessWidget {
-  const _BluetoothPage();
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      children: [
-        const SizedBox(height: 28),
-        Center(
-          child: Container(
-            width: 96,
-            height: 96,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: BrandColors.yellowSoft,
-              border: Border.all(
-                color: BrandColors.yellow.withValues(alpha: 0.5),
-              ),
-            ),
-            child: const Icon(
-              Icons.bluetooth_rounded,
-              size: 46,
-              color: BrandColors.yellow,
-            ),
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          'Allow Bluetooth',
-          style: t.headlineMedium,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 10),
-        const Text(
-          'When you tap Connect, iOS will ask permission to use Bluetooth. '
-          'The app needs it to find and talk to your IQ.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: BrandColors.muted, fontSize: 15, height: 1.5),
-        ),
-        const SizedBox(height: 22),
-        const MghCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _Check(
-                'Only reads diagnostic data – it never changes your car\'s settings',
-              ),
-              _Check(
-                'Cannot clear codes, reprogram modules or affect your IQ\'s jump-start, inflate or light functions',
-              ),
-              _Check('No location tracking. Your VIN stays on your phone'),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        const InfoNote(
-          text:
-              'Before connecting: connect the IQ\'s OBD-II scanner to the port under '
-              'your dashboard and turn the ignition on.',
-          icon: Icons.lightbulb_outline,
-          color: BrandColors.yellow,
-        ),
-      ],
-    );
-  }
-}
-
-class _Check extends StatelessWidget {
-  const _Check(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 6),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(
-          Icons.check_circle_rounded,
-          size: 20,
-          color: BrandColors.success,
-        ),
-        const SizedBox(width: 10),
-        Expanded(child: Text(text, style: const TextStyle(height: 1.4))),
-      ],
-    ),
-  );
-}
-
 class _Dots extends StatelessWidget {
   const _Dots({required this.count, required this.index});
   final int count;
   final int index;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      for (var i = 0; i < count; i++)
-        AnimatedContainer(
-          duration: const Duration(milliseconds: 250),
-          margin: const EdgeInsets.symmetric(horizontal: 4),
-          width: i == index ? 22 : 7,
-          height: 7,
-          decoration: BoxDecoration(
-            color: i == index ? BrandColors.yellow : BrandColors.outline,
-            borderRadius: BorderRadius.circular(99),
-          ),
+  Widget build(BuildContext context) {
+    final duration = Motion.reduced(context) ? Duration.zero : Motion.base;
+    return Semantics(
+      label: 'Step ${index + 1} of $count',
+      child: ExcludeSemantics(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < count; i++)
+              AnimatedContainer(
+                duration: duration,
+                curve: Motion.enter,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: i == index ? 18 : 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: i == index
+                      ? BrandColors.yellow
+                      : BrandColors.surfaceHigh,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+          ],
         ),
-    ],
-  );
+      ),
+    );
+  }
 }
