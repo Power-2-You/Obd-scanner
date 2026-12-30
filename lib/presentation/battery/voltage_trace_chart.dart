@@ -218,19 +218,6 @@ class _TracePainter extends CustomPainter {
       for (final p in pts.skip(1)) {
         line.lineTo(p.dx, p.dy);
       }
-      final area = Path.from(line)
-        ..lineTo(pts.last.dx, plot.bottom)
-        ..lineTo(pts.first.dx, plot.bottom)
-        ..close();
-      canvas.drawPath(
-        area,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [color.withValues(alpha: 0.2), color.withValues(alpha: 0)],
-          ).createShader(plot),
-      );
       canvas.drawPath(
         line,
         Paint()

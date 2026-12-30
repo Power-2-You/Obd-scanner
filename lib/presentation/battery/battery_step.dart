@@ -98,30 +98,32 @@ class StepCopy {
   };
 
   /// What went wrong, and the way forward.
-  static String issue(BatteryTestStep step, BatteryTestIssue issue) =>
-      switch (issue) {
-        BatteryTestIssue.engineRunning =>
-          step == BatteryTestStep.cranking
-              ? 'The engine seems to be running already, or a charger is '
-                    'connected, so the starting dip couldn’t be measured. '
-                    'Switch the engine off, unplug any charger, wait a moment '
-                    'and try again – or skip this step.'
-              : 'That’s higher than a battery at rest can read, so the engine '
-                    'may be running or a charger connected. Switch the engine '
-                    'off, unplug any charger, wait a minute and measure again.',
-        BatteryTestIssue.engineNotRunning =>
-          'The engine isn’t running. Start it, let it idle, then measure '
-              'again.',
-        BatteryTestIssue.noStartSeen =>
-          'The scanner didn’t see the engine start. If it’s already running, '
-              'switch it off first. Then tap the button just before you turn '
-              'the key, and start straight away.',
-        BatteryTestIssue.noReadings =>
-          'Your scanner didn’t report a voltage. Check the IQ is plugged in '
-              'firmly, then try again.',
-        BatteryTestIssue.scannerLost =>
-          'The scanner stopped answering, so the test stopped.',
-      };
+  static String issue(
+    BatteryTestStep step,
+    BatteryTestIssue issue,
+  ) => switch (issue) {
+    BatteryTestIssue.engineRunning =>
+      step == BatteryTestStep.cranking
+          ? 'The engine seems to be running already, or a charger is '
+                'connected, so the starting dip couldn’t be measured. '
+                'Switch the engine off, unplug any charger, wait a moment '
+                'and try again – or skip this step.'
+          : 'That’s higher than a battery at rest can read, so the engine '
+                'may be running or a charger connected. Switch the engine '
+                'off, unplug any charger, wait a minute and measure again.',
+    BatteryTestIssue.engineNotRunning =>
+      'The engine isn’t running. Start it, let it idle, then measure '
+          'again.',
+    BatteryTestIssue.noStartSeen =>
+      'The scanner didn’t see the engine start. If it’s already running, '
+          'switch it off first. Then tap the button just before you turn '
+          'the key, and start straight away.',
+    BatteryTestIssue.noReadings =>
+      'Your scanner didn’t report a voltage. Check the scanner is plugged in '
+          'firmly, then try again.',
+    BatteryTestIssue.scannerLost =>
+      'The scanner stopped answering, so the test stopped.',
+  };
 }
 
 /// One measuring step: what to do, the live readout while measuring, then
@@ -201,7 +203,7 @@ class _StepHeader extends StatelessWidget {
         ExcludeSemantics(
           child: Text(
             step == BatteryTestStep.load
-                ? 'Step $n of $total · optional'
+                ? 'Step $n of $total (optional)'
                 : 'Step $n of $total',
             style: text.labelMedium,
           ),
@@ -233,17 +235,13 @@ class _Instructions extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (issue != null) ...[
-          MghCard(
-            tone: CardTone.raised,
-            padding: const EdgeInsets.all(Space.l),
-            child: InfoNote(
-              live: true,
-              icon: Icons.error_outline_rounded,
-              color: AppColors.caution,
-              text: StepCopy.issue(step, issue),
-            ),
+          InfoNote(
+            live: true,
+            icon: Icons.error_outline_rounded,
+            color: AppColors.caution,
+            text: StepCopy.issue(step, issue),
           ),
-          const SizedBox(height: Space.m),
+          const SizedBox(height: Space.l),
         ],
         MghCard(child: NumberedList(copy.instructions)),
         if (copy.note != null) ...[
@@ -278,7 +276,6 @@ class _LiveCard extends StatelessWidget {
         : copy.measuring;
     final module = c.moduleVolts;
     return MghCard(
-      tone: CardTone.emphasis,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

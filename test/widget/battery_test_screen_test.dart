@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
+import 'package:my_garage_hero_iq/presentation/battery/battery_result_screen.dart';
 import 'package:my_garage_hero_iq/presentation/battery/battery_test_screen.dart';
 
 import '../support/simulator/simulated_transport.dart';
@@ -115,8 +116,8 @@ void main() {
     expect(s.live.polling, isTrue, reason: 'live data handed back');
     expect(car(s).batteryTest, isNull);
     for (final below in [
-      find.text('Starting dip'),
       find.textContaining('Nothing to do now'),
+      find.text('Starting dip'),
       find.textContaining('not a load test'),
     ]) {
       await tester.scrollUntilVisible(
@@ -147,12 +148,12 @@ void main() {
     expect(find.text('Earlier tests'), findsNothing, reason: 'only one');
     await tap(tester, 'Battery and charging look healthy');
     await settle(tester, steps: 8);
-    expect(find.text('Battery test'), findsOneWidget);
+    expect(find.byType(BatteryResultScreen), findsOneWidget);
     await tester.tap(find.byTooltip('Delete'));
     await settle(tester, steps: 4);
     await tester.tap(find.text('Delete'));
     await settle(tester, steps: 8);
-    expect(find.text('Battery test'), findsNothing);
+    expect(find.byType(BatteryResultScreen), findsNothing);
     expect(find.text('Last test'), findsNothing);
     expect(find.text('Battery and charging look healthy'), findsNothing);
     await kept.load();
@@ -165,10 +166,13 @@ void main() {
     final s = await start(tester, scenario: null);
     await openTest(tester);
     expect(find.text('Start test'), findsNothing);
-    expect(find.text('Connect My IQ'), findsOneWidget);
-    expect(find.textContaining('Connect your IQ to run the test'), findsOne);
+    expect(find.text('Connect scanner'), findsOneWidget);
+    expect(
+      find.textContaining('Connect your OBD2 scanner to run the test'),
+      findsOne,
+    );
 
-    await tap(tester, 'Connect My IQ');
+    await tap(tester, 'Connect scanner');
     await settle(tester, steps: 8);
     expect(find.text('Connect your IQ'), findsOneWidget);
     await shutdown(tester, s);
@@ -196,7 +200,7 @@ void main() {
     expect(s.live.polling, isFalse);
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await settle(tester, steps: 6);
-    expect(find.text('Battery & charging'), findsNothing);
+    expect(find.byType(BatteryTestScreen), findsNothing);
     expect(s.live.polling, isTrue);
     expect(car(s).batteryTest, isNull);
     await shutdown(tester, s);

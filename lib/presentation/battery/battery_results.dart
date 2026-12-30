@@ -52,6 +52,15 @@ class BatteryResultView extends StatelessWidget {
                 'share it.',
           ),
         ],
+        const SectionHeader(title: 'What to do next'),
+        Reveal(
+          index: 3,
+          child: MghCard(child: NumberedList(summary.nextSteps)),
+        ),
+        if (summary.suggestJumpStarter) ...[
+          const SizedBox(height: Space.m),
+          const InfoNote(text: BatteryAssessment.jumpStarterTip),
+        ],
         const SectionHeader(title: 'Checks'),
         Reveal(index: 1, child: _Checks(result: r)),
         if (crank != null && crank.trace.length > 1) ...[
@@ -60,15 +69,6 @@ class BatteryResultView extends StatelessWidget {
             index: 2,
             child: MghCard(child: CrankTrace(reading: crank)),
           ),
-        ],
-        const SectionHeader(title: 'What to do next'),
-        Reveal(
-          index: 3,
-          child: MghCard(child: NumberedList(summary.nextSteps)),
-        ),
-        if (summary.suggestJumpStarter) ...[
-          const SizedBox(height: Space.m),
-          const Reveal(index: 4, child: _JumpStarterNote()),
         ],
         const SizedBox(height: Space.xl),
         const InfoNote(text: BatteryAssessment.limits),
@@ -111,18 +111,17 @@ class _Hero extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(summary.headline, style: text.titleLarge),
+          child: Text(summary.headline, style: text.headlineSmall),
         ),
         const SizedBox(height: Space.xs),
         Text(
-          car == null || car.isEmpty ? when : '$car · $when',
+          car == null || car.isEmpty ? when : '$car, $when',
           style: text.bodySmall,
         ),
       ],
     );
     // Large text: the ring sits above the words rather than squeeze them.
     return MghCard(
-      tone: CardTone.emphasis,
       child: largeText(context)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -278,32 +277,6 @@ class _CheckRow extends StatelessWidget {
   }
 }
 
-/// The calm tie-in to the jump starter, shown when the battery looks low or
-/// weak: no prices, no hard sell.
-class _JumpStarterNote extends StatelessWidget {
-  const _JumpStarterNote();
-
-  @override
-  Widget build(BuildContext context) {
-    return MghCard(
-      padding: const EdgeInsets.all(Space.l),
-      child: Row(
-        children: [
-          const Icon(Icons.info_outline, size: 20, color: AppColors.muted),
-          const SizedBox(width: Space.m),
-          Expanded(
-            child: Text(
-              BatteryAssessment.jumpStarterTip,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: AppColors.body),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Opens the share sheet with a plain-text copy of [result]. Nothing leaves
 /// the phone unless the person picks somewhere to send it.
 Future<void> shareBatteryResult(
@@ -319,7 +292,7 @@ Future<void> shareBatteryResult(
     await SharePlus.instance.share(
       ShareParams(
         text: BatteryAssessment.shareText(result),
-        subject: 'Battery & charging test',
+        subject: 'Battery test',
         sharePositionOrigin: origin,
       ),
     );

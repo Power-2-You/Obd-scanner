@@ -27,7 +27,7 @@ class TypicalBand {
 }
 
 /// The scale a reading lives on: its full range and, optionally, the band
-/// that is typical. Shared by `RangeBar`, `MetricTile` and `LiveLineChart`.
+/// that is typical. Shared by `RangeBar`, `MetricRow` and `LiveLineChart`.
 @immutable
 class ReadingScale {
   const ReadingScale({required this.min, required this.max, this.typical})

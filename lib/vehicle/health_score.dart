@@ -158,7 +158,7 @@ class HealthScore {
               if (i.milOn == true) 'Check-engine light is on',
               if (stored > 0) '$stored stored',
               if (pending != null && pending > 0) '$pending pending',
-            ].join(' · '),
+            ].join(', '),
             FactorStatus.bad,
           ),
         );
@@ -198,7 +198,7 @@ class HealthScore {
           if (i.milOn == true) 'Check-engine light on',
           if (reported > 0)
             '$reported stored ${reported == 1 ? 'code' : 'codes'} reported',
-        ].join(' · ');
+        ].join(', ');
         factors.add(
           HealthFactor(
             'Fault codes',
@@ -260,7 +260,7 @@ class HealthScore {
           'Self-tests',
           recent
               ? 'Codes cleared ${km < 1 ? 'less than 1 km' : '${km.floor()} km'} '
-                    'ago · $unfinished'
+                    'ago, $unfinished'
               : '$unfinished – they finish as you drive',
           FactorStatus.info,
         ),

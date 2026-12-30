@@ -84,7 +84,7 @@ class BatteryAssessment {
   /// The calm tie-in to the jump starter, shown when the battery looks low
   /// or weak.
   static const jumpStarterTip =
-      "Keep your Boost N' Inflate IQ charged – it can jump-start this car.";
+      'Keep a charged jump starter handy in case the car won’t start.';
 
   /// Added to a resting verdict measured while the car answered: its
   /// ignition was on, and its modules were drawing current.

@@ -36,25 +36,11 @@ class NowCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    categoryIcon(info.category),
-                    size: 15,
-                    color: AppColors.muted,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(info.category.label, style: text.labelMedium),
-                  ),
-                ],
-              ),
-              const SizedBox(height: Space.xs),
               Semantics(
                 header: true,
-                child: Text(info.title, style: text.titleLarge),
+                child: Text(info.title, style: text.titleMedium),
               ),
-              const SizedBox(height: Space.l),
+              const SizedBox(height: Space.s),
               _Value(now: now),
               const SizedBox(height: Space.m),
               _Pills(now: now, info: info),
@@ -288,7 +274,7 @@ class _Value extends StatelessWidget {
         if (!now.connected && now.last == null) ...[
           const SizedBox(height: Space.xs),
           Text(
-            'Connect your IQ to see this reading live.',
+            'Connect your OBD2 scanner to see this reading live.',
             style: text.bodyMedium?.copyWith(color: AppColors.muted),
           ),
         ],
@@ -410,7 +396,7 @@ class SessionChart extends StatelessWidget {
                     gapAfter: s.gapAfter,
                     emptyText: s.connected
                         ? 'No readings yet'
-                        : 'Connect your IQ to chart this reading',
+                        : 'Connect your OBD2 scanner to chart this reading',
                   ),
                   if (s.stats != null) ...[
                     const SizedBox(height: Space.l),
@@ -609,7 +595,7 @@ class TripBreakdown extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SectionHeader(title: 'This trip', icon: Icons.route_rounded),
+            const SectionHeader(title: 'This trip'),
             MghCard(
               padding: const EdgeInsets.symmetric(horizontal: Space.l),
               child: Column(
@@ -692,10 +678,7 @@ class HowCalculated extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader(
-          title: 'How it’s calculated',
-          icon: Icons.functions_rounded,
-        ),
+        const SectionHeader(title: 'How it’s calculated'),
         MghCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
