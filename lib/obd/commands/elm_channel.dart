@@ -51,7 +51,8 @@ class ExchangeRecord {
 /// * Transient adapter errors (BUS BUSY, STOPPED, …) and timeouts can be
 ///   retried a bounded number of times.
 /// * Every command is checked against [CommandPolicy] and refused unless the
-///   transport is a confirmed ELM327 serial channel.
+///   transport is a confirmed ELM327 serial channel. Clearing codes has its
+///   own method, [sendClearCodes]; [send] refuses it.
 class ElmChannel {
   ElmChannel({
     required this.transport,
@@ -112,6 +113,30 @@ class ElmChannel {
     int retries = 0,
     bool Function(ElmReply reply)? accept,
     Duration? resync,
+  }) => _enqueue(command, timeout, retries, accept, resync);
+
+  /// Sends mode 04 – clear trouble codes – and nothing else. The only way
+  /// that request leaves the app. It is never repeated: after a timeout or a
+  /// bus error the car may already have cleared its codes.
+  Future<ElmReply> sendClearCodes({
+    Duration? timeout,
+    bool Function(ElmReply reply)? accept,
+  }) => _enqueue(
+    CommandPolicy.clearCodesCommand,
+    timeout,
+    0,
+    accept,
+    null,
+    clearCodes: true,
+  );
+
+  Future<ElmReply> _enqueue(
+    String command,
+    Duration? timeout,
+    int retries,
+    bool Function(ElmReply reply)? accept,
+    Duration? resync, {
+    bool clearCodes = false,
   }) {
     final result = Completer<ElmReply>();
     final wait = timeout ?? defaultTimeout;
@@ -125,6 +150,7 @@ class ElmChannel {
             retries,
             accept,
             lateWait < resyncWindow ? lateWait : resyncWindow,
+            clearCodes,
           ),
         );
       } catch (e, st) {
@@ -140,11 +166,18 @@ class ElmChannel {
     int retries,
     bool Function(ElmReply reply)? accept,
     Duration resync,
+    bool clearCodes,
   ) async {
     var attempt = 0;
     while (true) {
       try {
-        final reply = await _sendOnce(command, timeout, accept, resync);
+        final reply = await _sendOnce(
+          command,
+          timeout,
+          accept,
+          resync,
+          clearCodes,
+        );
         if (reply.status.isTransient && attempt < retries) {
           attempt++;
           log.warn(
@@ -173,11 +206,15 @@ class ElmChannel {
     Duration timeout,
     bool Function(ElmReply reply)? accept,
     Duration resync,
+    bool clearCodes,
   ) async {
     if (_closed) {
       throw const ObdException(ObdFailure.notReady, 'Scanner session closed.');
     }
-    if (!CommandPolicy.isAllowed(command)) {
+    final permitted = clearCodes
+        ? command == CommandPolicy.clearCodesCommand
+        : CommandPolicy.isAllowed(command);
+    if (!permitted) {
       log.error(LogCategory.tx, 'BLOCKED by command policy: $command');
       throw ObdException(
         ObdFailure.commandBlocked,

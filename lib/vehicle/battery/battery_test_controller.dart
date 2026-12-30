@@ -224,7 +224,7 @@ class BatteryTestController extends ChangeNotifier {
   bool get canStart => _usable && !_disposed && !scanInProgress;
 
   /// A fault scan is using the scanner; the test waits for it to finish.
-  bool get scanInProgress => faults?.scanning ?? false;
+  bool get scanInProgress => faults?.busy ?? false;
 
   /// The test could run but for a fault scan in progress.
   bool get waitingForScan => _usable && !_disposed && scanInProgress;

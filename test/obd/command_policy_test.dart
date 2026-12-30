@@ -26,6 +26,21 @@ void main() {
     }
   });
 
+  test('clearing codes is blocked on the general path, in every form', () {
+    expect(CommandPolicy.clearCodesCommand, '04');
+    for (final c in [
+      '04',
+      '0 4',
+      '0400',
+      '04FFFF',
+      '0404',
+      '1404',
+      '14FFFFFF',
+    ]) {
+      expect(CommandPolicy.isAllowed(c), isFalse, reason: c);
+    }
+  });
+
   test('blocks clearing codes, actuator control, UDS and adapter writes', () {
     for (final c in [
       '04', // clear DTCs

@@ -40,6 +40,13 @@ enum ObdFailure {
   notReady,
   adapterError,
   commandBlocked,
+
+  /// The vehicle turned a request down.
+  rejected,
+
+  /// The vehicle turned a request down for now (code 22): usually the
+  /// engine is running or the car is moving.
+  conditionsNotCorrect,
 }
 
 class ObdException extends AppException {

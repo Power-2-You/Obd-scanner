@@ -116,6 +116,19 @@ class SimulatedElm327 {
     final mode = cmd.substring(0, 2);
     final messages = <(SimulatedEcu, List<List<int>>)>[];
 
+    // Mode 04 acts on the whole car once, then every module answers.
+    final cleared = cmd == '04' && vehicle.clearCodes();
+    if (cmd == '04') {
+      for (final ecu in vehicle.ecus) {
+        messages.add((
+          ecu,
+          [
+            cleared ? const [0x44] : const [0x7F, 0x04, 0x22],
+          ],
+        ));
+      }
+    }
+
     for (final ecu in vehicle.ecus) {
       final frames = _messageFor(ecu, mode, cmd);
       if (frames != null) messages.add((ecu, frames));
