@@ -89,7 +89,7 @@ iOS apps can only be built on a Mac with Xcode.
    ```
 3. Open `ios/Runner.xcworkspace` in Xcode › *Runner* › *Signing &
    Capabilities* › choose your **Team**. Change the bundle id
-   (`au.com.mygaragehero.iq`) if it is taken.
+   (`au.com.mygaragehero.garageheroiq`) if it is taken.
 4. Plug in your iPhone (enable *Developer Mode* on the phone when asked) and
    run:
    ```bash
