@@ -89,6 +89,8 @@ class IntroPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => OnboardingPageFrame(
     children: [
+      const _MadeBy(),
+      const SizedBox(height: Space.m),
       const _Headline('Read, diagnose and clear fault codes'),
       const SizedBox(height: Space.l),
       const CodeExample(),
@@ -97,6 +99,26 @@ class IntroPage extends StatelessWidget {
         if (i > 0) const Divider(height: 1),
         _Job(title: title, body: body),
       ],
+    ],
+  );
+}
+
+/// Whose app this is, said once and quietly above the first headline.
+class _MadeBy extends StatelessWidget {
+  const _MadeBy();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      const ExcludeSemantics(child: MghMark(size: 22)),
+      const SizedBox(width: Space.s),
+      Expanded(
+        child: Text(
+          'OBD2 Scanner by My Garage Hero',
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: AppColors.muted),
+        ),
+      ),
     ],
   );
 }

@@ -14,7 +14,6 @@ import 'package:my_garage_hero_iq/core/settings/settings_repository.dart';
 import 'package:my_garage_hero_iq/device/connection_controller.dart';
 import 'package:my_garage_hero_iq/presentation/connect/connect_screen.dart';
 import 'package:my_garage_hero_iq/presentation/customer/customer_profile_screen.dart';
-import 'package:my_garage_hero_iq/presentation/customer/profile_nudge.dart';
 import 'package:my_garage_hero_iq/presentation/customer/register_product_screen.dart';
 import 'package:my_garage_hero_iq/presentation/developer/developer_screen.dart';
 import 'package:my_garage_hero_iq/presentation/shop/shop_screen.dart';
@@ -400,14 +399,6 @@ void main() {
       await settle(tester, steps: 8);
       await captureScreen(tester, 'polish-profile-offline$suffix');
 
-      // "Register your IQ" with its two equal choices.
-      await kit.mount(
-        tester,
-        listPage(const ProfileNudgeCard()),
-        textScale: textScale,
-      );
-      await settle(tester, steps: 12);
-      await captureScreen(tester, 'polish-nudge$suffix');
       await kit.finish(tester);
     }
     offline.dispose();

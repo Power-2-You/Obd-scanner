@@ -7,7 +7,6 @@ import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/presentation/account/account_screen.dart';
 import 'package:my_garage_hero_iq/presentation/connect/connect_screen.dart';
-import 'package:my_garage_hero_iq/presentation/customer/customer_moments.dart';
 import 'package:my_garage_hero_iq/presentation/customer/customer_profile_screen.dart';
 import 'package:my_garage_hero_iq/presentation/customer/register_product_screen.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/cockpit_card.dart';
@@ -46,7 +45,6 @@ void main() {
         gateway: NoRadioGateway(),
         shopService: FakeShop(),
       );
-      await s.customer.markMomentSeen(CustomerMoments.momentId);
       await tester.pumpWidget(MghApp(services: s));
       await tester.pump();
 
@@ -94,13 +92,13 @@ void main() {
 
       // Every onboarding page, scrolled to its end.
       await step('onboarding page 1');
-      for (var page = 2; page <= 4; page++) {
+      for (var page = 2; page <= 2; page++) {
         await tester.tap(find.text('Continue'));
         await step('onboarding page $page');
         await tester.drag(find.byType(Scrollable).last, const Offset(0, -900));
         await step('onboarding page $page, scrolled');
       }
-      await tester.tap(find.text('Explore the app first'));
+      await tester.tap(find.text('Look around first'));
       await settle(tester, steps: 10);
       await step('home');
 
@@ -172,7 +170,7 @@ void main() {
       final status = find.descendant(
         of: bar,
         matching: find.textContaining(
-          RegExp(r'^(Live · updated|Waiting|Paused)'),
+          RegExp(r'^(Live, updated|Waiting|Paused)'),
         ),
       );
       expect(

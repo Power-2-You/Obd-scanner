@@ -5,7 +5,6 @@ import '../../app/app_services.dart';
 import '../../core/settings/settings_repository.dart';
 import '../../dtc/fault_scan_controller.dart';
 import '../connect/connect_screen.dart';
-import '../customer/profile_nudge.dart';
 import '../dashboard/dashboard_screen.dart';
 import '../faults/faults_screen.dart';
 import '../garage/garage_screen.dart';
@@ -88,44 +87,42 @@ class _HomeShellState extends State<HomeShell> {
     ];
     return HomeTabs(
       select: _select,
-      child: CustomerMoments(
-        child: Scaffold(
-          body: IndexedStack(
-            index: _index,
-            children: [
-              // Hidden tabs stay mounted: pause their animations so only the
-              // tab on screen spends frames.
-              for (var i = 0; i < pages.length; i++)
-                TickerMode(enabled: i == _index, child: pages[i]),
-            ],
-          ),
-          bottomNavigationBar: AppTabBar(
-            index: _index,
-            onSelect: _select,
-            items: [
-              NavItem(
-                HomeTabs.labels[HomeTabs.scan],
-                Icons.cable_outlined,
-                Icons.cable_rounded,
-              ),
-              NavItem(
-                HomeTabs.labels[HomeTabs.codes],
-                Icons.report_gmailerrorred_outlined,
-                Icons.report_rounded,
-                badge: hasCodes,
-              ),
-              NavItem(
-                HomeTabs.labels[HomeTabs.live],
-                Icons.speed_outlined,
-                Icons.speed_rounded,
-              ),
-              NavItem(
-                HomeTabs.labels[HomeTabs.garage],
-                Icons.directions_car_outlined,
-                Icons.directions_car_filled_rounded,
-              ),
-            ],
-          ),
+      child: Scaffold(
+        body: IndexedStack(
+          index: _index,
+          children: [
+            // Hidden tabs stay mounted: pause their animations so only the
+            // tab on screen spends frames.
+            for (var i = 0; i < pages.length; i++)
+              TickerMode(enabled: i == _index, child: pages[i]),
+          ],
+        ),
+        bottomNavigationBar: AppTabBar(
+          index: _index,
+          onSelect: _select,
+          items: [
+            NavItem(
+              HomeTabs.labels[HomeTabs.scan],
+              Icons.cable_outlined,
+              Icons.cable_rounded,
+            ),
+            NavItem(
+              HomeTabs.labels[HomeTabs.codes],
+              Icons.report_gmailerrorred_outlined,
+              Icons.report_rounded,
+              badge: hasCodes,
+            ),
+            NavItem(
+              HomeTabs.labels[HomeTabs.live],
+              Icons.speed_outlined,
+              Icons.speed_rounded,
+            ),
+            NavItem(
+              HomeTabs.labels[HomeTabs.garage],
+              Icons.directions_car_outlined,
+              Icons.directions_car_filled_rounded,
+            ),
+          ],
         ),
       ),
     );

@@ -60,6 +60,13 @@ void main() {
     final s = await boot(tester);
     phone(tester);
     await settle(tester, steps: 10);
+    await tester.runAsync(
+      () => precacheImage(
+        const AssetImage('assets/brand/mgh_icon_ink.png'),
+        tester.element(find.byType(Scaffold).first),
+      ),
+    );
+    await settle(tester, steps: 2);
     await captureScreen(tester, '01-first-run');
 
     await s.settings.completeOnboarding();

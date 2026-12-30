@@ -157,7 +157,10 @@ void main() {
     final home = tester.element(find.byType(HomeShell));
     unawaited(AccountScreen.open(home));
     await settle(tester, steps: 10);
-    expect(find.text('Your data stays on this phone'), findsOneWidget);
+    expect(
+      find.textContaining('Everything stays on this phone'),
+      findsOneWidget,
+    );
     for (final t in visibleText(tester)) {
       expect(placeholder.hasMatch(t), isFalse, reason: t);
     }

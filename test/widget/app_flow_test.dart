@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
-import 'package:my_garage_hero_iq/presentation/customer/customer_moments.dart';
 import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/gauges.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
@@ -69,7 +68,6 @@ Future<AppServices> boot(WidgetTester tester) async {
   );
   // The one-time warranty sheet has its own tests; here it would cover the
   // screen being checked.
-  await services.customer.markMomentSeen(CustomerMoments.momentId);
   await tester.pumpWidget(MghApp(services: services));
   await tester.pump();
   return services;
@@ -88,6 +86,18 @@ Future<void> shutdown(WidgetTester tester, AppServices s) async {
 }
 
 void main() {
+  testWidgets('the maker is credited on first run and on the Scan tab', (
+    tester,
+  ) async {
+    final s = await boot(tester);
+    expect(find.text('OBD2 Scanner by My Garage Hero'), findsOneWidget);
+    await s.settings.completeOnboarding();
+    await settle(tester, steps: 6);
+    expect(find.text('OBD2 scanner'), findsOneWidget);
+    expect(find.text('by My Garage Hero'), findsOneWidget);
+    await shutdown(tester, s);
+  });
+
   testWidgets('onboarding → connect → live RPM on the Live data tab', (
     tester,
   ) async {

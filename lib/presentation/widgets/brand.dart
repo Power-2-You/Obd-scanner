@@ -4,8 +4,8 @@ enum LogoTone { ink, gold }
 
 /// The My Garage Hero house-and-wrench mark, drawn from the official logo
 /// (assets/brand). The app is an OBD2 scanner first: the logo appears only
-/// where the company itself is meant (about, shop, support), never as page
-/// decoration.
+/// where the company itself is meant (the maker's line on first run, about,
+/// shop, support), never as page decoration.
 class MghMark extends StatelessWidget {
   const MghMark({super.key, this.size = 28, this.tone = LogoTone.ink});
   final double size;

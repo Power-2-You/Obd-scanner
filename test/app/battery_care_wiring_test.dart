@@ -378,18 +378,16 @@ void main() {
     });
   });
 
-  group('Garage wording names the mechanic guide', () {
-    testWidgets('the empty garage talks about the mechanic guide, not an AI', (
-      tester,
-    ) async {
+  group('Garage wording says what vehicles are for', () {
+    testWidgets('the empty garage says why to add a vehicle', (tester) async {
       final s = await boot(tester);
       await s.settings.completeOnboarding();
       await settle(tester, steps: 6);
       await openTab(tester, 'Garage');
       expect(
         find.text(
-          'Save its make, model and engine so reports and the mechanic '
-          'guide are about your car.',
+          'Keep its scan reports, service history and reminders in one '
+          'place.',
         ),
         findsOneWidget,
       );
@@ -400,7 +398,7 @@ void main() {
       final (_, ute, _) = await garage(tester);
       await openVehicle(tester, ute);
       expect(
-        find.text('Used for reports, battery tests and the mechanic guide.'),
+        find.text('Used for scans, reports and battery tests.'),
         findsOneWidget,
       );
       expect(find.textContaining('AI'), findsNothing);

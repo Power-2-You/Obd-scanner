@@ -571,7 +571,7 @@ class BatteryAssessment {
     b
       ..writeln()
       ..writeln(
-        'Measured with My Garage Hero IQ at the car’s diagnostic port. '
+        'Measured with an OBD2 scanner at the car’s diagnostic port. '
         '$limits',
       );
     return b.toString().trimRight();

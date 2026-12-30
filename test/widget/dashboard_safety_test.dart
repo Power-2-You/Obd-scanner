@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/core/settings/settings_repository.dart';
-import 'package:my_garage_hero_iq/presentation/customer/customer_moments.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/cockpit_card.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/dashboard_cards.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/dashboard_screen.dart';
@@ -85,7 +84,6 @@ void main() {
       'liveDataSafetySeen': true,
     });
     final s = await AppServices.create(store: store, gateway: NoRadioGateway());
-    await s.customer.markMomentSeen(CustomerMoments.momentId);
     await tester.pumpWidget(MghApp(services: s));
     await settle(tester, steps: 4);
     unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));

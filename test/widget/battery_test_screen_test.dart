@@ -174,7 +174,7 @@ void main() {
 
     await tap(tester, 'Connect scanner');
     await settle(tester, steps: 8);
-    expect(find.text('Connect your IQ'), findsOneWidget);
+    expect(find.text('Connect your OBD2 scanner'), findsOneWidget);
     await shutdown(tester, s);
   });
 

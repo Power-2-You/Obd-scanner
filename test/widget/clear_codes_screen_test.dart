@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
-import 'package:my_garage_hero_iq/presentation/customer/customer_moments.dart';
 import 'package:my_garage_hero_iq/presentation/faults/clear_codes_screen.dart';
 import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
 
@@ -24,7 +23,6 @@ void main() {
   }) async {
     final s = await boot(tester);
     await s.settings.completeOnboarding();
-    await s.customer.markMomentSeen(CustomerMoments.momentId);
     await settle(tester, steps: 4);
     if (scenario != null) {
       unawaited(s.connection.connectSimulated(scenario));

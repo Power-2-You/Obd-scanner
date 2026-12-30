@@ -37,7 +37,11 @@ class ScanScreen extends StatelessWidget {
         children: [
           const Padding(
             padding: TabHeader.margin,
-            child: TabHeader(title: 'OBD2 scanner', actions: [AccountButton()]),
+            child: TabHeader(
+              title: 'OBD2 scanner',
+              subtitle: 'by My Garage Hero',
+              actions: [AccountButton()],
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(

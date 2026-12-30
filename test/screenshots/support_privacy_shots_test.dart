@@ -256,11 +256,7 @@ void main() {
             body: ListView(
               padding: const EdgeInsets.all(20),
               children: const [
-                Disclosure(
-                  title: 'Can\'t connect?',
-                  icon: Icons.help_outline_rounded,
-                  children: [ConnectTips()],
-                ),
+                Disclosure(title: 'Can\'t connect?', children: [ConnectTips()]),
               ],
             ),
           ),
@@ -285,7 +281,7 @@ void main() {
         final s = await app(tester);
         unawaited(ConnectScreen.open(shell(tester)));
         await settle(tester, steps: 10);
-        final wifi = find.text('Wi-Fi scanner (advanced)');
+        final wifi = find.text('Use a Wi-Fi scanner');
         await tester.scrollUntilVisible(
           wifi,
           300,

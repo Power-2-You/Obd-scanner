@@ -42,7 +42,9 @@ class TabHeader extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 44),
       child: Align(
         alignment: AlignmentDirectional.centerStart,
+        // Its own node, so a button beside it never lends the title a tap.
         child: Semantics(
+          container: true,
           header: true,
           child: Text(title, style: text.headlineMedium),
         ),
