@@ -132,13 +132,7 @@ Future<MemoryDocumentStore> seededGarageStore({
         workshop: 'Smith’s Auto, Penrith',
         notes: 'Front pads replaced, fluid checked.',
       ),
-      record(
-        'tyres',
-        'tyrePressure',
-        _day(n, -5),
-        km: 132650,
-        workshop: 'DIY with the IQ',
-      ),
+      record('tyres', 'tyrePressure', _day(n, -5), km: 132650, workshop: 'DIY'),
     ],
     'reminders': [
       if (withReminders) ...[
@@ -238,7 +232,7 @@ Future<AppServices> bootGarage(
 DiagnosticReport uteReport(DateTime now, {int daysAgo = 2}) => DiagnosticReport(
   id: 'report-ute-$daysAgo',
   createdAt: now.subtract(Duration(days: daysAgo)),
-  scannerName: 'Boost N’ Inflate IQ',
+  scannerName: 'OBDII',
   vehicleId: 'ute',
   vehicle: const {
     'make': 'Toyota',

@@ -14,7 +14,7 @@ import 'export_file_stub.dart'
 /// of text. Nothing is uploaded by the app: where the file goes is the
 /// person's choice in the share sheet.
 abstract final class DataExport {
-  static const subject = 'My Garage Hero IQ – my data';
+  static const subject = 'OBD2 scanner app – my data';
 
   /// "my-garage-hero-data-2026-10-27.json", dated in the phone's own time.
   static String fileNameFor(DateTime when) =>

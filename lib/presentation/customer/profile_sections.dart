@@ -28,10 +28,7 @@ class ProductsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(
-          title: 'Your products',
-          icon: Icons.inventory_2_outlined,
-        ),
+        const SectionHeader(title: 'Your products'),
         MghCard(
           padding: EdgeInsets.zero,
           child: Column(
@@ -103,7 +100,7 @@ class _ProductRow extends StatelessWidget {
     return parts.isEmpty
         ? '${reaches ? 'Registered' : 'Added'} '
               '${_day.format(product.registeredAt)}'
-        : parts.join(' · ');
+        : parts.join('\n');
   }
 
   @override
@@ -122,8 +119,8 @@ class _ProductRow extends StatelessWidget {
       thumb = ColoredBox(
         color: AppColors.surfaceRaised,
         child: Center(
-          child: product.productName == iqProductName
-              ? const MghMark(size: 26)
+          child: product.productName == scannerProductName
+              ? const ObdPort(width: 32)
               : const Icon(
                   Icons.inventory_2_outlined,
                   size: 22,
@@ -163,7 +160,7 @@ class _ProductRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     _meta,
-                    maxLines: 2,
+                    maxLines: 4,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
@@ -236,7 +233,6 @@ class AnswersSection extends StatelessWidget {
       children: [
         SectionHeader(
           title: 'About you',
-          icon: Icons.chat_bubble_outline_rounded,
           // Shares the row with the title, so neither is squeezed out at
           // large text sizes.
           trailing: Flexible(

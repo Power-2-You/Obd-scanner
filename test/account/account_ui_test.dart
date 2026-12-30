@@ -13,6 +13,7 @@ import 'package:my_garage_hero_iq/customer/customer_sync.dart';
 import 'package:my_garage_hero_iq/history/history_repository.dart';
 import 'package:my_garage_hero_iq/presentation/account/account_screen.dart';
 import 'package:my_garage_hero_iq/presentation/account/auth_screen.dart';
+import 'package:my_garage_hero_iq/presentation/account/consent_tiles.dart';
 import 'package:my_garage_hero_iq/presentation/account/legal_links.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/common.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
@@ -123,38 +124,40 @@ void main() {
     return _Kit.create();
   }
 
-  testWidgets('a guest sees one gold button: Create account', (tester) async {
+  testWidgets('a guest can create an account or sign in, from plain rows', (
+    tester,
+  ) async {
     final kit = await start(tester);
     await tester.pumpWidget(kit.app(const AccountScreen()));
     await tester.pump();
 
-    expect(find.widgetWithText(FilledButton, 'Create account'), findsOneWidget);
-    expect(find.byType(FilledButton), findsOneWidget);
-    expect(
-      find.text('Save your IQ’s details'),
-      findsNothing,
-      reason: 'a second ask waits while sign-up is the page\'s main action',
-    );
+    expect(find.text('Create account'), findsOneWidget);
+    expect(find.textContaining('Optional.'), findsOneWidget);
+    expect(find.byType(FilledButton), findsNothing, reason: 'nothing pushed');
+    await tester.tap(find.text('Sign in'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AuthScreen), findsOneWidget);
     await kit.finish(tester);
   });
 
-  testWidgets('signed in, the nudge returns and is not gold', (tester) async {
-    final kit = await start(tester);
-    await kit.signIn(tester);
-    await tester.pumpWidget(kit.app(const AccountScreen()));
-    await tester.pump();
+  testWidgets(
+    'signed in, the page says who and whether the garage is backed up',
+    (tester) async {
+      final kit = await start(tester);
+      await kit.signIn(tester);
+      await tester.pumpWidget(kit.app(const AccountScreen()));
+      await tester.pump();
 
-    // Backup is off, so a product added now would only be saved on this
-    // phone: the nudge does not call it registering.
-    expect(find.text('Save your IQ’s details'), findsOneWidget);
-    expect(find.text('Register your IQ'), findsNothing);
-    for (final b in tester.widgetList<FilledButton>(
-      find.byType(FilledButton),
-    )) {
-      expect(b.style?.backgroundColor?.resolve({}), isNot(AppColors.accent));
-    }
-    await kit.finish(tester);
-  });
+      expect(find.text('tom@example.com'), findsOneWidget);
+      expect(find.text(ConsentCopy.backupTitle), findsOneWidget);
+      expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+      // Backup is off, so scanner details added now would only be saved on
+      // this phone: the row does not call it registering.
+      expect(find.text('Scanner warranty details'), findsOneWidget);
+      expect(find.text('Register your scanner'), findsNothing);
+      await kit.finish(tester);
+    },
+  );
 
   testWidgets('a build without accounts says the data stays on this phone, '
       'and promises nothing', (tester) async {
@@ -188,9 +191,11 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('Your data stays on this phone'), findsOneWidget);
-    expect(find.text('Keep a copy'), findsOneWidget);
-    expect(find.text('Remove it any time'), findsOneWidget);
+    expect(
+      find.text('Everything stays on this phone. Export a copy any time.'),
+      findsOneWidget,
+    );
+    expect(find.text('Made by My Garage Hero'), findsOneWidget);
     for (final word in ['coming soon', 'this build', 'switched on', 'Guest']) {
       expect(
         find.textContaining(RegExp(word, caseSensitive: false)),
@@ -200,13 +205,16 @@ void main() {
     }
     // No account actions, and the rest of the page is there.
     expect(find.text('Create account'), findsNothing);
-    expect(find.text('I already have an account'), findsNothing);
+    expect(find.text('Sign in'), findsNothing);
     expect(find.text('Sign out'), findsNothing);
     expect(find.text('Delete account'), findsNothing);
     for (final row in [
-      'Your profile',
+      'Your details',
+      'Scanner warranty details',
       'Data & privacy',
-      'Shop My Garage Hero',
+      'Help & support',
+      'Connection log',
+      'Shop',
     ]) {
       expect(find.text(row), findsOneWidget, reason: row);
     }
@@ -219,7 +227,7 @@ void main() {
     account.dispose();
   });
 
-  testWidgets('the offline Account page fits at 200% text on a small phone', (
+  testWidgets('the offline Settings page fits at 200% text on a small phone', (
     tester,
   ) async {
     useView(tester, width: 320, height: 568);
@@ -267,17 +275,15 @@ void main() {
     await tester.pump();
     expect(find.text('Connection log'), findsOneWidget);
     expect(
-      find.text('Connection status, and a log you can choose to share'),
+      find.text('For support, if your scanner won’t connect'),
       findsOneWidget,
     );
     expect(find.text('Developer diagnostics'), findsNothing);
     await kit.finish(tester);
   });
 
-  group('the account avatar button', () {
-    testWidgets('the whole 44 pt square opens the Account screen', (
-      tester,
-    ) async {
+  group('the settings button', () {
+    testWidgets('the whole 44 pt square opens Settings', (tester) async {
       final kit = await start(tester);
       await tester.pumpWidget(
         kit.app(Scaffold(appBar: AppBar(actions: const [AccountButton()]))),
@@ -294,7 +300,7 @@ void main() {
       );
       expect(box.size, const Size(44, 44));
 
-      // The corner of the square is outside the 36 pt circle drawn inside it.
+      // The corner of the square is outside the icon drawn inside it.
       await tester.tapAt(box.topLeft + const Offset(2, 2));
       await tester.pumpAndSettle();
       expect(find.byType(AccountScreen), findsOneWidget);
@@ -308,7 +314,9 @@ void main() {
         kit.app(Scaffold(appBar: AppBar(actions: const [AccountButton()]))),
       );
       await tester.pump();
-      expect(find.bySemanticsLabel('Account'), findsOneWidget);
+      expect(find.bySemanticsLabel('Settings'), findsOneWidget);
+      await kit.signIn(tester);
+      expect(find.bySemanticsLabel('Settings, signed in'), findsOneWidget);
       handle.dispose();
       await kit.finish(tester);
     });

@@ -405,7 +405,7 @@ void main() {
       tester,
     ) async {
       await start(tester, height: 1800);
-      await kit.repo.registerProduct(productName: 'IQ');
+      await kit.repo.registerProduct(productName: 'Scanner');
       await kit.repo.updateDetails(email: 'tom@example.com');
       await kit.repo.saveAnswer('main_use', ['commute']);
       await kit.repo.clearAnswer('main_use');
@@ -448,13 +448,13 @@ void main() {
       expect(kit.repo.products, isEmpty);
 
       // Choosing something clears the reminder.
-      await tester.tap(find.text("Boost N' Inflate IQ").first);
+      await tester.tap(find.text('OBD2 scanner').first);
       await tester.pump();
       expect(note, findsNothing);
       await tester.tap(register());
       await tester.pumpAndSettle();
       expect(find.text('Saved'), findsOneWidget);
-      expect(kit.repo.products.single.productName, "Boost N' Inflate IQ");
+      expect(kit.repo.products.single.productName, 'OBD2 scanner');
       await kit.finish(tester);
     });
 

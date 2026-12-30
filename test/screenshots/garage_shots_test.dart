@@ -15,7 +15,7 @@ import '../widget/garage_flow_test.dart'
     show bootGarage, openTab, seededGarageStore, uteReport;
 import 'screenshot_support.dart';
 
-/// Renders the garage, a vehicle's page, its sheets and the dashboard's
+/// Renders the garage, a vehicle's page, its sheets and the Scan tab's
 /// "Up next" card to build/screenshots/garage-*.png (see
 /// screenshot_support.dart). Skipped unless --dart-define=SCREENSHOTS=true.
 void main() {
@@ -193,17 +193,15 @@ class _CardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: MghBackdrop(
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              Space.screen,
-              0,
-              Space.screen,
-              Space.xxl,
-            ),
-            children: const [UpNextCard()],
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            Space.screen,
+            0,
+            Space.screen,
+            Space.xxl,
           ),
+          children: const [UpNextCard()],
         ),
       ),
     );

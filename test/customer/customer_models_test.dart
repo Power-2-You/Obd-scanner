@@ -8,7 +8,7 @@ import 'package:my_garage_hero_iq/customer/profile_step.dart';
 OwnedProduct product(String id, {DateTime? at, DateTime? updated}) =>
     OwnedProduct(
       id: id,
-      productName: "Boost N' Inflate IQ",
+      productName: 'OBD2 scanner',
       registeredAt: at ?? DateTime(2026, 10, 1),
       updatedAt: updated,
     );
@@ -91,7 +91,7 @@ void main() {
         'products': [
           null,
           {'id': 'a'},
-          {'id': 'p1', 'productName': 'IQ', 'purchasedFrom': 'moon'},
+          {'id': 'p1', 'productName': 'Scanner', 'purchasedFrom': 'moon'},
           {'id': 'p1', 'productName': 'duplicate id'},
         ],
         'consents': 'yes please',
@@ -104,7 +104,7 @@ void main() {
       expect(p.state, isNull);
       expect(p.phone, isNull);
       expect(p.answers.keys, ['vehicle_count']);
-      expect(p.products.single.productName, 'IQ');
+      expect(p.products.single.productName, 'Scanner');
       expect(p.products.single.purchasedFrom, PurchaseSource.other);
       expect(p.consents.anyGranted, isFalse);
       expect(p.updatedAt, DateTime.fromMillisecondsSinceEpoch(0));
@@ -113,11 +113,11 @@ void main() {
     test('a product with a bad handle keeps its name but loses the handle', () {
       final p = OwnedProduct.fromJson({
         'id': 'p1',
-        'productName': 'IQ',
+        'productName': 'Scanner',
         'productHandle': 'Not A Handle!',
       })!;
       expect(p.productHandle, isNull);
-      expect(p.productName, 'IQ');
+      expect(p.productName, 'Scanner');
     });
   });
 

@@ -321,15 +321,7 @@ class _NoticeCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ExcludeSemantics(
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.surfaceRaised,
-                  ),
-                  child: Icon(icon, size: 20, color: AppColors.body),
-                ),
+                child: Icon(icon, size: 22, color: AppColors.muted),
               ),
               const SizedBox(width: Space.m),
               Expanded(

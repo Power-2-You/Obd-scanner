@@ -161,7 +161,7 @@ class _ReminderSetupSheetState extends State<ReminderSetupSheet> {
               const InfoNote(
                 icon: Icons.notifications_off_outlined,
                 text:
-                    'Reminders show in the app – on your dashboard and this '
+                    'Reminders show in the app, on the Scan tab and this '
                     'vehicle’s page. You won’t get phone notifications.',
               ),
             ],

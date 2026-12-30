@@ -20,7 +20,7 @@ class FlakyStore extends MemoryDocumentStore {
 DiagnosticReport report(String id, {int minute = 0}) => DiagnosticReport(
   id: id,
   createdAt: DateTime(2026, 1, 1, 9, minute),
-  scannerName: 'IQ',
+  scannerName: 'OBDII',
   storedCodes: const [
     DiagnosticTroubleCode(code: 'P0301', status: DtcStatus.stored),
   ],

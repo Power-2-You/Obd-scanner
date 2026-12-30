@@ -46,7 +46,7 @@ enum ServiceType {
   String get about => switch (this) {
     oilAndFilter => 'Engine oil and oil filter changed.',
     tyrePressure =>
-      'A quick check with the tyres cold. Your IQ can top them up.',
+      'A quick check with the tyres cold.',
     tyreRotation => 'Tyres swapped between positions so they wear evenly.',
     brakes => 'Pads, discs and brake fluid checked.',
     battery => 'A health test of the 12-volt battery.',

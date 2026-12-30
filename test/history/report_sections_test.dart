@@ -160,7 +160,7 @@ void main() {
       final asked = DiagnosticReport(
         id: 'a',
         createdAt: DateTime(2026),
-        scannerName: 'IQ',
+        scannerName: 'OBDII',
         milOn: false,
         faultScan: FaultScanState.complete,
       );
@@ -177,7 +177,7 @@ void main() {
       final never = DiagnosticReport(
         id: 'b',
         createdAt: DateTime(2026),
-        scannerName: 'IQ',
+        scannerName: 'OBDII',
       );
       expect(
         ReportContent(never).readinessMissing,
@@ -275,7 +275,7 @@ void main() {
         DiagnosticReport(
           id: 'x',
           createdAt: DateTime(2026),
-          scannerName: 'IQ',
+          scannerName: 'OBDII',
           sinceCleared: const ClearedHistory(
             warmUps: 255,
             distanceKm: 65535,
@@ -474,17 +474,17 @@ void main() {
     test('includes every section in a readable order', () {
       final text = ReportBuilder.toText(richReport());
       final order = [
-        'MY GARAGE HERO IQ – DIAGNOSTIC REPORT',
+        'OBD2 DIAGNOSTIC REPORT',
         'VEHICLE',
         'Odometer (from the car): 87,412 km',
         'SUMMARY',
-        'Health score: ',
         'Fault codes: 3 (2 stored, 1 pending)',
+        'Health score: ',
         'Self-tests: 5 of 7 ready',
         'Distance since codes were cleared: 1,204 km',
-        'DIAGNOSTIC SESSION',
         'FAULT CODES',
         'P0301',
+        'DIAGNOSTIC SESSION',
         'FREEZE FRAME (P0301)',
         'Engine speed: 2140 rpm',
         'Run time since engine start: 12 min 34 s',
@@ -507,6 +507,7 @@ void main() {
         'HEALTH SCORE',
         'RECOMMENDED NEXT STEPS',
         'not a substitute for inspection',
+        'Made with the My Garage Hero app.',
       ];
       var at = 0;
       for (final part in order) {

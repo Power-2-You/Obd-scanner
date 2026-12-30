@@ -23,13 +23,17 @@ class RegisterProductScreen extends StatefulWidget {
   const RegisterProductScreen({
     super.key,
     this.product,
+    this.scanner = false,
     this.source = 'profile',
   });
 
   /// Set to edit (or remove) a product that is already on the list.
   final OwnedProduct? product;
 
-  /// Where the person came from (`profile`, `moment`, `nudge`). Goes into the
+  /// Starts with the scanner chosen.
+  final bool scanner;
+
+  /// Where the person came from (`profile`, `settings`). Goes into the
   /// non-personal product.registered counter.
   final String source;
 
@@ -43,15 +47,31 @@ class RegisterProductScreen extends StatefulWidget {
     ),
   );
 
+  /// The scanner's own details: the entry already on the list to change, or a
+  /// new one with the scanner chosen.
+  static Future<void> openScanner(BuildContext context) {
+    final saved = readOptional<CustomerRepository>(context)?.products
+        .where((p) => p.productName == scannerProductName)
+        .firstOrNull;
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => RegisterProductScreen(
+          product: saved,
+          scanner: true,
+          source: 'settings',
+        ),
+      ),
+    );
+  }
+
   @override
   State<RegisterProductScreen> createState() => _RegisterProductScreenState();
 }
 
-enum _Pick { none, iq, catalogue, other }
+enum _Pick { none, scanner, catalogue, other }
 
 class _RegisterProductScreenState extends State<RegisterProductScreen> {
   static final _dateFormat = DateFormat('d MMM yyyy');
-  static final _iqInTitle = RegExp(r'\bIQ\b');
 
   final _name = TextEditingController();
   final _serial = TextEditingController();
@@ -81,7 +101,10 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
     final p = widget.product;
     final shop = readOptional<ShopController>(context);
     if (shop != null && !shop.hasProducts) shop.start();
-    if (p == null) return;
+    if (p == null) {
+      if (widget.scanner) _pick = _Pick.scanner;
+      return;
+    }
     _serial.text = p.serialNumber ?? '';
     _order.text = p.orderNumber ?? '';
     _bought = p.purchaseDate;
@@ -91,8 +114,8 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
     if (fromShop != null) {
       _pick = _Pick.catalogue;
       _catalogueProduct = fromShop;
-    } else if (p.productName == iqProductName) {
-      _pick = _Pick.iq;
+    } else if (p.productName == scannerProductName) {
+      _pick = _Pick.scanner;
     } else {
       _pick = _Pick.other;
       _name.text = p.productName;
@@ -121,7 +144,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
   }
 
   String? get _resolvedName => switch (_pick) {
-    _Pick.iq => iqProductName,
+    _Pick.scanner => scannerProductName,
     _Pick.catalogue => _catalogueProduct?.title,
     _Pick.other => _name.text.trim().isEmpty ? null : _name.text.trim(),
     _Pick.none => null,
@@ -294,7 +317,6 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
   Widget _form(BuildContext context, {required bool reaches}) {
     final shop = watchOptional<ShopController>(context);
     final products = _catalogue(shop);
-    final hasIqInShop = products.any((p) => _iqInTitle.hasMatch(p.title));
     final loading = shop != null && shop.loading && products.isEmpty;
     final repo = context.watch<CustomerRepository>();
     final consent = watchOptional<ConsentRepository>(context);
@@ -322,7 +344,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
             style: text.bodyMedium?.copyWith(color: AppColors.muted),
           ),
         ),
-        const SectionHeader(title: 'Product', icon: Icons.inventory_2_outlined),
+        const SectionHeader(title: 'Product'),
         SingleChildScrollView(
           key: _productKey,
           scrollDirection: Axis.horizontal,
@@ -330,13 +352,12 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!hasIqInShop)
-                _Tile(
-                  title: iqProductName,
-                  selected: _pick == _Pick.iq,
-                  onTap: () => _choose(_Pick.iq),
-                  child: const Center(child: MghMark(size: 52)),
-                ),
+              _Tile(
+                title: scannerProductName,
+                selected: _pick == _Pick.scanner,
+                onTap: () => _choose(_Pick.scanner),
+                child: const Center(child: ObdPort(width: 76)),
+              ),
               if (loading)
                 for (var i = 0; i < 2; i++)
                   const Padding(
@@ -405,10 +426,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
             live: true,
           ),
         ],
-        const SectionHeader(
-          title: 'Purchase details',
-          icon: Icons.receipt_long_outlined,
-        ),
+        const SectionHeader(title: 'Purchase details'),
         TextField(
           controller: _serial,
           onTapOutside: dismissKeyboard,
@@ -438,7 +456,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
               OptionChip(
                 label: s.label,
                 selected: _from == s,
-                background: AppColors.surfaceRaised,
+                background: AppColors.surface,
                 onTap: () => setState(() => _from = _from == s ? null : s),
               ),
           ],
@@ -627,12 +645,12 @@ class _Confirmation extends StatelessWidget {
       title = 'Registered';
       body =
           '${outcome.name} is on file. You can change or remove it any time '
-          'in Your profile.';
+          'in Settings, under Your details.';
     } else {
       title = 'Saved';
       body =
           '${outcome.name} is saved on this phone. You can change or remove it '
-          'any time in Your profile.';
+          'any time in Settings, under Your details.';
     }
     return CustomScrollView(
       slivers: [

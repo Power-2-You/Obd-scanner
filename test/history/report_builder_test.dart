@@ -221,7 +221,7 @@ void main() {
         DiagnosticReport(
           id: 'r1',
           createdAt: DateTime(2026, 1, 1, 9),
-          scannerName: 'IQ',
+          scannerName: 'OBDII',
           faultScan: s,
           scannedAt: DateTime(2026, 1, 1, 8, 59),
           reportedDtcCount: 3,
@@ -300,7 +300,7 @@ void main() {
       final r = DiagnosticReport(
         id: 'x',
         createdAt: DateTime(2026),
-        scannerName: 'IQ',
+        scannerName: 'OBDII',
       );
       expect(r.faultScan, FaultScanState.notScanned);
     });

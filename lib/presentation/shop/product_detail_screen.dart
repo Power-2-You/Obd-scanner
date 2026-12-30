@@ -473,7 +473,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   );
 }
 
-/// Sticky bar: the one gold action on the screen, and the payment promise.
+/// Sticky bar: the one main action on the screen, and the payment promise.
 /// It sits on the sheet surface with a lit top edge, like the app's sheets.
 class _BuyBar extends StatelessWidget {
   const _BuyBar({
@@ -526,7 +526,7 @@ class _BuyBar extends StatelessWidget {
                   !variant.available
                       ? 'Sold out'
                       : showPrice
-                      ? 'Buy on mygaragehero.com · ${money(variant.price)}'
+                      ? 'Buy for ${money(variant.price)} on our website'
                       : 'Buy on our website',
                   textAlign: TextAlign.center,
                 ),
@@ -574,7 +574,7 @@ class _PaymentNote extends StatelessWidget {
   );
 }
 
-/// An option chip like the app's filter chips: gold when chosen, raised with a
+/// An option chip like the app's filter chips: ink when chosen, raised with a
 /// lit edge otherwise, struck through when sold out.
 class _VariantChip extends StatelessWidget {
   const _VariantChip({

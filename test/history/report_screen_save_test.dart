@@ -25,7 +25,7 @@ class FlakyStore extends MemoryDocumentStore {
 DiagnosticReport sample(FaultScanState state) => DiagnosticReport(
   id: 'r1',
   createdAt: DateTime(2026, 1, 1, 9),
-  scannerName: 'IQ',
+  scannerName: 'OBDII',
   faultScan: state,
   milOn: true,
   reportedDtcCount: 3,

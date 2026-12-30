@@ -96,7 +96,7 @@ void main() {
         p.fileNameOverrides!.single,
         matches(RegExp(r'^my-garage-hero-data-\d{4}-\d{2}-\d{2}\.json$')),
       );
-      expect(p.subject, 'My Garage Hero IQ – my data');
+      expect(p.subject, 'OBD2 scanner app – my data');
       expect(
         p.sharePositionOrigin,
         isNotNull,
@@ -216,8 +216,12 @@ void main() {
           'Removing your data',
         ]);
         final text = all(facts);
-        expect(text, contains('only reads from your car'));
-        expect(text, contains('never clears codes'));
+        expect(text, contains('reads your car’s codes and data'));
+        expect(
+          text,
+          contains('clears codes only when you ask it to and confirm'),
+        );
+        expect(text, contains('changes nothing else in your car'));
         expect(text, contains('load from the My Garage Hero website'));
         expect(text, contains('where its own privacy policy applies'));
         expect(text, contains('never sees your payment information'));

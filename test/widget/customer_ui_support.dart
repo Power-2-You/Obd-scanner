@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/account/account_controller.dart';
+import 'package:my_garage_hero_iq/cloud/sync_controller.dart';
 import 'package:my_garage_hero_iq/core/errors/app_exception.dart';
 import 'package:my_garage_hero_iq/core/privacy/consent_repository.dart';
 import 'package:my_garage_hero_iq/core/settings/settings_repository.dart';
@@ -14,12 +15,15 @@ import 'package:my_garage_hero_iq/customer/customer_repository.dart';
 import 'package:my_garage_hero_iq/customer/customer_sync.dart';
 import 'package:my_garage_hero_iq/customer/lead_service.dart';
 import 'package:my_garage_hero_iq/device/connection_controller.dart';
+import 'package:my_garage_hero_iq/history/history_repository.dart';
 import 'package:my_garage_hero_iq/shop/product.dart';
 import 'package:my_garage_hero_iq/shop/shop_controller.dart';
 import 'package:my_garage_hero_iq/shop/shop_service.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
+import 'package:my_garage_hero_iq/vehicle/vehicle_repository.dart';
 import 'package:provider/provider.dart';
 
+import '../cloud/fakes.dart' show FakeCloud;
 import '../customer/support.dart';
 import 'app_flow_test.dart' show NoRadioGateway;
 
@@ -87,6 +91,7 @@ class UiKit {
     required this.shop,
     required this.settings,
     required this.connection,
+    required this.sync,
   });
 
   final Harness h;
@@ -95,6 +100,9 @@ class UiKit {
   final ShopController shop;
   final SettingsRepository settings;
   final FakeConnection connection;
+
+  /// The garage backup, as Settings shows it.
+  final SyncController sync;
 
   CustomerRepository get repo => h.customer;
   List<String> get events => h.sink.names.toList();
@@ -121,6 +129,15 @@ class UiKit {
       ),
       settings: settings,
       connection: FakeConnection(settings),
+      sync: SyncController(
+        account: h.account,
+        consent: h.consent,
+        vehicles: VehicleRepository(store),
+        history: HistoryRepository(store),
+        gateway: FakeCloud(),
+        store: store,
+        debounce: const Duration(hours: 1),
+      ),
     );
   }
 
@@ -145,6 +162,7 @@ class UiKit {
         ChangeNotifierProvider<ShopController>.value(value: shop),
         ChangeNotifierProvider<SettingsRepository>.value(value: settings),
         ChangeNotifierProvider<ConnectionController>.value(value: connection),
+        ChangeNotifierProvider<SyncController>.value(value: sync),
         Provider<LeadService>.value(value: lead),
       ],
       child: MaterialApp(
@@ -172,6 +190,7 @@ class UiKit {
   /// the test body.
   Future<void> finish(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
+    sync.dispose();
     lead.dispose();
     shop.dispose();
     connection.dispose();

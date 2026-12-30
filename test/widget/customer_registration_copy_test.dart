@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/core/privacy/consent_repository.dart';
 import 'package:my_garage_hero_iq/presentation/customer/customer_profile_screen.dart';
-import 'package:my_garage_hero_iq/presentation/customer/profile_nudge.dart';
+import 'package:my_garage_hero_iq/presentation/account/account_screen.dart';
 import 'package:my_garage_hero_iq/presentation/customer/register_product_screen.dart';
 
 import 'customer_ui_support.dart';
@@ -22,8 +22,8 @@ void main() {
     }
   }
 
-  Future<void> saveTheIq(WidgetTester tester, String button) async {
-    await tester.tap(find.text("Boost N' Inflate IQ").first);
+  Future<void> saveTheScanner(WidgetTester tester, String button) async {
+    await tester.tap(find.text('OBD2 scanner').first);
     await tester.pump();
     final save = find.widgetWithText(FilledButton, button);
     await tester.ensureVisible(save);
@@ -33,14 +33,16 @@ void main() {
   }
 
   group('nothing reaches My Garage Hero (a guest, or backup off)', () {
-    testWidgets('the nudge offers to save the details on this phone', (
+    testWidgets('Settings offers to keep the details on this phone', (
       tester,
     ) async {
       await start(tester);
-      await kit.mount(tester, listPage(const ProfileNudgeCard()));
-      expect(find.text('Save your IQ’s details'), findsOneWidget);
-      expect(find.textContaining('on this phone'), findsOneWidget);
-      expect(find.textContaining('support is quick'), findsNothing);
+      await kit.mount(tester, const AccountScreen());
+      expect(find.text('Scanner warranty details'), findsOneWidget);
+      expect(
+        find.text('Keep the serial number and purchase date on this phone'),
+        findsOneWidget,
+      );
       expect(
         find.textContaining(RegExp('regist', caseSensitive: false)),
         findsNothing,
@@ -56,12 +58,12 @@ void main() {
       expect(find.textContaining('on this phone'), findsWidgets);
       expect(find.textContaining('on file'), findsNothing);
 
-      await saveTheIq(tester, 'Save product');
+      await saveTheScanner(tester, 'Save product');
       expect(find.text('Saved'), findsOneWidget);
       expect(
         find.text(
-          "Boost N' Inflate IQ is saved on this phone. You can change or "
-          'remove it any time in Your profile.',
+          'OBD2 scanner is saved on this phone. You can change or remove it '
+          'any time in Settings, under Your details.',
         ),
         findsOneWidget,
       );
@@ -93,16 +95,15 @@ void main() {
   });
 
   group('signed in with account backup on', () {
-    testWidgets('the nudge and the form say register', (tester) async {
+    testWidgets('Settings and the form say register', (tester) async {
       await start(tester, backedUp: true);
-      await kit.mount(tester, listPage(const ProfileNudgeCard()));
-      expect(find.text('Register your IQ'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Register'), findsOneWidget);
+      await kit.mount(tester, const AccountScreen());
+      expect(find.text('Register your scanner'), findsOneWidget);
 
       await kit.mount(tester, const RegisterProductScreen());
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.text('Register a product'), findsOneWidget);
-      await saveTheIq(tester, 'Register product');
+      await saveTheScanner(tester, 'Register product');
       expect(find.text('Registered'), findsOneWidget);
       expect(find.textContaining('is on file'), findsOneWidget);
       await kit.finish(tester);
@@ -112,32 +113,35 @@ void main() {
       tester,
     ) async {
       await start(tester, backedUp: true);
-      await kit.mount(tester, listPage(const ProfileNudgeCard()));
-      expect(find.text('Register your IQ'), findsOneWidget);
+      await kit.mount(tester, const AccountScreen());
+      expect(find.text('Register your scanner'), findsOneWidget);
 
       await kit.h.consent.set(ConsentKind.cloudBackup, false);
       await tester.pump();
-      expect(find.text('Register your IQ'), findsNothing);
-      expect(find.text('Save your IQ’s details'), findsOneWidget);
+      expect(find.text('Register your scanner'), findsNothing);
+      expect(find.text('Scanner warranty details'), findsOneWidget);
       await kit.finish(tester);
     });
 
-    testWidgets('after the first real connection the offer says register', (
-      tester,
-    ) async {
+    testWidgets('the Settings row opens the form with the scanner chosen, and '
+        'later the saved entry', (tester) async {
       await start(tester, backedUp: true);
-      await kit.mount(
-        tester,
-        const CustomerMoments(child: Scaffold(body: Text('Home'))),
-      );
-      kit.connection.update(ready: true);
-      await tester.pump(const Duration(seconds: 2));
+      await kit.mount(tester, const AccountScreen());
+      await tester.tap(find.text('Register your scanner'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Register it so your purchase details are on file?'),
-        findsOneWidget,
-      );
-      expect(find.widgetWithText(FilledButton, 'Register'), findsOneWidget);
+      final save = find.widgetWithText(FilledButton, 'Register product');
+      await tester.ensureVisible(save);
+      await tester.pump();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(find.text('Registered'), findsOneWidget);
+      expect(kit.repo.products.single.productName, 'OBD2 scanner');
+
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Register your scanner'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit product'), findsOneWidget);
       await kit.finish(tester);
     });
   });

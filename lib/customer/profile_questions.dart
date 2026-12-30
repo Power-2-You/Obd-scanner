@@ -134,7 +134,7 @@ abstract final class ProfileQuestions {
       options: [
         QuestionOption('understand_codes', 'Understand fault codes'),
         QuestionOption('live_data', 'See live engine data'),
-        QuestionOption('ask_mechanic', 'Ask the mechanic guide'),
+        QuestionOption('ask_mechanic', 'Work out what’s wrong with my car'),
         QuestionOption('track_vehicles', 'Keep track of my vehicles'),
         QuestionOption('save_money', 'Save on repairs'),
       ],

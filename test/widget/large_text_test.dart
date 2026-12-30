@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
+import 'package:my_garage_hero_iq/presentation/account/account_screen.dart';
 import 'package:my_garage_hero_iq/presentation/connect/connect_screen.dart';
 import 'package:my_garage_hero_iq/presentation/customer/customer_moments.dart';
 import 'package:my_garage_hero_iq/presentation/customer/customer_profile_screen.dart';
@@ -103,19 +104,27 @@ void main() {
       await settle(tester, steps: 10);
       await step('home');
 
-      for (final tab in ['Faults', HomeTabs.mechanicLabel, 'Shop', 'Garage']) {
+      for (final tab in HomeTabs.labels) {
         await tester.tap(find.text(tab).last);
         await step('$tab tab');
       }
+      final shell = tester.element(find.byType(HomeShell));
 
-      // The shop's catalogue down to its footer, one product, then back.
-      await tester.tap(find.text('Shop').last);
-      await step('Shop tab with products');
+      // Settings, then the shop's catalogue down to its footer, one product,
+      // and back.
+      unawaited(AccountScreen.open(shell));
+      await step('settings');
+      await tester.drag(scrollOf(AccountScreen), const Offset(0, -2400));
+      await step('settings, scrolled');
+      await back();
+      unawaited(ShopScreen.open(shell));
+      await settle(tester, steps: 10);
+      await step('shop with products');
       final shopList = scrollOf(ShopScreen);
       await tester.drag(shopList, const Offset(0, -900));
-      await step('Shop tab, scrolled');
+      await step('shop, scrolled');
       await tester.drag(shopList, const Offset(0, -6000));
-      await step('Shop tab, footer');
+      await step('shop, footer');
       await tester.drag(shopList, const Offset(0, 9000));
       await settle(tester, steps: 6);
       await scrollToAndTap(find.text("Boost N' Inflate Pro").first);
@@ -124,12 +133,9 @@ void main() {
       await tester.drag(scrollOf(ProductDetailScreen), const Offset(0, -2000));
       await step('product detail, scrolled');
       await back();
+      await back();
 
-      await tester.tap(find.text('Dashboard').last);
-      await step('Dashboard tab');
-
-      // Your profile and registering a product.
-      final shell = tester.element(find.byType(HomeShell));
+      // Your details and registering a product.
       unawaited(CustomerProfileScreen.open(shell));
       await step('profile');
       await tester.drag(
@@ -150,7 +156,9 @@ void main() {
       await step('connected');
       await scrollToAndTap(find.text('Done'));
       await settle(tester, steps: 10);
-      await step('dashboard with live data');
+      await step('scan tab, connected');
+      await tester.tap(find.text(HomeTabs.labels[HomeTabs.live]).last);
+      await step('live data');
 
       // The live-data line keeps every word: where the update rate cannot
       // share its row, it moves under the status.
@@ -182,7 +190,7 @@ void main() {
         );
       }
 
-      await tester.tap(find.text('Faults').last);
+      await tester.tap(find.text(HomeTabs.labels[HomeTabs.codes]).last);
       await settle(tester, steps: 4);
       await scrollToAndTap(find.text('Scan for codes'));
       await settle(tester, steps: 30);

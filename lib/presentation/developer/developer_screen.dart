@@ -350,7 +350,7 @@ class _LogTabState extends State<_LogTab> {
                         onPressed: () => _share(
                           bctx,
                           log.exportText(),
-                          'My Garage Hero IQ log',
+                          'OBD2 scanner connection log',
                         ),
                         icon: const Icon(Icons.ios_share_rounded, size: 18),
                         label: const Text('Share'),

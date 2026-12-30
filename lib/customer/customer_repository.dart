@@ -689,7 +689,7 @@ class CustomerRepository extends ChangeNotifier {
 
   bool hasSeenMoment(String id) => _moments.contains(id);
 
-  /// Records that a one-time prompt (for example "Register your IQ?" after the
+  /// Records that a one-time prompt (for example "Register your scanner?" after the
   /// first real connection) has been shown, so it never repeats and counts
   /// towards the three-day gap.
   Future<void> markMomentSeen(String id) {

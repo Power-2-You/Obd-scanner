@@ -9,7 +9,7 @@ import '../widgets/category_icons.dart';
 import '../widgets/design_system.dart';
 import 'report_section.dart';
 
-/// Same colours as the Faults tab: gold to check soon, orange to inspect
+/// Same colours as the Codes tab: ink to check soon, orange to inspect
 /// promptly, red to stop.
 Color _guidanceColor(GuidanceLevel l) => switch (l) {
   GuidanceLevel.checkSoon => AppColors.accent,
@@ -123,10 +123,7 @@ class _CodeRow extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              '${dtc.status.label} · ${dtc.ecuLabel}',
-              style: text.bodySmall,
-            ),
+            Text('${dtc.status.label}, ${dtc.ecuLabel}', style: text.bodySmall),
           ],
         ),
       ),

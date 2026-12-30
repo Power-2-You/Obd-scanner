@@ -263,7 +263,7 @@ Map<String, dynamic> legacyJson() => {
   'id': 'legacy-1',
   'createdAt': '2026-05-01T09:00:00.000',
   'dataOrigin': 'live',
-  'scannerName': 'IQ',
+  'scannerName': 'OBDII',
   'vehicleId': 'v1',
   'vehicle': {
     'id': 'v1',

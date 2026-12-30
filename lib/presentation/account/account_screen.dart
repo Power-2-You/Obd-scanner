@@ -8,13 +8,11 @@ import '../../core/config/app_config.dart';
 import '../../core/privacy/consent_repository.dart';
 import '../../core/theme/app_theme.dart';
 import '../../customer/customer_sync.dart';
-import '../../shop/shop_controller.dart';
 import '../customer/customer_profile_screen.dart';
 import '../customer/customer_widgets.dart';
-import '../customer/profile_nudge.dart';
+import '../customer/register_product_screen.dart';
 import '../developer/developer_screen.dart';
-import '../motion/reveal.dart';
-import '../widgets/brand.dart';
+import '../shop/shop_screen.dart';
 import '../widgets/common.dart';
 import '../widgets/haptics.dart';
 import 'auth_screen.dart';
@@ -23,7 +21,8 @@ import 'legal_links.dart';
 import 'privacy_screen.dart';
 import 'settings_list.dart';
 
-/// Profile hub: account, backup, privacy, help.
+/// Settings: account and backup where there is one, the person's details,
+/// privacy, help and the shop. Plain rows, nothing to sell.
 class AccountScreen extends StatelessWidget {
   const AccountScreen({super.key});
 
@@ -111,7 +110,7 @@ class AccountScreen extends StatelessWidget {
         content: const Text(
           'This permanently deletes your account and everything backed up to '
           'it, and turns off any marketing emails and texts. Vehicles and '
-          'reports on this phone are kept. Your profile details on this phone '
+          'reports on this phone are kept. Your details on this phone '
           'are cleared.\n\n'
           'This cannot be undone.',
         ),
@@ -150,13 +149,14 @@ class AccountScreen extends StatelessWidget {
     final sync = context.watch<SyncController>();
     final available = account.available;
     final signedIn = account.signedIn;
-    final signUpIsPrimary = available && !signedIn;
+    final reaches = productsReachUs(context);
     final sharing =
         consent.allows(ConsentKind.usageAnalytics) ||
         consent.allows(ConsentKind.diagnosticContributions);
+    const gap = SizedBox(height: Space.l);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Account')),
+      appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           Space.screen,
@@ -165,122 +165,113 @@ class AccountScreen extends StatelessWidget {
           Space.xxl,
         ),
         children: [
-          Reveal(index: 0, child: _Header(account: account)),
-          const SizedBox(height: Space.xl),
-          // Without a backend, how to keep and remove the data follows the
-          // header directly, so it reads as one story.
-          if (!available) ...[
-            Reveal(index: 1, child: const _OnThisPhoneCard()),
-            const SizedBox(height: Space.l),
-          ],
-          // The sign-up card is this page's one gold action, so the nudge (a
-          // second ask) waits until it has gone.
-          if (!signUpIsPrimary) ...[
-            const ProfileNudgeCard(),
-            const SizedBox(height: Space.l),
-          ],
-          if (available) ...[
-            if (!signedIn)
-              Reveal(
-                index: 1,
-                child: _SignUpCard(
-                  onCreate: () => _signUp(context),
-                  onSignIn: () async {
-                    await AuthScreen.open(context, signUp: false);
-                  },
-                ),
-              )
-            else
-              Reveal(
-                index: 1,
-                child: _BackupCard(consent: consent, sync: sync),
-              ),
-            const SizedBox(height: Space.l),
-          ],
-          Reveal(
-            index: 2,
-            child: SettingsGroup(
+          if (available && !signedIn) ...[
+            SettingsGroup(
               children: [
                 SettingsTile(
-                  icon: Icons.badge_outlined,
-                  title: 'Your profile',
-                  subtitle: 'Name, products you own, preferences',
-                  onTap: () => CustomerProfileScreen.open(context),
-                ),
-                SettingsTile(
-                  icon: Icons.shield_outlined,
-                  title: 'Data & privacy',
-                  subtitle: sharing
-                      ? 'You are sharing anonymous data'
-                      : 'Nothing is shared',
-                  onTap: () => PrivacyScreen.open(context),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: Space.l),
-          Reveal(
-            index: 3,
-            child: SettingsGroup(
-              children: [
-                // No web address in the titles: at large text sizes it could
-                // only break mid-word.
-                SettingsTile(
-                  icon: Icons.support_agent_outlined,
-                  title: 'Help & support',
-                  subtitle: 'Opens our contact page in your browser',
-                  trailing: const Icon(
-                    Icons.north_east_rounded,
-                    size: 18,
-                    color: AppColors.faint,
-                  ),
-                  onTap: () => LegalLinks.open(LegalLinks.support),
-                ),
-                // The one way into the support screen, in every build: what
-                // the scanner connection is doing, and a log (personal
-                // details removed) that the person can choose to share.
-                SettingsTile(
-                  icon: Icons.tune_rounded,
-                  title: 'Connection log',
+                  icon: Icons.cloud_upload_outlined,
+                  title: 'Create account',
                   subtitle:
-                      'Connection status, and a log you can choose '
-                      'to share',
-                  onTap: () => DeveloperScreen.open(context),
+                      'Optional. Backs up your garage and reports, so they '
+                      'move with you to a new phone.',
+                  onTap: () => _signUp(context),
                 ),
                 SettingsTile(
-                  icon: Icons.storefront_outlined,
-                  title: 'Shop My Garage Hero',
-                  subtitle: 'Opens our website in your browser',
-                  trailing: const Icon(
-                    Icons.north_east_rounded,
-                    size: 18,
-                    color: AppColors.faint,
-                  ),
-                  onTap: () => context.read<ShopController>().openStore(),
+                  icon: Icons.login_rounded,
+                  title: 'Sign in',
+                  onTap: () => AuthScreen.open(context, signUp: false),
                 ),
               ],
             ),
+            gap,
+          ],
+          if (available && signedIn) ...[
+            _AccountCard(account: account, consent: consent, sync: sync),
+            gap,
+          ],
+          SettingsGroup(
+            children: [
+              SettingsTile(
+                icon: Icons.person_outline_rounded,
+                title: 'Your details',
+                subtitle: 'Name, contact details and products you own',
+                onTap: () => CustomerProfileScreen.open(context),
+              ),
+              // It is only called registering when it reaches My Garage
+              // Hero; otherwise the details are kept on this phone.
+              SettingsTile(
+                icon: Icons.verified_outlined,
+                title: reaches
+                    ? 'Register your scanner'
+                    : 'Scanner warranty details',
+                subtitle: reaches
+                    ? 'Keep your purchase details on file for warranty'
+                    : 'Keep the serial number and purchase date on this phone',
+                onTap: () => RegisterProductScreen.openScanner(context),
+              ),
+              SettingsTile(
+                icon: Icons.lock_outline_rounded,
+                title: 'Data & privacy',
+                subtitle: sharing
+                    ? 'You are sharing anonymous data'
+                    : available
+                    ? 'Nothing is shared'
+                    : 'Everything stays on this phone. Export a copy any '
+                          'time.',
+                onTap: () => PrivacyScreen.open(context),
+              ),
+            ],
+          ),
+          gap,
+          SettingsGroup(
+            children: [
+              // No web address in the titles: at large text sizes it could
+              // only break mid-word.
+              SettingsTile(
+                icon: Icons.help_outline_rounded,
+                title: 'Help & support',
+                subtitle: 'Opens our contact page in your browser',
+                trailing: const Icon(
+                  Icons.north_east_rounded,
+                  size: 18,
+                  color: AppColors.faint,
+                ),
+                onTap: () => LegalLinks.open(LegalLinks.support),
+              ),
+              // The one way into the support screen, in every build: what
+              // the scanner connection is doing, and a log (personal
+              // details removed) that the person can choose to share.
+              SettingsTile(
+                icon: Icons.receipt_long_outlined,
+                title: 'Connection log',
+                subtitle: 'For support, if your scanner won’t connect',
+                onTap: () => DeveloperScreen.open(context),
+              ),
+              SettingsTile(
+                icon: Icons.storefront_outlined,
+                title: 'Shop',
+                subtitle: 'Tools and accessories from My Garage Hero',
+                onTap: () => ShopScreen.open(context),
+              ),
+            ],
           ),
           if (available && signedIn) ...[
-            const SizedBox(height: Space.l),
-            Reveal(
-              index: 4,
-              child: SettingsGroup(
-                children: [
-                  SettingsTile(
-                    icon: Icons.logout_rounded,
-                    title: 'Sign out',
-                    subtitle: 'Your data stays on this phone',
-                    onTap: account.busy ? null : () => _signOut(context),
-                  ),
-                  SettingsTile(
-                    icon: Icons.delete_outline_rounded,
-                    title: 'Delete account',
-                    color: AppColors.danger,
-                    onTap: account.busy ? null : () => _delete(context),
-                  ),
-                ],
-              ),
+            gap,
+            SettingsGroup(
+              children: [
+                SettingsTile(
+                  icon: Icons.logout_rounded,
+                  title: 'Sign out',
+                  subtitle: 'Your data stays on this phone',
+                  onTap: account.busy ? null : () => _signOut(context),
+                ),
+                SettingsTile(
+                  icon: Icons.delete_outline_rounded,
+                  title: 'Delete account',
+                  color: AppColors.danger,
+                  onTap: account.busy ? null : () => _delete(context),
+                ),
+              ],
             ),
             if (account.error != null) ...[
               const SizedBox(height: Space.m),
@@ -292,7 +283,7 @@ class AccountScreen extends StatelessWidget {
               ),
             ],
           ],
-          const SizedBox(height: Space.xxl),
+          const SizedBox(height: Space.xl),
           const _Footer(),
         ],
       ),
@@ -300,173 +291,33 @@ class AccountScreen extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
-  const _Header({required this.account});
+/// Who is signed in, and whether their garage is backed up.
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({
+    required this.account,
+    required this.consent,
+    required this.sync,
+  });
   final AccountController account;
-
-  @override
-  Widget build(BuildContext context) {
-    final user = account.user;
-    // Without a backend there is no account to be a guest of: say where the
-    // data lives instead.
-    final (title, subtitle) = !account.available
-        ? (
-            'Your data stays on this phone',
-            'Your garage, reports and profile are kept only here, and '
-                'nothing is uploaded.',
-          )
-        : user == null
-        ? ('Guest', 'Using the app on this phone only')
-        : (user.email, 'Signed in');
-    return Column(
-      children: [
-        const SizedBox(height: Space.s),
-        Container(
-          width: 88,
-          height: 88,
-          decoration: BoxDecoration(
-            color: user == null ? AppColors.surfaceRaised : AppColors.accent,
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: user == null
-              ? const MghMark(size: 46, tone: LogoTone.ink)
-              : Text(
-                  user.initial,
-                  style: const TextStyle(
-                    fontSize: 38,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.onAccent,
-                  ),
-                ),
-        ),
-        const SizedBox(height: Space.l),
-        Text(
-          title,
-          // An email address stays on one line; a sentence wraps.
-          maxLines: user == null ? null : 1,
-          overflow: user == null ? null : TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: Space.xs),
-        Text(
-          subtitle,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: AppColors.muted),
-        ),
-      ],
-    );
-  }
-}
-
-/// Shown when the app has no cloud backend: everything is on the phone, so
-/// say how to keep a copy and how to remove it.
-class _OnThisPhoneCard extends StatelessWidget {
-  const _OnThisPhoneCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return MghCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const FactRow(
-            icon: Icons.ios_share_rounded,
-            title: 'Keep a copy',
-            body:
-                'Export your vehicles, reports and profile as a file from '
-                'Data & privacy.',
-          ),
-          const SizedBox(height: Space.l),
-          const FactRow(
-            icon: Icons.delete_outline_rounded,
-            title: 'Remove it any time',
-            body:
-                'Delete a vehicle, a report or your profile whenever you '
-                'like. Deleting the app removes everything.',
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SignUpCard extends StatelessWidget {
-  const _SignUpCard({required this.onCreate, required this.onSignIn});
-  final VoidCallback onCreate;
-  final VoidCallback onSignIn;
-
-  @override
-  Widget build(BuildContext context) {
-    const perks = [
-      (Icons.cloud_upload_outlined, 'Back up your garage and reports'),
-      (Icons.phone_iphone_rounded, 'Pick up where you left off on a new phone'),
-      (Icons.history_rounded, 'Keep your diagnostic history'),
-    ];
-    return MghCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Keep your garage safe',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: Space.xs),
-          const Text(
-            'An account is optional – the app works fully without one.',
-            style: TextStyle(color: AppColors.muted, fontSize: 14),
-          ),
-          const SizedBox(height: Space.l),
-          for (final (icon, text) in perks)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 1),
-                    child: Icon(icon, size: 20, color: AppColors.muted),
-                  ),
-                  const SizedBox(width: Space.m),
-                  Expanded(child: Text(text)),
-                ],
-              ),
-            ),
-          const SizedBox(height: Space.l),
-          FilledButton(
-            onPressed: onCreate,
-            child: const Text('Create account'),
-          ),
-          const SizedBox(height: Space.xs),
-          Center(
-            child: TextButton(
-              onPressed: onSignIn,
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.muted,
-                minimumSize: const Size(44, 44),
-              ),
-              child: const Text('I already have an account'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BackupCard extends StatelessWidget {
-  const _BackupCard({required this.consent, required this.sync});
   final ConsentRepository consent;
   final SyncController sync;
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     final on = consent.allows(ConsentKind.cloudBackup);
     return MghCard(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text('Signed in as', style: text.bodySmall),
+          Text(
+            account.user?.email ?? '',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: text.titleMedium,
+          ),
+          const Divider(height: Space.xl),
           ConsentSwitch(
             icon: Icons.cloud_done_outlined,
             title: ConsentCopy.backupTitle,
@@ -539,36 +390,41 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodySmall;
     return Column(
       children: [
-        const ExcludeSemantics(
-          child: Opacity(opacity: 0.4, child: MghWordmark(height: 11)),
+        Text(
+          'Made by My Garage Hero',
+          textAlign: TextAlign.center,
+          style: style,
         ),
-        const SizedBox(height: Space.s),
+        const SizedBox(height: 2),
         Text(
           'Version ${AppConfig.appVersion}',
-          style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+          textAlign: TextAlign.center,
+          style: style,
         ),
       ],
     );
   }
 }
 
-/// Avatar button for screen headers – the last action on every tab. The
-/// whole 44 pt square is the touch target, not just the 36 pt circle drawn
-/// inside it. Without an account controller above it (a screen shown on its
-/// own) it shows the signed-out avatar.
+/// The settings button in a tab's header, always the last action. The whole
+/// 44-point square is the touch target. When someone is signed in, a small
+/// dot says so (and so does its label).
 class AccountButton extends StatelessWidget {
   const AccountButton({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final initial = context.select<AccountController?, String?>(
-      (a) => a?.user?.initial,
+    final signedIn = context.select<AccountController?, bool>(
+      (a) => a?.user != null,
     );
     return Semantics(
+      // Its own stop for a screen reader, never read as part of the title.
+      container: true,
       button: true,
-      label: initial == null ? 'Account' : 'Account, signed in',
+      label: signedIn ? 'Settings, signed in' : 'Settings',
       onTap: () => AccountScreen.open(context),
       excludeSemantics: true,
       child: SizedBox.square(
@@ -581,32 +437,28 @@ class AccountButton extends StatelessWidget {
               AccountScreen.open(context);
             },
             customBorder: const CircleBorder(),
-            child: Center(
-              child: Ink(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: initial == null
-                      ? AppColors.surfaceRaised
-                      : AppColors.accent,
-                  shape: BoxShape.circle,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const Icon(
+                  Icons.settings_outlined,
+                  size: 24,
+                  color: AppColors.body,
                 ),
-                child: Center(
-                  child: initial == null
-                      ? const Icon(
-                          Icons.person_outline_rounded,
-                          size: 20,
-                          color: AppColors.muted,
-                        )
-                      : Text(
-                          initial,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.onAccent,
-                          ),
-                        ),
-                ),
-              ),
+                if (signedIn)
+                  Positioned(
+                    top: 9,
+                    right: 9,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: AppColors.success,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

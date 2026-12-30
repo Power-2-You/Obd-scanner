@@ -102,7 +102,7 @@ class _EmailCaptureCardState extends State<EmailCaptureCard> {
           thanks = _Thanks(
             'You are subscribed',
             'We will email ${repo.email}. You can change this any time in '
-                'Your profile.',
+                'Settings, under Your details.',
           );
         case ConsentOutcome.needsAccount:
           problem = 'Sign in to turn this on.';

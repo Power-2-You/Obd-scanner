@@ -128,7 +128,7 @@ void main() {
       'switch them on',
       'server',
       'Stop all sharing',
-      'AI',
+      r'\bAI\b',
     ]) {
       expect(
         find.textContaining(RegExp(word, caseSensitive: false)),
@@ -164,7 +164,7 @@ void main() {
           postcode: '4000',
         );
         await s.customer.saveAnswer('main_use', ['commute']);
-        await s.customer.registerProduct(productName: 'IQ');
+        await s.customer.registerProduct(productName: 'Scanner');
         await s.customer.setConsent(CommunicationKind.marketingEmail, true);
         await s.customer.recordLeadSubscribed(
           email: 'tom@example.com',
@@ -181,7 +181,7 @@ void main() {
         expect((profile['answers']! as Map).keys, ['main_use']);
         expect(
           (profile['products']! as List).single,
-          containsPair('productName', 'IQ'),
+          containsPair('productName', 'Scanner'),
         );
         expect(
           (mine['consentHistory']! as List).single,
