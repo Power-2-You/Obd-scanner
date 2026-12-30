@@ -1,4 +1,8 @@
-# Boost N' Inflate IQ – hardware investigation
+# Our own scanner: hardware investigation
+
+About the OBD2 scanner built into My Garage Hero's **Boost N' Inflate IQ**
+("the IQ" below). The app works with any compatible OBD2 scanner and doesn't
+name this one; this is an engineering record of what is known about it.
 
 Status: **command protocol documented, radio link NOT VERIFIED.** The
 supplier's protocol document (below) confirms the IQ's OBD module speaks the
@@ -30,7 +34,9 @@ public repository; keep it in your own records.
 * **Product image typo:** protocol 9 is printed as "251 Kbaud"; the standard
   (and the document's own §4) says 250 kbaud.
 * The document also lists mode 04 (clear codes) and mode 08 (actuator
-  control). The app still blocks both, as required.
+  control). The app sends mode 04 only when the person asks to clear codes and
+  confirms ([ARCHITECTURE.md](ARCHITECTURE.md) › *Clearing codes*). Clearing
+  has **not been tried** on this scanner or a real car. Mode 08 stays blocked.
 * The document does **not** state the module's `ATI` version string. The app
   therefore accepts an unbranded module if it answers `ATI` and acknowledges
   `ATE0` with `OK` (behaviour defined by the documented command set), in
@@ -70,15 +76,16 @@ public repository; keep it in your own records.
    | `FFE0` | `FFE1` | `FFE1` | SwiftOBD2 |
    | `18F0` | `2AF0` | `2AF1` | SwiftOBD2 (e.g. Vgate iCar Pro) |
 
-   Anything else: disconnect, nothing written, GATT table saved for review.
+   Anything else: disconnect, nothing written.
 3. **Identification gate.** On a matched profile the first and only command is
    `ATZ`. Unless the reply identifies an ELM327 or STN interpreter, nothing
    else is sent (`Elm327Session.identify`).
 4. **Command allow-list.** Even after identification, only the read-only
-   commands in `lib/obd/commands/command_policy.dart` can be sent. Clearing
-   codes (mode 04), actuator tests (mode 08) and all UDS services (coding,
-   security access/immobiliser, routines, flashing) are blocked at the lowest
-   layer, so they cannot reach the IQ or the car.
+   commands in `lib/obd/commands/command_policy.dart` can be sent. The one
+   exception is clearing codes (mode 04), which has its own route and is sent
+   once, only on request. Actuator tests (mode 08) and all UDS services
+   (coding, security access/immobiliser, routines, flashing) are blocked at the
+   lowest layer, so they cannot reach the scanner or the car.
 5. **The IQ adapter is a placeholder.** `lib/transport/iq/iq_adapter.dart` has
    `verified = false` and empty identifiers. It refuses to be used until the
    checklist below is complete.
@@ -96,22 +103,15 @@ charging functions. The app never sends firmware commands.
 3. **Does the IQ appear in iPhone Settings › Bluetooth or Settings › Wi-Fi**
    (e.g. a network called `WiFi_OBDII`, `V-LINK` or similar) when the scanner is
    powered?
-4. **A hardware report from this app** (preferred), or an **nRF Connect**
-   capture (free app by Nordic Semiconductor) if you can test before building:
+4. **An nRF Connect capture** (free app by Nordic Semiconductor):
    * Power on the IQ's scanner, connect it to a car, ignition ON.
    * Fully close Mini OBDII. A BLE scanner only accepts one connection.
-   * **This app** (a debug, profile or `--dart-define=DEV_TOOLS=true`
-     build – the Hardware and Milestone tools aren't in the App Store build):
-     Account › Scanner diagnostics › Hardware › *Scan all nearby devices* ›
-     *Inspect* on the likely device › *Share hardware report*. (In those
-     builds a long-press on the Dashboard logo opens the same screen.) Then
-     Connect your IQ › tap the device. If it matches a documented profile,
-     run Account › Scanner diagnostics › Milestone › *Run milestone test*
-     and share the report again.
-   * **nRF Connect:** Scanner tab › find the device › note name, RSSI and
-     advertised services › *Connect* › screenshot the full service and
-     characteristic list (UUIDs + properties). Do **not** write to any
-     characteristic.
+   * Scanner tab › find the device › note name, RSSI and advertised services ›
+     *Connect* › screenshot the full service and characteristic list (UUIDs +
+     properties). Do **not** write to any characteristic.
+   * Then try this app: *Connect scanner* › tap the device. Whether or not it
+     connects, share Account › *Connection log*: it holds the matched profile,
+     the `ATZ` banner and the last error, with personal details removed.
 5. **Product/model numbers** of the IQ and its diagnostic module.
 
 ## Verification checklist (to flip `IqAdapterSpec.verified`)
@@ -121,10 +121,12 @@ charging functions. The app never sends firmware commands.
 - [ ] GATT layout recorded; matches a documented profile or a new profile is
       defined from manufacturer documentation → `bleProfile`
 - [ ] `ATZ` banner recorded → `expectedBanner`
-- [ ] Milestone runner passes all 9 steps against a real vehicle
+- [ ] Connect, scan and live data all work against a real vehicle
 - [ ] Decoded RPM matches the vehicle's tachometer (idle and ~2,000 rpm)
 - [ ] Coolant temperature plausible against the vehicle gauge after warm-up
 - [ ] Stored codes match those read by Mini OBDII on the same vehicle
+- [ ] Codes cleared on a real vehicle: engine-running refusal, the follow-up
+      scan and permanent codes all behave as the app says
 - [ ] Recorded raw responses added to `test/fixtures/recorded/` as regression
       tests (VINs removed)
 - [ ] IQ jump-start, inflation, light and charging functions re-tested after a
@@ -136,15 +138,15 @@ charging functions. The app never sends firmware commands.
   generic transport already handles it.
 * **ELM327 over a new BLE layout:** add a `BleSerialProfile` citing the
   manufacturer documentation (not a guess), then fill in the IQ spec.
-* **Wi-Fi ELM327:** use *Connect your IQ › Wi-Fi scanner* with the documented
+* **Wi-Fi ELM327:** use *Connect scanner › Wi-Fi scanner* with the documented
   IP/port. Add `NSLocalNetworkUsageDescription` testing on device.
 * **Bluetooth Classic (MFi):** requires the manufacturer's MFi protocol string
   and Apple's External Accessory framework, a native iOS plugin and MFi
   approval. Not possible without the manufacturer.
 * **Proprietary protocol:** requires the manufacturer's protocol
   specification. Implement it as a new `ObdTransport` + session in
-  `lib/transport/iq/`. The UI, parsing of standard OBD data, storage and AI
-  layers remain unchanged.
+  `lib/transport/iq/`. The UI, parsing of standard OBD data and storage remain
+  unchanged.
 
 ## Questions for the supplier
 

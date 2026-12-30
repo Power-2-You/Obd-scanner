@@ -2,15 +2,15 @@
 
 ```
 ┌──────────────────────────── presentation/ ─────────────────────────────┐
-│ onboarding · connect · dashboard · faults · mechanic · garage · report │
-│ developer · widgets (gauges, cards, brand)                             │
+│ home (Scan) · connect · faults (Codes, Clear) · dashboard (Live data)  │
+│ mechanic (Diagnose) · battery · garage · report · account · widgets    │
 └───────────────▲───────────────────────────▲────────────────────────────┘
                 │ ChangeNotifier (provider) │
 ┌───────────────┴──────────┐  ┌─────────────┴─────────────┐  ┌───────────┐
 │ device/                  │  │ obd/live_data_controller  │  │ mechanic/ │
 │  DeviceDiscovery (scan)  │  │ dtc/fault_scan_controller │  │  guide    │
 │  ConnectionController    │  │ history/report_builder    │  │ (offline) │
-│  MilestoneRunner         │  └─────────────┬─────────────┘  └───────────┘
+│                          │  └─────────────┬─────────────┘  └───────────┘
 └───────────────┬──────────┘                │
                 │                 ┌─────────┴─────────┐
                 │                 │ obd/              │
@@ -22,10 +22,9 @@
                                   └─────────┬─────────┘
                                             │ bytes
 ┌───────────────────────────── transport/ ─┴──────────────────────────────┐
-│ ObdTransport ── SimulatedTransport (SimulatedElm327 + SimulatedVehicle) │
-│              ├─ BleElmTransport (documented GATT profiles only)         │
+│ ObdTransport ┬─ BleElmTransport (documented GATT profiles only)         │
 │              ├─ WifiElmTransport (TCP)                                  │
-│              └─ iq/IqAdapterSpec (unverified placeholder)               │
+│              └─ iq/IqAdapterSpec (our own scanner, unverified)          │
 └──────────────────────────────────────────────────────────────────────────┘
 storage/ (JSON document store) ← vehicle/ (garage, care log, battery tests), history/,
          core/settings/ (incl. dashboard pins), core/privacy/
@@ -62,11 +61,13 @@ core/telemetry/ (redacted DiagnosticLog, Telemetry sink) · core/errors/ (typed 
   implementation of `DocumentStore` can be added later.
 * **Headers on (`ATH1`)** so every response is attributed to the module that
   sent it (multi-ECU support and "source" on fault codes).
-* **Simulator at byte level.** The demo scanner emits exactly what an ELM327
-  prints, including echo, `SEARCHING...`, ISO-TP frames, padding, legacy
-  checksums and 20-byte BLE-sized chunks. Demo mode therefore exercises the
-  same parser as real hardware.
-* **Mechanic guide on the phone.** The guide works its answers out from the
+* **Simulated scanner in the tests only.** `test/support/simulator/` emits
+  exactly what an ELM327 prints, including echo, `SEARCHING...`, ISO-TP
+  frames, padding, legacy checksums and 20-byte BLE-sized chunks, so tests run
+  the same parser as real hardware. None of it is in the app: there is no demo
+  mode, and demo reports or battery tests saved by earlier builds are dropped
+  when they load.
+* ***Diagnose* works on the phone.** The guide works its answers out from the
   scan, readiness, freeze frame and live readings, offline and the same way
   every time; nothing is sent anywhere. (An optional AI mechanic behind a
   proxy was removed, with its server, on 16 Dec 2026 by the owner's
@@ -114,7 +115,7 @@ the car supports, as often as it is worth asking.
   current until the link drops. A fact the scanner could no longer confirm
   (it stopped answering, or the car did) is read again when live data
   resumes or `refreshOnce` runs – torque, power and the petrol fuel
-  estimate depend on them, and the IQ's own battery means its link can
+  estimate depend on them, and a scanner with its own battery can
   outlast the car it was plugged into. `isFresh` / `freshValue` / `isStale`
   use it.
 * **History for charts.** `stats` (min / max / mean / count since
@@ -126,7 +127,7 @@ the car supports, as often as it is worth asking.
   are combined: codes add up, and a test only counts as complete when no
   module reports it incomplete. Unknown readiness is never "all ready".
   The check-engine light, the car's stored-code count and readiness shown
-  anywhere – the Faults tab, the dashboard, the guide, reports – come from
+  anywhere – the Codes tab, live data, *Diagnose*, reports – come from
   `CurrentMonitor` (`lib/mechanic/current_monitor.dart`): the newer of the last
   scan's status and a current live reading.
 * **Fault scan** (`FaultScanController.scan`): stored (mode 03) and pending
@@ -140,8 +141,7 @@ the car supports, as often as it is worth asking.
   it (with headers on), so another module's snapshot is never mixed in, and
   bank 2's fuel trims are read when the frame holds them.
   `CommandPolicy` allows exactly `02 <pid> 00` – one parameter from frame 0
-  – and nothing else new. Everything the scan read, including whether it
-  came from the demo scanner (`scannedSimulated`), is cleared when a new
+  – and nothing else new. Everything the scan read is cleared when a new
   connection starts, and a scan still running then keeps nothing.
 * **Permanent codes** (`FaultScanController.permanent`, `permanentKnown`,
   `permanentCount`). The car keeps them until its own self-tests confirm the
@@ -170,20 +170,33 @@ the car supports, as often as it is worth asking.
   nothing but are listed, with the distance since the clear when it is
   under `ClearedHistory.recentDistanceKm` (150 km, the used-car check's
   line). Coolant and battery use the dashboard's own limits.
-* **Simulator.** Every scenario is generated from smooth functions of time,
-  with related values computed from each other (fuel rate from airflow and
-  mixture, odometer from speed). *Codes recently cleared* shows unfinished
-  self-tests and a permanent P0420 with no stored code – what a clear before
-  a sale looks like; *Check-engine light on* keeps P0420 both stored and
-  permanent; the healthy car keeps none; the older ISO 9141 car answers
-  mode 0A with NO DATA; *Turbo-diesel ute* shows compression-ignition
-  readiness, boost and common-rail pressure, its airflow worked out from
-  boost and engine speed and its fuel from that airflow and the mixture
-  (about 9.5 L/100 km at 100 km/h over rolling hills). In a battery test a
-  demo car that answers the scanner has its ignition on, so with the engine
-  off its battery reads its profile's `ignitionDrop` (0.12–0.2 V) under its
-  resting voltage – what the result's "measured with the ignition on" note
-  describes; *Ignition off* reads its true resting voltage.
+* **Test cars.** The simulator's scenarios (`test/support/simulator/`) cover a
+  healthy car, a check-engine light, recently cleared codes, an older ISO 9141
+  car and a turbo-diesel. Related values are computed from each other, and a
+  clear request behaves as a car's would.
+
+## Clearing codes
+
+The one thing the app can change in a car, and it has a single narrow route.
+
+* `CommandPolicy.isAllowed('04')` is false, like every other write, so the
+  ordinary command path refuses it. `ElmChannel.sendClearCodes()` can send mode
+  04 and nothing else, and only `Elm327Session.clearDtcs()` calls it. Actuator
+  tests (mode 08) and every UDS service stay blocked with no route at all.
+* The request is **never retried**. If the reply is lost, the app says it can't
+  confirm rather than sending it again.
+* `FaultScanController.clearCodes()` needs a connection and a scan result. It
+  reads engine speed first and refuses if the engine is running, sends the
+  request, then scans again and reports what the car says now.
+* Results are typed: `CodesCleared`, `ClearedWithRemaining` (codes came back, or
+  only permanent ones are left), `ClearEngineRunning`, `ClearRefused`,
+  `ClearNotConfirmed`, `ClearDisconnected`, `ClearFailed`. Only `CodesCleared`
+  is shown as an unqualified success.
+* A clear also resets the freeze frame and the emissions self-tests, and never
+  removes permanent codes. `ClearCodesScreen` says so before the confirmation.
+
+**Status:** covered by unit and widget tests against the simulated scanner and
+scripted replies. **It has not been tried on a real car.**
 
 ## Sharing the scanner
 
@@ -242,7 +255,7 @@ not listed again under calculated values. The health snapshot is built by
 the dashboard's own rule (see *Health score*).
 
 Cloud backup is unchanged in shape: `SyncController` mirrors each report as
-one row (`id`, `created_at`, `is_simulated`, `code_count`, `mil_on`, `data`),
+one row (`id`, `created_at`, `is_simulated` (always false now), `code_count`, `mil_on`, `data`),
 and `data` is the report's JSON. The schema 2 parts travel inside that
 existing `data` JSON, so the row shape and the database schema did not
 change (no migration). `code_count` stays stored plus pending codes.
@@ -303,17 +316,16 @@ private folder). None of it is backed up, synced or sent anywhere.
 
 ## Error handling
 
-Typed failures (`TransportException`, `ObdException`, `AiException`,
-`StorageException`) carry a plain-English `userMessage` for the UI and a
-`detail` for the developer screen. ELM status lines (`NO DATA`,
+Typed failures (`TransportException`, `ObdException`, `StorageException`) carry a plain-English `userMessage` for the UI and a
+`detail` for the connection log. ELM status lines (`NO DATA`,
 `UNABLE TO CONNECT`, `BUS INIT: ...ERROR`, `CAN ERROR`, `STOPPED`, `?`, …) are
 classified in `ElmReply`. Transient ones are retried once. Timeouts trigger a
 resync, and every request's `accept` predicate checks the reply answers it,
 so a late reply is never attributed to a different command.
 
 A failed connection keeps what it was made to
-(`ConnectionController.lastTarget`: a Bluetooth scanner, a Wi-Fi host and
-port, or a demo car), and `retryLast()` tries that same scanner again –
+(`ConnectionController.lastTarget`: a Bluetooth scanner, or a Wi-Fi
+host and port), and `retryLast()` tries that same scanner again –
 checking Bluetooth first – never a different, remembered one, and also
 after a first-ever attempt that nothing was remembered from.
 
@@ -322,8 +334,8 @@ after a first-ever attempt that nothing was remembered from.
 * VINs are never logged (mode 09 responses are summarised).
 * Device identifiers are masked in logs and exports.
 * The Shop reads the store's public product feed, which carries nothing
-  about the person or the car: at launch only once onboarding is done
-  (`AppServices.warmShopAfterOnboarding`), and whenever the Shop tab opens.
+  about the person or the car: at launch, only once onboarding is done
+  (`AppServices.warmShopAfterOnboarding`).
 * **Nothing leaves the phone by default.** Cloud features only exist when the
   build has a backend configured (`SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY`)
   and every category is a separate, default-OFF opt-in
@@ -332,7 +344,7 @@ after a first-ever attempt that nothing was remembered from.
     re-checks consent per event and again at send time, and tags them with a
     random per-install id (never the account). Errors are sent by type only.
   * *Anonymous fault data* – `DiagnosticContributor` sends one record per
-    **real** scan (fault codes + make/model/year). Demo-scanner data, VINs,
+    scan (fault codes + make/model/year). VINs,
     nicknames and ids are excluded (tested).
   * *Account backup* – `SyncController` mirrors vehicles/reports to the
     signed-in user's rows (RLS-protected, last-write-wins). VINs are never

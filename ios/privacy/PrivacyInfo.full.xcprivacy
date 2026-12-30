@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  BUILD B: what My Garage Hero IQ itself collects, and why, in a build with
+  BUILD B: what the app itself collects, and why, in a build with
   the cloud backend (SUPABASE_URL) switched on. Without it nothing is
   collected at all (docs/APP_STORE.md, "App Privacy"; that build ships
   PrivacyInfo.build-a.xcprivacy). Everything except the account and what the

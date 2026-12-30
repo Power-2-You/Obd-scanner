@@ -223,7 +223,7 @@ void main() {
         final u = opened.single;
         expect(u.host, 'mygaragehero.com');
         expect(u.path, '/cart/${p.firstVariant.id}:1');
-        expect(u.queryParameters['utm_source'], 'garage_hero_iq_app');
+        expect(u.queryParameters['utm_source'], 'obd2_scanner_app');
         expect(u.queryParameters['utm_campaign'], 'featured');
         await shop.openProduct(p);
         expect(opened.last.path, '/products/boost-n-inflate-pro');

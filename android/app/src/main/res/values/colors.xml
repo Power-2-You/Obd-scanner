@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- AppColors.canvas in lib/core/theme/app_theme.dart -->
+    <color name="canvas">#F1F3F5</color>
+</resources>

@@ -46,7 +46,7 @@ void main() {
     expect(u.host, 'mygaragehero.com');
     expect(u.path, '/pages/contact');
     expect(u.queryParameters, {
-      'utm_source': 'garage_hero_iq_app',
+      'utm_source': 'obd2_scanner_app',
       'utm_medium': 'app',
       'utm_campaign': 'support',
     });
