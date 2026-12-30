@@ -32,10 +32,10 @@ class TripCard extends StatelessWidget {
           ? _TripFigures(trip: trip)
           : const MghCard(
               child: InfoNote(
-                icon: Icons.route_rounded,
+                icon: Icons.info_outline,
                 text:
                     'Your trip builds from live speed and engine readings '
-                    'while the IQ is connected, starting with the first one. '
+                    'while the scanner is connected, starting with the first one. '
                     '$addsUp',
               ),
             ),
@@ -45,7 +45,7 @@ class TripCard extends StatelessWidget {
   /// Said while the trip is being added to: nobody needs to watch it on the
   /// road.
   static const addsUp =
-      'It adds up by itself – no need to watch it while you drive.';
+      'It adds up by itself, so there’s no need to watch it while you drive.';
 }
 
 @immutable
@@ -148,7 +148,7 @@ class _TripFigures extends StatelessWidget {
           const SizedBox(height: Space.m),
           Text(
             trip.sofar
-                ? 'Totals so far – not being added to right now.'
+                ? 'Totals so far. Nothing is being added right now.'
                 : TripCard.addsUp,
             style: text.bodySmall,
           ),

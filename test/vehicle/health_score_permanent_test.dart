@@ -106,15 +106,12 @@ void main() {
     test('after a recent clear: how recent, and how many are left', () {
       final s = score(tests: 8, waiting: 4, km: 12.6);
       final f = factor(s, 'Self-tests')!;
-      expect(
-        f.detail,
-        'Codes cleared 12 km ago · 4 of 8 self-tests unfinished',
-      );
+      expect(f.detail, 'Codes cleared 12 km ago, 4 of 8 self-tests unfinished');
       expect(f.status, FactorStatus.info);
       expect(s.score, 100, reason: 'an unfinished test is not a fault');
       expect(
         factor(score(tests: 8, waiting: 4, km: 0.4), 'Self-tests')!.detail,
-        startsWith('Codes cleared less than 1 km ago · '),
+        startsWith('Codes cleared less than 1 km ago, '),
       );
     });
 
@@ -202,7 +199,7 @@ void main() {
       );
       expect(
         factor(h, 'Self-tests')!.detail,
-        'Codes cleared 12 km ago · 4 of 8 self-tests unfinished',
+        'Codes cleared 12 km ago, 4 of 8 self-tests unfinished',
       );
       sameScore(live, report);
       expect(saved, live);

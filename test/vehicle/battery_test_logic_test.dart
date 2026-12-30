@@ -327,8 +327,7 @@ void main() {
       const tip = BatteryAssessment.jumpStarterTip;
       expect(
         tip,
-        "Keep your Boost N' Inflate IQ charged – it can jump-start "
-        'this car.',
+        'Keep a charged jump starter handy in case the car won’t start.',
       );
       expect(tip, isNot(contains(r'$')));
       expect(tip, isNot(contains('!')));

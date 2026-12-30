@@ -13,6 +13,7 @@ export '../motion/reveal.dart';
 export '../motion/shimmer.dart';
 export 'app_tab_bar.dart';
 export 'brand.dart';
+export 'check_row.dart';
 export 'common.dart';
 export 'filter_chips.dart';
 export 'gauges.dart';

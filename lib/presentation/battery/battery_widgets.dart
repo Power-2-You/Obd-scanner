@@ -120,6 +120,16 @@ class NumberedList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    // One thing to do needs no number.
+    if (items.length == 1) {
+      return SizedBox(
+        width: double.infinity,
+        child: Text(
+          items.single,
+          style: text.bodyMedium?.copyWith(color: AppColors.body),
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

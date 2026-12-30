@@ -8,7 +8,7 @@ import 'reading_scale.dart';
 
 /// A circular score: the vehicle-health score out of 100, or readiness
 /// monitors complete (5 of 6) as separate [segments]. The fill sweeps in
-/// from the top, brighter at its head; the number sits in the middle.
+/// from the top; the number sits in the middle.
 ///
 /// Null [value] means "no score yet": an empty track and a dash – never a
 /// zero, which would read as a result.
@@ -33,7 +33,7 @@ class ScoreRing extends StatelessWidget {
   /// Defaults to 9 % of [size].
   final double? strokeWidth;
 
-  /// A status colour when the ring means status (health); gold when it is
+  /// A status colour when the ring means status (health); ink when it is
   /// simply progress.
   final Color color;
 
@@ -169,10 +169,6 @@ class _RingPainter extends CustomPainter {
     canvas.drawCircle(c, r, ring(AppColors.track));
     if (fraction <= 0) return;
     final sweep = math.pi * 2 * fraction;
-    // Start the gradient a little before the top so the round start cap
-    // takes the start colour, not the head colour. The lead shrinks as the
-    // ring closes so the gradient never wraps past its own head.
-    final lead = ((math.pi * 2 - sweep) / 2).clamp(0.0, 0.3);
     canvas.drawArc(
       rect,
       _top,
@@ -182,23 +178,7 @@ class _RingPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
         ..strokeCap = StrokeCap.round
-        ..shader = SweepGradient(
-          startAngle: lead,
-          endAngle: lead + math.max(sweep, 0.01),
-          colors: [color.withValues(alpha: 0.55), color],
-          transform: GradientRotation(_top - lead),
-        ).createShader(rect),
-    );
-    // A soft glow at the head only.
-    final head = c + Offset(math.cos(_top + sweep), math.sin(_top + sweep)) * r;
-    final gr = stroke * 1.6;
-    canvas.drawCircle(
-      head,
-      gr,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [color.withValues(alpha: 0.38), color.withValues(alpha: 0)],
-        ).createShader(Rect.fromCircle(center: head, radius: gr)),
+        ..color = color,
     );
   }
 

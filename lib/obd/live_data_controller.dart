@@ -542,7 +542,7 @@ class LiveDataController extends ChangeNotifier {
   /// Once-per-connection facts (fuel type, OBD standard, reference torque)
   /// the scanner could no longer confirm are read again rather than left
   /// out of date for the rest of the connection: torque, power and the
-  /// petrol fuel estimate depend on them. The IQ has its own battery, so
+  /// petrol fuel estimate depend on them. The scanner has its own battery, so
   /// its link can even outlast the car it was plugged into.
   void _confirmFactsAgain() {
     for (final MapEntry(key: pid, value: r) in readings.entries) {

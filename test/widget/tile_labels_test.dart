@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,13 +7,13 @@ import 'package:my_garage_hero_iq/obd/derived_metrics.dart';
 import 'package:my_garage_hero_iq/obd/metric_catalog.dart'
     show MetricCatalog, MetricInfo;
 import 'package:my_garage_hero_iq/obd/pids.dart';
-import 'package:my_garage_hero_iq/presentation/dashboard/reading_tile.dart';
+import 'package:my_garage_hero_iq/presentation/dashboard/reading_row.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/readings.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/design_system.dart';
 
 import '../screenshots/screenshot_support.dart' show loadScreenshotFonts;
 
-/// Every reading's tile label is read in full – never cut to "Fu…" – on
+/// Every reading's label is read in full – never cut to "Fu…" – on
 /// the phones and text sizes people use. Measured with a real typeface
 /// (Roboto, close to the iPhone's San Francisco): the blocky test font
 /// would make every width meaningless. An ellipsis is not an overflow, so
@@ -19,8 +21,8 @@ import '../screenshots/screenshot_support.dart' show loadScreenshotFonts;
 void main() {
   setUpAll(loadScreenshotFonts);
 
-  /// A tile for [m] as the dashboard draws it, with a value – and, when
-  /// [flagged], the status icon a reading outside its typical range gets.
+  /// [m] as the Live data tab draws it, with a value – and, when
+  /// [flagged], the status line a reading outside its typical range gets.
   /// Only readings from the car are judged, so a calculated reading (with
   /// its badge) is never flagged.
   ReadingView viewOf(MetricInfo m, {bool flagged = false}) {
@@ -66,13 +68,9 @@ void main() {
             child: Scaffold(
               body: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-                child: Builder(
-                  builder: (context) => GridView(
-                    gridDelegate: tileGrid(context),
-                    children: [
-                      ReadingTileView(view: viewOf(m, flagged: flagged)),
-                    ],
-                  ),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ReadingRowView(view: viewOf(m, flagged: flagged)),
                 ),
               ),
             ),
@@ -82,7 +80,18 @@ void main() {
       final label = tester.renderObject<RenderParagraph>(
         find.text(m.shortTitle).first,
       );
-      if (label.didExceedMaxLines) cut.add(m.shortTitle);
+      // Never shortened, and never squeezed until a word breaks.
+      final longest = [
+        for (final word in m.shortTitle.split(' '))
+          (TextPainter(
+            text: TextSpan(text: word, style: label.text.style),
+            textDirection: TextDirection.ltr,
+            textScaler: label.textScaler,
+          )..layout()).width,
+      ].reduce(math.max);
+      if (label.didExceedMaxLines || label.size.width < longest - 0.5) {
+        cut.add(m.shortTitle);
+      }
       expect(tester.takeException(), isNull, reason: m.key);
     }
     return cut;
@@ -120,15 +129,39 @@ void main() {
     });
   }
 
-  testWidgets('one tile to a row above 130% text, or on a narrow phone '
-      'with larger text', (tester) async {
-    int columns(double width, double text) =>
-        TileGridDelegate.columnsFor(width - 2 * Space.screen, text);
-    expect(columns(393, 1), 2);
-    expect(columns(320, 1), 2);
-    expect(columns(393, 1.3), 2);
-    expect(columns(393, 1.35), 1);
-    expect(columns(320, 1.12), 1);
-    expect(columns(430, 2), 1);
+  testWidgets('the number sits beside its name, and under it above 130% '
+      'text', (tester) async {
+    final m = MetricCatalog.forKey('coolant_temp')!;
+    Future<(Rect, Rect)> at(double text) async {
+      tester.view.physicalSize = const Size(393, 900) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: const Size(393, 900),
+              textScaler: TextScaler.linear(text),
+            ),
+            child: Scaffold(
+              body: Align(
+                alignment: Alignment.topCenter,
+                child: ReadingRowView(view: viewOf(m)),
+              ),
+            ),
+          ),
+        ),
+      );
+      return (
+        tester.getRect(find.text(m.shortTitle)),
+        tester.getRect(find.text(m.unit)),
+      );
+    }
+
+    var (name, unit) = await at(1.3);
+    expect(unit.left, greaterThan(name.right));
+    (name, unit) = await at(1.35);
+    expect(unit.bottom, greaterThan(name.bottom + 20));
   });
 }

@@ -216,7 +216,7 @@ class Elm327Session {
     return id;
   }
 
-  /// The supplier document for the IQ's OBD module ("OBD 产品通信协议") lists
+  /// The supplier document for the scanner's OBD module ("OBD 产品通信协议") lists
   /// the ELM327 AT command set but not the module's version string, and
   /// unbranded modules often print something other than "ELM327". When the
   /// ATZ banner is not a known brand, confirm ELM327 behaviour instead:

@@ -29,9 +29,9 @@ class ChartPoint {
   String toString() => 'ChartPoint($time, $value)';
 }
 
-/// A reading over time, for a metric's detail page: a gold line with a soft
-/// fill, a faint grid with three values, the typical band shaded, the lowest
-/// and highest readings marked, and the latest reading lit.
+/// A reading over time, for a metric's detail page: a plain line,
+/// a faint grid with three values, the typical band shaded, the lowest
+/// and highest readings marked, and the latest reading as a dot.
 ///
 /// Honest by construction: samples are joined with straight lines (nothing is
 /// smoothed or filled in), gaps stay gaps, and the right edge is always
@@ -494,12 +494,6 @@ class _ChartPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round
       ..color = color;
-    final fill = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [color.withValues(alpha: 0.22), color.withValues(alpha: 0)],
-      ).createShader(plot);
     for (final seg in d.segments) {
       final pts = [for (final p in seg) Offset(x(p.time), y(p.value!))];
       if (pts.length == 1) {
@@ -510,11 +504,6 @@ class _ChartPainter extends CustomPainter {
       for (final p in pts.skip(1)) {
         line.lineTo(p.dx, p.dy);
       }
-      final area = Path.from(line)
-        ..lineTo(pts.last.dx, plot.bottom)
-        ..lineTo(pts.first.dx, plot.bottom)
-        ..close();
-      canvas.drawPath(area, fill);
       canvas.drawPath(line, stroke);
     }
     canvas.restore();
@@ -527,17 +516,9 @@ class _ChartPainter extends CustomPainter {
       _marker(canvas, plot, Offset(x(low.time), y(low.value!)), 'low', low);
     }
 
-    // The latest reading, lit.
+    // The latest reading.
     final latest = d.latest!;
     final lp = Offset(x(latest.time), y(latest.value!));
-    canvas.drawCircle(
-      lp,
-      10,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [color.withValues(alpha: 0.4), color.withValues(alpha: 0)],
-        ).createShader(Rect.fromCircle(center: lp, radius: 10)),
-    );
     canvas.drawCircle(lp, 3.6, Paint()..color = AppColors.accent);
   }
 

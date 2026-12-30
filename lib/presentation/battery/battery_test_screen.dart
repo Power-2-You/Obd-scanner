@@ -154,7 +154,7 @@ class _Frame extends StatelessWidget {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Battery & charging'),
+          title: const Text('Battery test'),
           leading: running
               ? IconButton(
                   tooltip: 'Stop the test',
@@ -206,7 +206,7 @@ class _IntroActions extends StatelessWidget {
         else ...[
           FilledButton(
             onPressed: () => ConnectScreen.open(context),
-            child: const Text('Connect My IQ'),
+            child: const Text('Connect scanner'),
           ),
         ],
       ],
@@ -333,11 +333,11 @@ class _Lost extends StatelessWidget {
       (c) => c.step,
     );
     final message = step == BatteryTestStep.cranking
-        ? 'The IQ lost its connection while the engine was starting. That can '
+        ? 'The scanner lost its connection while the engine was starting. That can '
               'happen when the voltage drops very low while starting, or if '
               'the scanner was knocked. Check it’s plugged in, reconnect and '
               'try again.'
-        : 'The IQ stopped answering, so the test stopped. Check it’s plugged '
+        : 'The scanner stopped answering, so the test stopped. Check it’s plugged '
               'in firmly and switched on, then reconnect.';
     return ListView(
       padding: const EdgeInsets.symmetric(horizontal: Space.screen),

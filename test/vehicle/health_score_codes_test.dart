@@ -71,7 +71,7 @@ void main() {
     );
     expect(
       codes(both).detail,
-      'Check-engine light on · 1 stored code reported – scan to read them',
+      'Check-engine light on, 1 stored code reported – scan to read them',
     );
     expect(both.score, 65);
   });

@@ -16,6 +16,7 @@ import 'package:my_garage_hero_iq/storage/document_store.dart';
 import '../support/simulator/simulated_transport.dart';
 
 import 'app_flow_test.dart' show NoRadioGateway, boot, settle, shutdown;
+import 'live_tab_support.dart';
 
 /// Live data – a speedometer, a trip computer – is for when the car is
 /// parked, or for a passenger to watch. The dashboard says so once, the
@@ -30,6 +31,7 @@ void main() {
     await s.settings.completeOnboarding();
     await settle(tester, steps: 4);
     unawaited(s.connection.connectSimulated(SimulationScenario.healthyDriving));
+    await openLiveData(tester);
     await settle(tester, steps: 40);
     expect(s.connection.isReady, isTrue);
     return s;
@@ -87,6 +89,7 @@ void main() {
     await tester.pumpWidget(MghApp(services: s));
     await settle(tester, steps: 4);
     unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));
+    await openLiveData(tester);
     await settle(tester, steps: 40);
     expect(s.connection.isReady, isTrue);
     expect(dashboard(find.text(LiveDataSafetyNotice.title)), findsNothing);
@@ -149,7 +152,8 @@ void main() {
     final s = await boot(tester);
     await s.settings.completeOnboarding();
     await settle(tester, steps: 6);
-    expect(find.text('Connect your IQ to see live data'), findsOneWidget);
+    await openLiveData(tester);
+    expect(dashboard(find.text('Connect your OBD2 scanner')), findsOneWidget);
     expect(find.text(LiveDataSafetyNotice.title), findsNothing);
     expect(find.text(CockpitCard.parkedNote), findsNothing);
     await shutdown(tester, s);
@@ -161,6 +165,7 @@ void main() {
     await s.settings.acknowledgeLiveDataSafety();
     await settle(tester, steps: 4);
     unawaited(s.connection.connectSimulated(SimulationScenario.healthyDriving));
+    await openLiveData(tester);
     await settle(tester, steps: 40);
     final scrollable = find
         .descendant(
