@@ -26,8 +26,8 @@ class SimulatedEcu {
   /// Source byte for 29-bit / legacy headers, e.g. 0x10.
   final int legacyAddress;
   final Set<int> supportedPids;
-  final List<String> storedDtcs;
-  final List<String> pendingDtcs;
+  List<String> storedDtcs;
+  List<String> pendingDtcs;
 
   /// Mode 0A: codes the module keeps until its own self-tests show the
   /// fault is fixed. Clearing the codes leaves them in place.
@@ -35,13 +35,23 @@ class SimulatedEcu {
 
   /// Mode 01 PID 01 bytes B, C and D: engine type and the readiness tests
   /// fitted (C) and not yet finished (D).
-  final List<int> readiness;
+  List<int> readiness;
 
   /// Whether the module answers mode 02 at all.
   final bool answersFreezeFrames;
 
   /// Freeze frame 0, or null when the module has none stored.
-  final SimulatedFreezeFrame? freezeFrame;
+  SimulatedFreezeFrame? freezeFrame;
+
+  /// Mode 04: forgets the codes and the freeze frame, and marks every fitted
+  /// self-test as not finished. Permanent codes stay.
+  void clearCodes() {
+    storedDtcs = const [];
+    pendingDtcs = const [];
+    freezeFrame = null;
+    final [b, c, _] = readiness;
+    readiness = [b | (b & 0x07) << 4, c, c];
+  }
 }
 
 /// Freeze frame 0 as a module keeps it: the code that stored it and each
@@ -367,7 +377,30 @@ class SimulatedVehicle {
   /// False simulates ignition off: the adapter cannot reach the bus.
   final bool reachable;
   final SimulatedEngine engine;
-  final SimulatedCounters counters;
+  SimulatedCounters counters;
+
+  /// Ignition on, engine off: the car answers with 0 rpm, standing still.
+  bool engineOff = false;
+
+  /// Makes the car turn down a request to clear its codes.
+  bool refusesClear = false;
+
+  /// Answers mode 04 for every module: true when the codes were cleared.
+  /// Like many real cars, it refuses while the engine is running.
+  bool clearCodes() {
+    if (refusesClear || rpm > 0) return false;
+    for (final ecu in ecus) {
+      ecu.clearCodes();
+    }
+    // The getters add what has gone by since the start; begin again at 0.
+    counters = SimulatedCounters(
+      odometerKm: counters.odometerKm,
+      kmSinceClear: -distanceKm,
+      minutesSinceClear: -(_t ~/ 60),
+    );
+    return true;
+  }
+
   final DateTime Function() _clock;
   final DateTime _start;
 
@@ -413,7 +446,7 @@ class SimulatedVehicle {
   // ---------------------------------------------------------- motion --
 
   double get speed {
-    if (batteryTest != null) return 0; // parked for the battery test
+    if (engineOff || batteryTest != null) return 0; // parked
     if (_highway) return 100 + 6 * math.sin(_t / 23) + 3 * math.sin(_t / 7.1);
     if (!_driving) return 0;
     // Gentle stop-start urban drive, 90 s cycle.
@@ -442,6 +475,7 @@ class SimulatedVehicle {
   double get rpm {
     final test = batteryTest;
     if (test != null) return test.rpm;
+    if (engineOff) return 0;
     // Sixth gear: about 1800 rpm at 100 km/h.
     if (_highway) return speed * 18 + 25 * math.sin(_t * 0.9);
     final misfire = scenario == SimulationScenario.checkEngine

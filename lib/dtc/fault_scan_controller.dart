@@ -6,25 +6,44 @@ import '../core/telemetry/telemetry.dart';
 import '../device/connection_controller.dart';
 import '../obd/elm327_session.dart';
 import '../obd/pids.dart';
+import 'clear_codes_result.dart';
 import 'cleared_history.dart';
 import 'dtc.dart';
 import 'freeze_frame.dart';
 
+export 'clear_codes_result.dart';
 export 'cleared_history.dart';
 export 'freeze_frame.dart';
 
-/// Reads stored, pending and permanent trouble codes. Read-only: this
-/// version of the app cannot clear codes (mode 04 is blocked by
-/// CommandPolicy).
+/// Reads stored, pending and permanent trouble codes, and clears them when
+/// the user asks ([clearCodes]). Scanning never changes anything in the car.
 class FaultScanController extends ChangeNotifier {
-  FaultScanController({required this.connection, required this.telemetry}) {
+  FaultScanController({
+    required this.connection,
+    required this.telemetry,
+    this.clearSettle = const Duration(milliseconds: 1500),
+  }) {
     connection.addListener(_onConnection);
   }
 
   final ConnectionController connection;
   final Telemetry telemetry;
 
+  /// How long the car gets after clearing before its codes are read again.
+  final Duration clearSettle;
+
   bool scanning = false;
+
+  /// Codes are being cleared, from the first check until the scan that
+  /// follows has finished ([scanning] is true as well during that scan).
+  bool clearing = false;
+
+  /// The scan or the clearing has the car's attention.
+  bool get busy => scanning || clearing;
+
+  /// Whether [clearCodes] can run now. The engine is checked when it does.
+  bool get canClear => connection.isReady && hasResult && !busy;
+
   String? error;
   DateTime? scannedAt;
 
@@ -126,6 +145,88 @@ class FaultScanController extends ChangeNotifier {
       {...?stored?.problems, ...?pending?.problems}.toList();
 
   Future<void> scan() async {
+    if (!clearing) await _scan();
+  }
+
+  /// Clears the car's codes (OBD mode 04), then scans again so [allCodes] is
+  /// what the car reports now. Also erases the freeze frame and resets the
+  /// emissions self-tests, so confirm with the user first. Never throws, and
+  /// never repeats the request. Leaves [error] to the scan.
+  ///
+  /// Refuses while the engine is running. A car that doesn't report its
+  /// engine speed is asked anyway; one whose engine speed couldn't be read
+  /// is not.
+  Future<ClearCodesResult> clearCodes() async {
+    final s = connection.session;
+    if (s == null || !connection.isReady) return const ClearDisconnected();
+    if (busy) {
+      return const ClearFailed('Wait for the scan to finish, then try again.');
+    }
+    if (!hasResult) {
+      return const ClearFailed('Scan for codes before clearing them.');
+    }
+    final attempt = _attempt;
+    bool linkLost() => attempt != _attempt || !connection.isReady;
+    var sent = false;
+    clearing = true;
+    _notify();
+    try {
+      final rpm = await s.readPid(Pids.rpm);
+      if (linkLost()) return const ClearDisconnected();
+      if (rpm.hasValue && rpm.value! > 0) return const ClearEngineRunning();
+      if (rpm.status == ReadingStatus.error) {
+        return const ClearFailed(
+          'Couldn’t check that the engine is off, so nothing was cleared. '
+          'Try again.',
+        );
+      }
+      sent = true;
+      if (await s.clearDtcs() == ClearDtcsReply.unconfirmed) {
+        return linkLost()
+            ? const ClearDisconnected(requestSent: true)
+            : const ClearNotConfirmed();
+      }
+      await Future<void>.delayed(clearSettle);
+      if (linkLost()) return const ClearDisconnected(requestSent: true);
+      final before = scannedAt;
+      await _scan();
+      if (linkLost()) return const ClearDisconnected(requestSent: true);
+      if (error != null || identical(scannedAt, before)) {
+        // The codes on screen are from before the car cleared them.
+        _forgetResults();
+        return const ClearNotConfirmed(accepted: true);
+      }
+      final left = allCodes;
+      if (left.isNotEmpty) return ClearedWithRemaining(left);
+      return state == FaultScanState.complete
+          ? const CodesCleared()
+          : const ClearNotConfirmed(accepted: true);
+    } on ObdException catch (e) {
+      return switch (e.failure) {
+        ObdFailure.conditionsNotCorrect ||
+        ObdFailure.rejected => ClearRefused(e.userMessage),
+        _ when linkLost() || e.failure == ObdFailure.notReady =>
+          ClearDisconnected(requestSent: sent),
+        ObdFailure.timeout => const ClearFailed(
+          'The car stopped answering, so nothing was cleared. Try again.',
+        ),
+        _ => ClearFailed(e.userMessage),
+      };
+    } on TransportException catch (e) {
+      // Unless the write itself failed, the request may have got through.
+      if (e.failure == TransportFailure.writeFailed && !linkLost()) {
+        return ClearFailed(e.userMessage);
+      }
+      return ClearDisconnected(requestSent: sent);
+    } on AppException catch (e) {
+      return ClearFailed(e.userMessage);
+    } finally {
+      clearing = false;
+      _notify();
+    }
+  }
+
+  Future<void> _scan() async {
     final s = connection.session;
     if (s == null || !connection.isReady || scanning) return;
     // Settled now, for the link the codes come from: by the time the scan
@@ -188,16 +289,21 @@ class FaultScanController extends ChangeNotifier {
       // A new scanner or car: nothing from the last one carries over – not
       // its codes.
       _attempt++;
-      stored = null;
-      pending = null;
-      permanent = null;
-      monitor = null;
-      sinceCleared = null;
-      freezeFrame = null;
-      scannedAt = null;
+      _forgetResults();
       error = null;
     }
     _notify();
+  }
+
+  void _forgetResults() {
+    stored = null;
+    pending = null;
+    permanent = null;
+    monitor = null;
+    sinceCleared = null;
+    freezeFrame = null;
+    scannedAt = null;
+    scannedSimulated = null;
   }
 
   void _notify() {
