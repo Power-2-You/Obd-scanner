@@ -11,10 +11,8 @@ import '../../vehicle/care/vehicle_care_repository.dart';
 import '../../vehicle/vehicle.dart';
 import '../../vehicle/vehicle_repository.dart';
 import '../account/account_screen.dart';
-import '../customer/profile_nudge.dart';
 import '../motion/reveal.dart';
 import '../report/report_screen.dart';
-import '../widgets/brand.dart';
 import '../widgets/common.dart';
 import '../widgets/haptics.dart';
 import '../widgets/tab_header.dart';
@@ -67,16 +65,9 @@ class GarageScreen extends StatelessWidget {
               ),
             ),
           ),
-      // After the vehicles, not before: the garage is the point of this
-      // screen, and a question card must not push it down or compete with
-      // "Add vehicle" as the main action.
-      const Padding(
-        padding: EdgeInsets.only(top: Space.l),
-        child: ProfileNudgeCard(),
-      ),
       if (reports.isNotEmpty) ...[
         SectionTitle(
-          'Recent reports',
+          'Saved reports',
           trailing: reports.length > _maxReports
               ? Text('Latest $_maxReports', style: text.bodySmall)
               : null,
@@ -87,13 +78,21 @@ class GarageScreen extends StatelessWidget {
           child: ReportList(reports: reports.take(_maxReports).toList()),
         ),
       ],
+      // Backup covers some of this page and not the rest, so it says which.
+      if (synced)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, Space.l, 4, 0),
+          child: Text(
+            'Vehicles and reports are backed up to your account. Service '
+            'history and battery tests stay on this phone.',
+            style: text.bodySmall,
+          ),
+        ),
     ];
 
     return SafeArea(
       bottom: false,
       child: ListView(
-        // With the glass tab bar over the content, the Scaffold reports the
-        // bar's height as bottom padding.
         padding: EdgeInsets.only(
           bottom: Space.xl + MediaQuery.paddingOf(context).bottom,
         ),
@@ -102,11 +101,6 @@ class GarageScreen extends StatelessWidget {
             padding: TabHeader.margin,
             child: TabHeader(
               title: 'Garage',
-              subtitle: synced
-                  ? 'Vehicles and reports are backed up to your account. '
-                        'Service history and battery tests stay on this phone.'
-                  : 'Your vehicles, service history and reports, stored on '
-                        'this phone.',
               actions: [
                 IconButton(
                   tooltip: 'Add vehicle',
@@ -143,37 +137,19 @@ class _EmptyGarage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(Space.l, Space.xxl, Space.l, Space.xl),
+    return MghCard(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const ExcludeSemantics(
-            child: Opacity(
-              opacity: 0.3,
-              child: MghMark(size: 72, tone: LogoTone.ink),
-            ),
-          ),
-          const SizedBox(height: Space.xl),
+          Text('Add your vehicle', style: text.titleLarge),
+          const SizedBox(height: Space.xs),
           Text(
-            'Add your first vehicle',
-            textAlign: TextAlign.center,
-            style: text.titleLarge,
-          ),
-          const SizedBox(height: Space.s),
-          Text(
-            'Save its make, model and engine so reports and the '
-            'mechanic guide are about your car.',
-            textAlign: TextAlign.center,
+            'Keep its scan reports, service history and reminders in one '
+            'place.',
             style: text.bodyMedium?.copyWith(color: AppColors.muted),
           ),
-          const SizedBox(height: Space.xl),
-          SizedBox(
-            width: 220,
-            child: FilledButton(
-              onPressed: onAdd,
-              child: const Text('Add vehicle'),
-            ),
-          ),
+          const SizedBox(height: Space.l),
+          FilledButton(onPressed: onAdd, child: const Text('Add vehicle')),
         ],
       ),
     );
@@ -204,10 +180,6 @@ class _VehicleCard extends StatelessWidget {
     final next = care.upNext(vehicle.id, limit: 1);
     final hasReminders = care.hasReminders(vehicle.id);
     final latest = reports.isEmpty ? null : reports.first;
-    final reportLine = latest == null
-        ? 'No reports yet'
-        : 'Last report ${CareFormat.when(latest.createdAt, now)} · '
-              '${reports.length} report${reports.length == 1 ? '' : 's'}';
 
     // Odometer fact.
     final km = profile.odometerKm;
@@ -226,20 +198,27 @@ class _VehicleCard extends StatelessWidget {
     // Next reminder fact.
     final due = next.isEmpty ? null : next.first;
     final upNext = _Fact(
-      label: 'Up next',
+      label: 'Next service',
       value: due?.reminder.displayTitle,
       empty: hasReminders ? 'Reminders off' : 'No reminders',
       note: due == null
-          ? (hasReminders ? null : 'Open to set them up')
+          ? null
           : [
               // The closest limit says overdue or how soon; an odometer
               // that is missing or old needs saying.
+              CareFormat.dueLine(due).split(' · ').first,
               if (due.reason == UnknownReason.needsOdometer ||
                   due.reason == UnknownReason.odometerOutOfDate)
-                'Check odometer',
-              CareFormat.dueLine(due).split(' · ').first,
-            ].join(' · '),
+                'check the odometer',
+            ].join(', '),
       noteColor: due == null ? null : CareFormat.statusColor(due.status),
+    );
+
+    final report = _Fact(
+      label: 'Last report',
+      value: latest == null ? null : _when(latest.createdAt, now),
+      empty: 'None yet',
+      note: reports.length > 1 ? '${reports.length} saved' : null,
     );
 
     final spoken = [
@@ -248,7 +227,7 @@ class _VehicleCard extends StatelessWidget {
       if (active) 'Active',
       odometer.spoken,
       upNext.spoken,
-      reportLine,
+      report.spoken,
     ].join('. ');
 
     return Semantics(
@@ -257,29 +236,13 @@ class _VehicleCard extends StatelessWidget {
       excludeSemantics: true,
       onTap: () => VehicleDetailScreen.open(context, vehicle.id),
       child: MghCard(
-        padding: const EdgeInsets.all(Space.l),
+        padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.m, Space.m),
         onTap: () => VehicleDetailScreen.open(context, vehicle.id),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: active
-                        ? AppColors.accentSoft
-                        : AppColors.surfaceHigh,
-                  ),
-                  child: Icon(
-                    Icons.directions_car_filled_rounded,
-                    size: 22,
-                    color: active ? AppColors.accent : AppColors.muted,
-                  ),
-                ),
-                const SizedBox(width: Space.m),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,17 +251,19 @@ class _VehicleCard extends StatelessWidget {
                         vehicle.displayName,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: text.titleMedium,
+                        style: text.titleLarge,
                       ),
                       if (vehicle.subtitle.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 2),
-                          child: Text(
-                            vehicle.subtitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.bodySmall,
-                          ),
+                        Text(
+                          vehicle.subtitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.bodySmall,
+                        ),
+                      if (active)
+                        const Padding(
+                          padding: EdgeInsets.only(top: Space.s),
+                          child: Pill('Active', color: AppColors.success),
                         ),
                     ],
                   ),
@@ -307,64 +272,25 @@ class _VehicleCard extends StatelessWidget {
                 const Icon(Icons.chevron_right_rounded, color: AppColors.faint),
               ],
             ),
-            const SizedBox(height: Space.l),
-            _Facts(first: odometer, second: upNext),
             const SizedBox(height: Space.m),
-            Wrap(
-              spacing: Space.s,
-              runSpacing: Space.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (active) const Pill('Active', color: AppColors.accent),
-                Text(reportLine, style: text.bodySmall),
-              ],
-            ),
+            for (final fact in [odometer, upNext, report]) ...[
+              const Divider(height: 1),
+              fact,
+            ],
           ],
         ),
       ),
     );
   }
-}
 
-/// Two facts on one raised panel: side by side, or stacked when the text is
-/// large.
-class _Facts extends StatelessWidget {
-  const _Facts({required this.first, required this.second});
-  final _Fact first;
-  final _Fact second;
-
-  @override
-  Widget build(BuildContext context) {
-    final stacked = MediaQuery.textScalerOf(context).scale(10) > 13;
-    return MghCard(
-      tone: CardTone.raised,
-      radius: Radii.control,
-      padding: const EdgeInsets.all(Space.m),
-      child: stacked
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                first,
-                const Divider(height: Space.xl),
-                second,
-              ],
-            )
-          : IntrinsicHeight(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(child: first),
-                  const VerticalDivider(width: Space.xl),
-                  Expanded(child: second),
-                ],
-              ),
-            ),
-    );
+  static String _when(DateTime at, DateTime now) {
+    final w = CareFormat.when(at, now);
+    return '${w[0].toUpperCase()}${w.substring(1)}';
   }
 }
 
-/// A label, a value and a short note; "Not added" style text when there is
-/// no value.
+/// One line of a vehicle's card: the label, then its value and a short note
+/// at the end of the line (or under the label when the text is large).
 class _Fact extends StatelessWidget {
   const _Fact({
     required this.label,
@@ -384,33 +310,57 @@ class _Fact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final stacked = MediaQuery.textScalerOf(context).scale(10) >= 13;
     final v = value;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final name = Text(
+      label,
+      style: text.bodyMedium?.copyWith(color: AppColors.muted),
+    );
+    final align = stacked ? TextAlign.start : TextAlign.end;
+    final words = Column(
+      crossAxisAlignment: stacked
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.end,
       children: [
-        Text(label, style: text.labelMedium),
-        const SizedBox(height: Space.xs),
         Text(
           v ?? empty,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: v == null
-              ? text.titleSmall?.copyWith(color: AppColors.muted)
-              : text.titleSmall?.copyWith(
-                  color: AppColors.ink,
-                  fontFeatures: AppTheme.tabular,
-                ),
+          textAlign: align,
+          style: text.bodyMedium?.copyWith(
+            color: v == null ? AppColors.muted : AppColors.ink,
+            fontWeight: v == null ? FontWeight.w400 : FontWeight.w600,
+            fontFeatures: AppTheme.tabular,
+          ),
         ),
-        if (note != null) ...[
-          const SizedBox(height: 2),
-          Text(note!, style: text.bodySmall?.copyWith(color: noteColor)),
-        ],
+        if (note != null)
+          Text(
+            note!,
+            textAlign: align,
+            style: text.bodySmall?.copyWith(color: noteColor),
+          ),
       ],
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(0, 10, Space.xs, 10),
+      child: stacked
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [name, words],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                name,
+                const SizedBox(width: Space.l),
+                Expanded(child: words),
+              ],
+            ),
     );
   }
 }
 
-/// Saved reports as one calm, grouped list. Rows are separated by hairlines,
+/// Saved reports as one grouped list. Rows are separated by hairlines,
 /// not individual cards.
 class ReportList extends StatelessWidget {
   const ReportList({super.key, required this.reports, this.showVehicle = true});
@@ -462,7 +412,7 @@ class ReportTile extends StatelessWidget {
       final n => '$n codes',
     };
     final title = showVehicle ? r.vehicleName : when;
-    final meta = showVehicle ? '$when · $codes' : codes;
+    final meta = showVehicle ? when : null;
 
     return Material(
       type: MaterialType.transparency,
@@ -496,13 +446,8 @@ class ReportTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: text.titleMedium,
                     ),
-                    const SizedBox(height: Space.xs),
-                    Wrap(
-                      spacing: Space.s,
-                      runSpacing: Space.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [Text(meta, style: text.bodySmall)],
-                    ),
+                    if (meta != null) Text(meta, style: text.bodySmall),
+                    Text(codes, style: text.bodySmall),
                   ],
                 ),
               ),

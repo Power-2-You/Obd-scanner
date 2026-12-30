@@ -42,7 +42,7 @@ class ReportBuilder {
   }) {
     final session = connection.session;
     final readings = _readings(live);
-    // The light, the code count and readiness by the one rule the Faults tab
+    // The light, the code count and readiness by the one rule the Codes tab
     // and the guide use: live data's when it was read after the scan.
     final current = CurrentMonitor.of(faults, live);
     final changed = current.changedSinceScan;
@@ -122,7 +122,7 @@ class ReportBuilder {
   /// What the health score is built from right now: the dashboard's, and
   /// that of a report made at this moment, so the two never disagree. The
   /// light, the code count and readiness follow `CurrentMonitor`, like the
-  /// Faults tab, the guide and reports.
+  /// Codes tab, the guide and reports.
   static HealthInputs healthInputs({
     required FaultScanController faults,
     required LiveDataController live,
@@ -309,7 +309,7 @@ class ReportBuilder {
     if (codes.isEmpty) {
       steps.add(switch (r.faultScan) {
         FaultScanState.notScanned =>
-          'Fault codes have not been read yet. Open the Faults tab and scan '
+          'Fault codes have not been read yet. Open the Codes tab and scan '
               'before relying on this report.',
         FaultScanState.unreadable =>
           'The vehicle did not answer the fault-code request, so it is '

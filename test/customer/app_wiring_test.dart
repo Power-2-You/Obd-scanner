@@ -49,7 +49,7 @@ void main() {
       () async {
         final s = await boot();
         await s.customer.updateDetails(firstName: 'Tom');
-        await s.customer.registerProduct(productName: 'IQ');
+        await s.customer.registerProduct(productName: 'Scanner');
         expect(
           (await s.lead.subscribe('tom@example.com', consent: true)).outcome,
           LeadOutcome.offline,

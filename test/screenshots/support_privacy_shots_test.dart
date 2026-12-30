@@ -14,7 +14,6 @@ import 'package:my_garage_hero_iq/presentation/account/account_screen.dart';
 import 'package:my_garage_hero_iq/presentation/account/privacy_screen.dart';
 import 'package:my_garage_hero_iq/presentation/connect/connect_parts.dart';
 import 'package:my_garage_hero_iq/presentation/connect/connect_screen.dart';
-import 'package:my_garage_hero_iq/presentation/customer/profile_nudge.dart';
 import 'package:my_garage_hero_iq/presentation/customer/register_product_screen.dart';
 import 'package:my_garage_hero_iq/presentation/shop/product_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/shop/shop_screen.dart';
@@ -147,7 +146,7 @@ void main() {
       await settle(tester, steps: 4);
       await captureScreen(tester, 'support-account-help$suffix');
       await tester.scrollUntilVisible(
-        find.text('Shop My Garage Hero'),
+        find.text('Shop'),
         200,
         scrollable: listOf(AccountScreen),
       );
@@ -197,7 +196,7 @@ void main() {
           loadBundled: () async => fixture(),
         ),
       );
-      await tester.tap(find.text('Shop').last);
+      unawaited(ShopScreen.open(shell(tester)));
       await settle(tester, steps: 12);
       await captureScreen(tester, 'support-shop-bundled$suffix');
       // At 200% the note fills the first screen: scroll to the products.
@@ -222,33 +221,11 @@ void main() {
       final scale = suffix.isEmpty ? 1.0 : 2.0;
       // The view's text scale is replaced by the kit's own MediaQuery.
       tester.platformDispatcher.clearTextScaleFactorTestValue();
-      // The offer after a real connection, with a kit of its own: once shown
-      // it starts the quiet period between prompts, which would hide the
-      // nudge below.
-      final first = await UiKit.create();
-      await first.mount(
-        tester,
-        const CustomerMoments(child: Scaffold(body: SizedBox.expand())),
-        textScale: scale,
-      );
-      first.connection.update(ready: true);
-      await settle(tester, steps: 16);
-      await captureScreen(tester, 'support-moment$suffix');
-      await first.finish(tester);
-
       final kit = await UiKit.create();
-      await kit.mount(
-        tester,
-        listPage(const ProfileNudgeCard()),
-        textScale: scale,
-      );
-      await settle(tester, steps: 8);
-      await captureScreen(tester, 'support-nudge$suffix');
-
       await kit.mount(tester, const RegisterProductScreen(), textScale: scale);
       await settle(tester, steps: 8);
       await captureScreen(tester, 'support-add-product$suffix');
-      await tester.tap(find.text("Boost N' Inflate IQ").first);
+      await tester.tap(find.text('OBD2 scanner').first);
       await tester.pump();
       final save = find.widgetWithText(FilledButton, 'Save product');
       await tester.scrollUntilVisible(
@@ -346,7 +323,7 @@ void main() {
           MaterialApp(
             theme: AppTheme.light(),
             home: Scaffold(
-              appBar: AppBar(title: const Text('Connect your IQ')),
+              appBar: AppBar(title: const Text('Connect your OBD2 scanner')),
               body: ListView(
                 padding: const EdgeInsets.all(20),
                 children: [

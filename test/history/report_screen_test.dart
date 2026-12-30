@@ -82,7 +82,7 @@ void main() {
     expect(find.text('Needs attention'), findsOneWidget);
     for (final title in [
       'Fault codes',
-      'Freeze frame · P0301',
+      'Freeze frame for P0301',
       'Readiness monitors',
       'Since codes were last cleared',
       'Live readings',
@@ -111,8 +111,8 @@ void main() {
     expect(find.text('Not supported by vehicle'), findsOneWidget);
     expect(find.text('Out of date'), findsOneWidget);
 
-    await scrollTo(tester, find.text('Freeze frame · P0301'));
-    await tester.tap(find.text('Freeze frame · P0301'));
+    await scrollTo(tester, find.text('Freeze frame for P0301'));
+    await tester.tap(find.text('Freeze frame for P0301'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Saved by ECU 7E8'), findsNothing);
   });
@@ -199,7 +199,7 @@ void main() {
       DiagnosticReport(
         id: 'pick-1',
         createdAt: DateTime(2026, 10, 26),
-        scannerName: 'IQ',
+        scannerName: 'OBDII',
       ),
       before: (s) async {
         await s.vehicles.add(
@@ -267,8 +267,8 @@ void main() {
     expect(report.readiness, isNotNull);
     expect(report.trip, isNotNull, reason: 'from the app-wide trip computer');
     expect(report.health?.score, isNotNull);
-    await scrollTo(tester, find.text('Freeze frame · P0301'));
-    expect(find.text('Freeze frame · P0301'), findsOneWidget);
+    await scrollTo(tester, find.text('Freeze frame for P0301'));
+    expect(find.text('Freeze frame for P0301'), findsOneWidget);
     await shutdown(tester, s);
   });
 

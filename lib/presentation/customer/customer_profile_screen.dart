@@ -29,7 +29,7 @@ class CustomerProfileScreen extends StatefulWidget {
 }
 
 class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
-  /// Bumped after "Delete my profile" so the form starts again from blank.
+  /// Bumped after "Delete my details" so the form starts again from blank.
   int _generation = 0;
 
   Future<void> _delete() async {
@@ -38,7 +38,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete your profile?'),
+        title: const Text('Delete your details?'),
         content: const Text(
           'This removes your details, products and answers from this phone, '
           'turns off your email and text choices, and removes the copy kept '
@@ -53,7 +53,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColors.danger),
-            child: const Text('Delete profile'),
+            child: const Text('Delete details'),
           ),
         ],
       ),
@@ -64,14 +64,14 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
     setState(() => _generation++);
     Haptics.success();
     messenger.showSnackBar(
-      const SnackBar(content: Text('Your profile was deleted.')),
+      const SnackBar(content: Text('Your details were deleted.')),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Your profile')),
+      appBar: AppBar(title: const Text('Your details')),
       body: SafeArea(
         child: ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -82,14 +82,15 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
             Space.xxl,
           ),
           children: [
-            const Reveal(child: _Header()),
+            Text(
+              'Everything here is optional. Share only what you want to.',
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: AppColors.muted),
+            ),
             const Reveal(
               index: 1,
               offset: Offset(0, 10),
-              child: SectionHeader(
-                title: 'Your details',
-                icon: Icons.person_outline_rounded,
-              ),
+              child: SectionHeader(title: 'Contact details'),
             ),
             Reveal(
               index: 1,
@@ -135,54 +136,11 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                   foregroundColor: AppColors.danger,
                   minimumSize: const Size(44, 44),
                 ),
-                child: const Text('Delete my profile'),
+                child: const Text('Delete my details'),
               ),
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header();
-
-  @override
-  Widget build(BuildContext context) {
-    final repo = context.watch<CustomerRepository>();
-    final percent = repo.completeness;
-    final text = Theme.of(context).textTheme;
-    return MghCard(
-      tone: CardTone.emphasis,
-      padding: const EdgeInsets.all(Space.l),
-      child: Row(
-        children: [
-          CompletenessRing(
-            percent: percent,
-            size: 64,
-            child: const MghMark(size: 28),
-          ),
-          const SizedBox(width: Space.l),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  percent >= 100
-                      ? 'Your profile is complete'
-                      : '$percent% complete',
-                  style: text.titleLarge,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Everything here is optional. Share only what you want to.',
-                  style: text.bodyMedium?.copyWith(color: AppColors.muted),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }

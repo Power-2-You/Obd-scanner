@@ -18,7 +18,7 @@ void main() {
   }) => DiagnosticReport(
     id: 'r',
     createdAt: DateTime(2026, 10, 27, 15),
-    scannerName: 'IQ',
+    scannerName: 'OBDII',
     faultScan: FaultScanState.complete,
     scannedAt: DateTime(2026, 10, 27, 14, 31),
     storedCodes: stored,

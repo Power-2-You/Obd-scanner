@@ -93,7 +93,7 @@ void main() {
       matching: find.byType(ListTile),
     );
     expect(tester.getSize(row).height, greaterThanOrEqualTo(44));
-    // It says it leaves the app, like the Shop row.
+    // It says it leaves the app.
     expect(
       find.descendant(of: row, matching: find.byIcon(Icons.north_east_rounded)),
       findsOneWidget,
@@ -151,11 +151,12 @@ void main() {
     await tester.pump();
 
     for (final title in [
-      'Your profile',
+      'Your details',
+      'Scanner warranty details',
       'Data & privacy',
       'Help & support',
       'Connection log',
-      'Shop My Garage Hero',
+      'Shop',
     ]) {
       final row = find.text(title);
       await tester.scrollUntilVisible(
@@ -186,7 +187,7 @@ void main() {
     account.dispose();
   });
 
-  testWidgets('Account › Connection log opens the connection log', (
+  testWidgets('Settings › Connection log opens the connection log', (
     tester,
   ) async {
     useView(tester, height: 2000);

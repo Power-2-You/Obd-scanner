@@ -5,7 +5,7 @@ import '../../vehicle/care/vehicle_care_repository.dart';
 import '../widgets/design_system.dart';
 
 /// Numbers, dates and wording shared by the garage's care screens, so a
-/// reminder reads the same on the dashboard, the vehicle page and in a sheet.
+/// reminder reads the same on the Scan tab, the vehicle page and in a sheet.
 class CareFormat {
   const CareFormat._();
 

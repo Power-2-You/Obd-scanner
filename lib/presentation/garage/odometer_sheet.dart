@@ -117,9 +117,9 @@ class _OdometerSheetState extends State<OdometerSheet> {
                 const InfoNote(
                   icon: Icons.sensors_rounded,
                   text:
-                      'When your IQ is connected and the car reports its '
-                      'odometer, it’s updated here – after a quick check '
-                      'that it’s this car. Not every car shares it.',
+                      'If the car reports its odometer to the scanner, it’s '
+                      'updated here after a check that it’s this car. Not '
+                      'every car shares it.',
                 ),
               ],
             ),

@@ -233,17 +233,15 @@ class _CardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: MghBackdrop(
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              Space.screen,
-              0,
-              Space.screen,
-              Space.xxl,
-            ),
-            children: const [UpNextCard()],
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            Space.screen,
+            0,
+            Space.screen,
+            Space.xxl,
           ),
+          children: const [UpNextCard()],
         ),
       ),
     );

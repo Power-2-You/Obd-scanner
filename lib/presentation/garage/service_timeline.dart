@@ -151,7 +151,7 @@ class _Entry extends StatelessWidget {
 }
 
 /// The rail: a dot level with the entry's title, joined to its neighbours.
-/// The latest entry's dot is gold. Decorative.
+/// The latest entry's dot is filled. Decorative.
 class _RailPainter extends CustomPainter {
   const _RailPainter({
     required this.first,

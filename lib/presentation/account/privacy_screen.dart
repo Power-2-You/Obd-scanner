@@ -39,7 +39,7 @@ class PrivacyScreen extends StatefulWidget {
         : <String, Object?>{};
     return {
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
-      'app': 'My Garage Hero IQ ${AppConfig.appVersion}',
+      'app': 'My Garage Hero OBD2 scanner app ${AppConfig.appVersion}',
       'account': s.account.user?.email,
       'onThisPhone': {
         'vehicles': [for (final v in s.vehicles.vehicles) v.toJson()],
@@ -56,12 +56,12 @@ class PrivacyScreen extends StatefulWidget {
   }
 
   /// What leaves the phone, for this build: the backup and anonymous-data
-  /// switches exist only with a backend. The built-in mechanic guide never
-  /// sends anything.
+  /// switches exist only with a backend. The built-in diagnose guide
+  /// never sends anything.
   @visibleForTesting
   static String introFor({required bool cloud}) => [
     'Your garage, VINs, service history, battery test results, reports and '
-        'profile live on this phone.',
+        'details live on this phone.',
     cloud
         ? 'Anonymous data and account backup are sent only if you switch them '
               'on below, and you can switch them off any time.'
@@ -78,8 +78,9 @@ class PrivacyScreen extends StatefulWidget {
       title: 'Your car and scanner',
       body:
           'The app connects to your scanner over Bluetooth, or Wi-Fi if you '
-          'choose, and only reads from your car. It never clears codes or '
-          'changes anything in it.',
+          'choose, and reads your car’s codes and data. It clears codes only '
+          'when you ask it to and confirm, and changes nothing else in your '
+          'car.',
     ),
     (
       icon: Icons.storefront_outlined,
@@ -97,7 +98,7 @@ class PrivacyScreen extends StatefulWidget {
       body:
           'While the app is open it keeps a log of the scanner connection, '
           'with personal information removed. It leaves your phone only if '
-          'you share it from Account › Connection log.',
+          'you share it from Settings › Connection log.',
     ),
     if (cloud) ...[
       (
@@ -123,12 +124,12 @@ class PrivacyScreen extends StatefulWidget {
       icon: Icons.delete_outline_rounded,
       title: 'Removing your data',
       body: [
-        'Delete vehicles, reports and your profile in the app whenever you '
+        'Delete vehicles, reports and your details in the app whenever you '
             'like – removing a vehicle removes its service history and '
             'battery tests too. Deleting the app removes everything on this '
             'phone.',
         if (cloud)
-          'Deleting your account, on the Account screen, removes everything '
+          'Deleting your account, in Settings, removes everything '
               'backed up to it.',
       ].join(' '),
     ),
@@ -260,7 +261,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                   title: ConsentCopy.backupTitle,
                   body: s.account.signedIn
                       ? ConsentCopy.backupBody
-                      : 'Sign in from the Account screen to use backup.',
+                      : 'Sign in in Settings to use backup.',
                   value: consent.allows(ConsentKind.cloudBackup),
                   onChanged: s.account.signedIn
                       ? (v) => consent.set(ConsentKind.cloudBackup, v)

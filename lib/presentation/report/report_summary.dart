@@ -7,10 +7,10 @@ import '../../history/report_content.dart';
 import '../../vehicle/health_score.dart';
 import '../widgets/design_system.dart';
 
-/// The top of a report: when it was made, the vehicle, and the health score
-/// with every factor behind it. The one emphasis card on the screen.
-class ReportSummaryCard extends StatelessWidget {
-  const ReportSummaryCard({
+/// The top of a report: the vehicle, what it is, and when the report was
+/// made. Plain text on the page, like the head of a printed report.
+class ReportHeader extends StatelessWidget {
+  const ReportHeader({
     super.key,
     required this.report,
     required this.vehicleTitle,
@@ -23,38 +23,50 @@ class ReportSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final c = ReportContent(report);
-    final health = report.health;
-    final subtitle = c.vehicleSubtitle;
-    return MghCard(
-      tone: CardTone.emphasis,
+    final style = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: AppColors.muted);
+    final subtitle = ReportContent(report).vehicleSubtitle;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          vehicleTitle,
+          if (subtitle.isNotEmpty) Text(subtitle, style: style),
           Text(
             ReportContent.longDateTime.format(report.createdAt),
-            style: text.labelMedium,
+            style: style,
           ),
-          const SizedBox(height: Space.xs),
-          vehicleTitle,
-          if (subtitle.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(subtitle, style: text.bodySmall),
-          ],
-          if (health != null) ...[
-            const SizedBox(height: Space.xl),
-            _HealthRow(health: health, basis: c.healthBasis!),
-            if (health.factors.isNotEmpty) ...[
-              const SizedBox(height: Space.l),
-              const Divider(height: 1, color: AppColors.hairline),
-              const SizedBox(height: Space.m),
-              for (final f in health.factors)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: _FactorLine(factor: f),
-                ),
-            ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The health score with every factor behind it.
+class ReportHealthCard extends StatelessWidget {
+  const ReportHealthCard({super.key, required this.report});
+
+  /// Must have a health snapshot.
+  final DiagnosticReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final health = report.health!;
+    return MghCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _HealthRow(health: health, basis: ReportContent(report).healthBasis!),
+          if (health.factors.isNotEmpty) ...[
+            const SizedBox(height: Space.l),
+            const Divider(height: 1, color: AppColors.hairline),
+            const SizedBox(height: Space.m),
+            for (final f in health.factors)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: _FactorLine(factor: f),
+              ),
           ],
         ],
       ),
@@ -82,8 +94,6 @@ class _HealthRow extends StatelessWidget {
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Vehicle health', style: text.labelMedium),
-        const SizedBox(height: 2),
         Text(health.headline, style: text.titleLarge),
         const SizedBox(height: 2),
         Text(basis, style: text.bodySmall),
@@ -184,7 +194,7 @@ class ReportKeyFacts extends StatelessWidget {
             : codes == 1
             ? 'Code'
             : 'Codes',
-        // Green only for a real all-clear, as on the Faults tab: not while
+        // Green only for a real all-clear, as on the Codes tab: not while
         // the light is on, the car's own report doesn't match the codes (or
         // changed after the scan), or it still keeps a permanent code.
         status: codes == null

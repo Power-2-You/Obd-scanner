@@ -340,7 +340,7 @@ class _ReminderSheetState extends State<ReminderSheet> {
                 ),
                 title: const Text('Remind me'),
                 subtitle: const Text(
-                  'Shows in Up next on your dashboard and vehicle page.',
+                  'Shows under Up next on the Scan tab and the vehicle’s page.',
                 ),
               ),
             ),

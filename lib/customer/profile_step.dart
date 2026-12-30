@@ -12,7 +12,7 @@ sealed class ProfileStep {
   String get key;
 }
 
-/// "Register your IQ" – the person has not added a product yet.
+/// "Register your scanner" – the person has not added a product yet.
 final class RegisterProduct extends ProfileStep {
   const RegisterProduct();
   @override

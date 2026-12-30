@@ -11,7 +11,7 @@ import 'reminder_sheet.dart';
 import 'reminder_tile.dart';
 import 'vehicle_detail_screen.dart';
 
-/// Dashboard card with the active vehicle's most pressing service reminders.
+/// Scan tab card with the active vehicle's most pressing service reminders.
 /// Renders nothing when there is nothing to show.
 ///
 /// It brings its own "Up next" heading and the section gap above it, so it
@@ -115,7 +115,6 @@ class _Section extends StatelessWidget {
       children: [
         SectionHeader(
           title: 'Up next',
-          icon: Icons.event_repeat_rounded,
           actionLabel: onSeeAll == null ? null : 'See all',
           onAction: onSeeAll,
         ),

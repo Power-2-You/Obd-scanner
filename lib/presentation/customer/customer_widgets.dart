@@ -5,9 +5,9 @@ import '../../core/privacy/consent_repository.dart';
 import '../../customer/customer_sync.dart';
 import '../widgets/design_system.dart';
 
-/// The one product the app is built around. Offered first when registering,
-/// and used to recognise it in lists.
-const iqProductName = "Boost N' Inflate IQ";
+/// What the person's own scanner is called on their product list. Offered
+/// first when registering.
+const scannerProductName = 'OBD2 scanner';
 
 /// Reads a provider without throwing when it is not there. Screens that ask
 /// for personal information are placed on other people's pages, and some of
@@ -39,35 +39,6 @@ bool productsReachUs(BuildContext context) {
 /// Pass it as a text field's `onTapOutside`.
 void dismissKeyboard(PointerDownEvent _) =>
     FocusManager.instance.primaryFocus?.unfocus();
-
-/// A thin progress ring around a child (usually the house mark): the design
-/// system's [ScoreRing] in gold, the one accent, for the one number that
-/// matters.
-class CompletenessRing extends StatelessWidget {
-  const CompletenessRing({
-    super.key,
-    required this.percent,
-    this.size = 44,
-    this.child,
-  });
-
-  /// 0 to 100.
-  final int percent;
-  final double size;
-  final Widget? child;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = percent.clamp(0, 100);
-    return ScoreRing(
-      value: p.toDouble(),
-      size: size,
-      strokeWidth: 3,
-      center: child ?? const SizedBox.shrink(),
-      semanticLabel: 'Profile $p% complete',
-    );
-  }
-}
 
 /// A quiet, tappable answer. Selected is shown by tint, weight and a tick, so
 /// colour is never the only cue.
@@ -254,8 +225,8 @@ class PopCheck extends StatelessWidget {
 /// Two buttons of equal size, side by side. "Not now" is never smaller,
 /// fainter or further away than "yes".
 ///
-/// By default "yes" is the gold primary action. Pass [tonal] when the screen
-/// already has its own gold primary action: both choices are then the same
+/// By default "yes" is the primary action. Pass [tonal] when the screen
+/// already has its own primary action: both choices are then the same
 /// quiet tonal button, so neither is pushed.
 ///
 /// Above 150 % text the two stack, each the full width, so their words are
