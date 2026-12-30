@@ -8,19 +8,20 @@ import '../../device/connection_controller.dart';
 import '../../dtc/dtc_guidance.dart';
 import '../../dtc/fault_scan_controller.dart';
 import '../../obd/live_data_controller.dart';
-import '../../obd/metric_catalog.dart' as catalog;
 import '../../vehicle/vehicle_repository.dart';
 import '../connect/connect_screen.dart';
+import '../faults/fault_code_tile.dart';
+import '../faults/fault_widgets.dart';
 import '../widgets/design_system.dart';
 import 'guide_answer_view.dart';
 
-/// The built-in mechanic guide: what it is working from, and the questions
-/// it answers, each opening in place. Every answer is worked out on the
-/// phone from the current scan and readings – it works offline, sends
-/// nothing, and is labelled as general information, not a diagnosis.
+/// What's wrong, then the questions a person asks about it, each opening in
+/// place. Every answer is worked out on the phone from the current scan and
+/// readings: it works offline, sends nothing, and is general information,
+/// not a diagnosis. Until there is a scan it offers the one next step.
 ///
 /// Rebuilds when a scan, the connection or the vehicle changes, and when
-/// something it would say about the live readings changes – not on every
+/// something it would say about the live readings changes, not on every
 /// polling cycle.
 class MechanicGuideView extends StatelessWidget {
   const MechanicGuideView({
@@ -28,7 +29,6 @@ class MechanicGuideView extends StatelessWidget {
     required this.open,
     required this.onToggle,
     this.focusCode,
-    this.keyFor,
   });
 
   /// Questions whose answers are showing.
@@ -38,8 +38,21 @@ class MechanicGuideView extends StatelessWidget {
   /// A code the person asked about elsewhere; it is explained first.
   final String? focusCode;
 
-  /// Keys for the question cards, so a parent can scroll to one.
-  final GlobalKey Function(GuideQuestion question)? keyFor;
+  /// The questions worth asking now. Before a scan most would only answer
+  /// "scan first", which the page already says.
+  static List<GuideQuestion> questions(GuideFacts f) => [
+    for (final q in GuideQuestion.values)
+      if (!f.scanning &&
+          switch (q) {
+            GuideQuestion.safety => true,
+            GuideQuestion.checkFirst || GuideQuestion.cost => f.scanned,
+            // With no codes to list, the top of the page is this answer.
+            GuideQuestion.codes => f.codesKnown && f.allCodes.isNotEmpty,
+            GuideQuestion.readiness => f.scanned || f.monitor != null,
+            GuideQuestion.readings => f.scanned || f.readings.isNotEmpty,
+          })
+        q,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -57,14 +70,17 @@ class MechanicGuideView extends StatelessWidget {
       live: context.read<LiveDataController>(),
       vehicleName: vehicle?.displayName,
     );
-    final answers = MechanicGuide.answerAll(facts, focusCode: focusCode);
+    final asked = questions(facts);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SummaryCard(facts: facts, connection: connection, faults: faults),
+        if (facts.scanned && !facts.scanning)
+          _Finding(facts: facts, faults: faults, focusCode: focusCode)
+        else
+          _NextStep(facts: facts, connection: connection, faults: faults),
         if (faults.error != null) ...[
-          const SizedBox(height: Space.m),
+          const SizedBox(height: Space.l),
           InfoNote(
             text: faults.error!,
             icon: Icons.error_outline,
@@ -72,30 +88,45 @@ class MechanicGuideView extends StatelessWidget {
             live: true,
           ),
         ],
-        const SectionHeader(title: 'Ask the guide'),
-        for (final (i, a) in answers.indexed) ...[
-          if (i > 0) const SizedBox(height: Space.m),
-          _QuestionCard(
-            key: keyFor?.call(a.question),
-            answer: a,
-            open: open.contains(a.question),
-            onToggle: () => onToggle(a.question),
-          ),
-        ],
         const SizedBox(height: Space.xl),
-        const InfoNote(
-          text: MechanicGuide.disclaimer,
-          icon: Icons.menu_book_outlined,
+        if (asked.isNotEmpty) ...[
+          MghCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                for (final (i, q) in asked.indexed) ...[
+                  if (i > 0)
+                    const Divider(height: 1, thickness: 1, indent: Space.l),
+                  _Question(
+                    answer: MechanicGuide.answer(
+                      q,
+                      facts,
+                      focusCode: focusCode,
+                    ),
+                    open: open.contains(q),
+                    onToggle: () => onToggle(q),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.l),
+        ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Text(
+            MechanicGuide.disclaimer,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
         ),
       ],
     );
   }
 }
 
-/// The page's one emphasis card: what the guide is working from, and the
-/// one thing to do next (connect, scan) when it needs more.
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({
+/// Before there is a scan: the one thing to do next.
+class _NextStep extends StatelessWidget {
+  const _NextStep({
     required this.facts,
     required this.connection,
     required this.faults,
@@ -107,205 +138,136 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final f = facts;
     final c = connection;
-    if (f.scanning) {
-      return const _Panel(
-        title: 'Reading your codes…',
-        message: 'This takes a few seconds. Keep the ignition on.',
-        live: true,
-      );
-    }
-    if (f.scanned) return _ScanFacts(facts: f, connection: c, faults: faults);
-    if (c.isReady) {
-      return _Panel(
-        title: 'Scan for codes',
-        message:
-            'The guide answers from what your car reports. Scanning only '
-            'reads – nothing in your car is changed. The ignition needs to be '
-            'on; the engine doesn’t need to be running.',
-        action: FilledButton.icon(
-          onPressed: faults.scan,
-          icon: const Icon(Icons.search_rounded),
-          label: const Text('Scan for codes'),
-        ),
-      );
-    }
-    if (c.isBusy) {
-      return _Panel(
-        title: c.statusLabel,
-        message: 'The guide can answer once your scanner is connected.',
-        action: OutlinedButton(
-          onPressed: () => ConnectScreen.open(context),
-          child: const Text('View progress'),
-        ),
-        live: true,
-      );
-    }
-    if (c.phase == ConnectionPhase.noVehicle) {
-      return _Panel(
-        title: 'Turn the ignition on',
-        message:
-            'Your scanner is connected, but the car isn’t answering. Turn the '
-            'ignition on – the engine doesn’t need to be running.',
-        action: OutlinedButton(
-          onPressed: () => ConnectScreen.open(context),
-          child: const Text('View connection'),
-        ),
-      );
-    }
-    return _Panel(
-      title: 'Get answers about your car',
-      message:
-          'Connect your IQ and scan for codes. The guide then explains them in '
-          'plain English – what they mean, what to check first and whether '
-          'it’s safe to drive. It works on your phone and sends nothing.',
-      action: FilledButton(
-        onPressed: () => ConnectScreen.open(context),
-        child: const Text('Connect My IQ'),
-      ),
-    );
-  }
-}
-
-/// Title, one sentence and the next step, on the emphasis surface.
-class _Panel extends StatelessWidget {
-  const _Panel({
-    required this.title,
-    required this.message,
-    this.action,
-    this.live = false,
-  });
-
-  final String title;
-  final String message;
-  final Widget? action;
-
-  /// Announce changes (progress) to a screen reader.
-  final bool live;
-
-  @override
-  Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final text = Column(
+    void connect() => ConnectScreen.open(context);
+    final (
+      String title,
+      String message,
+      String? action,
+      VoidCallback? run,
+    ) = facts.scanning
+        ? (
+            'Reading codes…',
+            'This takes a few seconds. Keep the ignition on.',
+            null,
+            null,
+          )
+        : c.isReady
+        ? (
+            'Scan your car first',
+            'The answers come from the codes your car has stored. Turn the '
+                'ignition on. The engine can stay off.',
+            'Scan for codes',
+            faults.scan,
+          )
+        : c.isBusy
+        ? (
+            c.statusLabel,
+            'You can scan for codes once your scanner is connected.',
+            'View progress',
+            connect,
+          )
+        : c.phase == ConnectionPhase.noVehicle
+        ? (
+            'Turn the ignition on',
+            'Your scanner is connected, but the car isn’t answering. The '
+                'engine doesn’t need to be running.',
+            'View connection',
+            connect,
+          )
+        : (
+            'Find out what’s wrong',
+            'Connect your OBD2 scanner and read the codes. You’ll see what '
+                'they mean, what to check first and whether it’s safe to '
+                'drive.',
+            'Connect scanner',
+            connect,
+          );
+
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Semantics(header: true, child: Text(title, style: t.titleLarge)),
-        const SizedBox(height: Space.s),
-        Text(
-          message,
-          style: t.bodyMedium?.copyWith(color: AppColors.muted, height: 1.45),
+        Semantics(
+          liveRegion: true,
+          container: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(title, style: t.headlineLarge),
+              ),
+              const SizedBox(height: Space.s),
+              Text(message, style: t.bodyLarge),
+            ],
+          ),
         ),
+        const SizedBox(height: Space.xl),
+        if (facts.scanning)
+          const ExcludeSemantics(child: LinearProgressIndicator())
+        else if (action != null)
+          FilledButton(onPressed: run, child: Text(action)),
       ],
-    );
-    return MghCard(
-      tone: CardTone.emphasis,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          live
-              ? Semantics(liveRegion: true, container: true, child: text)
-              : text,
-          if (action != null) ...[const SizedBox(height: Space.xl), action!],
-        ],
-      ),
     );
   }
 }
 
-/// After a scan: the facts the answers are based on, at a glance.
-class _ScanFacts extends StatelessWidget {
-  const _ScanFacts({
+/// After a scan: the code to deal with first, or plainly that there is none
+/// (or that it isn't known).
+class _Finding extends StatelessWidget {
+  const _Finding({
     required this.facts,
-    required this.connection,
     required this.faults,
+    required this.focusCode,
   });
 
   final GuideFacts facts;
-  final ConnectionController connection;
   final FaultScanController faults;
+  final String? focusCode;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final f = facts;
-    // Every code the car keeps, permanent ones too – as the Faults tab
-    // counts them.
-    final codes = f.allCodes;
-    final worst = codes.isEmpty
-        ? null
-        : codes
-              .map((c) => DtcGuidance.forCode(c).level)
-              .reduce((a, b) => a.index >= b.index ? a : b);
-    final m = f.monitor;
-    final tests = m?.supportedMonitors ?? const [];
-    final judged = f.readings.where((r) => r.judged).toList();
-    final outside = judged.where((r) => r.outsideTypical).toList();
-    final alert = outside.any((r) => r.status == catalog.MetricStatus.alert);
+    final count = f.allCodes.length;
+    final lead = f.codesKnown
+        ? MechanicGuide.leadCode(f, focusCode: focusCode)
+        : null;
     final at = f.scannedAt;
-    final when = at == null
-        ? null
-        : DateFormat('h:mm\u00a0a, d MMM').format(at);
-    final subtitle = [?f.vehicleName, ?when].join(' · ');
+    final status = [
+      if (lead != null && count > 1) '1 of $count codes',
+      if (f.milOn case final on?)
+        on ? 'Check-engine light on' : 'Check-engine light off',
+      if (at != null) 'Scanned ${DateFormat('h:mm\u00a0a, d MMM').format(at)}',
+    ].join('. ');
+    final line = Text(
+      status,
+      style: t.bodyMedium?.copyWith(color: AppColors.muted),
+    );
+    final answer = MechanicGuide.answer(
+      GuideQuestion.codes,
+      f,
+      focusCode: focusCode,
+    );
 
-    return MghCard(
-      tone: CardTone.emphasis,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (lead != null) ...[
           Semantics(
             header: true,
-            child: Text('Your scan', style: t.titleLarge),
+            child: Text(
+              lead.code,
+              style: t.displayLarge?.copyWith(fontFeatures: AppTheme.tabular),
+            ),
           ),
-          if (subtitle.isNotEmpty) ...[
-            const SizedBox(height: Space.xs),
-            Text(subtitle, style: t.bodySmall),
-          ],
-          const SizedBox(height: Space.l),
-          // An even grid, as the report shows the same facts.
-          StatChipGrid(
-            chips: [
-              StatChip(
-                value: f.codesKnown ? '${codes.length}' : '—',
-                label: codes.length == 1 ? 'Fault code' : 'Fault codes',
-                icon: Icons.warning_amber_rounded,
-                status: worst == null
-                    ? null
-                    : switch (worst) {
-                        GuidanceLevel.checkSoon => AppColors.accent,
-                        GuidanceLevel.inspectPromptly => AppColors.caution,
-                        GuidanceLevel.stopAndInspect => AppColors.danger,
-                      },
-              ),
-              StatChip(
-                value: switch (f.milOn) {
-                  null => '—',
-                  true => 'On',
-                  false => 'Off',
-                },
-                label: 'Check-engine light',
-                icon: Icons.lightbulb_outline_rounded,
-                status: f.milOn == true ? AppColors.danger : null,
-              ),
-              StatChip(
-                value: m != null && m.hasReadiness && tests.isNotEmpty
-                    ? '${m.readyCount}/${tests.length}'
-                    : '—',
-                label: 'Tests ready',
-                icon: Icons.fact_check_outlined,
-              ),
-              StatChip(
-                value: judged.isEmpty ? '—' : '${outside.length}',
-                label: outside.length == 1
-                    ? 'Reading to note'
-                    : 'Readings to note',
-                icon: Icons.speed_rounded,
-                status: outside.isEmpty
-                    ? null
-                    : (alert ? AppColors.danger : AppColors.caution),
-              ),
-            ],
-          ),
+          const SizedBox(height: 2),
+          Text(FaultCodeTile.describe(lead), style: t.titleLarge),
+          const SizedBox(height: Space.s),
+          UrgencyLabel(DtcGuidance.forCode(lead).level, size: 15),
+          const SizedBox(height: Space.s),
+          if (status.isNotEmpty) line,
           // The light or the code count changed since: the scan is out of
           // date, and the answers below say so too.
           if (f.changedSinceScan && f.crossChecks.isNotEmpty) ...[
@@ -316,36 +278,41 @@ class _ScanFacts extends StatelessWidget {
               color: AppColors.caution,
             ),
           ],
+        ] else ...[
+          Semantics(
+            header: true,
+            child: Text(answer.headline, style: t.headlineLarge),
+          ),
+          const SizedBox(height: Space.xs),
+          if (status.isNotEmpty) line,
           const SizedBox(height: Space.m),
-          if (connection.isReady)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.xs),
-                  minimumSize: const Size(44, 44),
-                ),
-                onPressed: faults.scan,
-                icon: const Icon(Icons.refresh_rounded, size: 18),
-                label: const Text('Scan again'),
-              ),
-            )
-          else
-            Text(
-              'Your scanner isn’t connected, so the answers use this scan.',
-              style: t.bodySmall,
-            ),
+          GuideAnswerView(answer: answer, brief: true),
         ],
-      ),
+        if (f.connected &&
+            (!f.codesKnown || f.changedSinceScan || answer.actions.isNotEmpty))
+          Padding(
+            padding: const EdgeInsets.only(top: Space.l),
+            child: FilledButton(
+              onPressed: faults.scan,
+              child: const Text('Scan again'),
+            ),
+          ),
+        if (!f.connected) ...[
+          const SizedBox(height: Space.s),
+          Text(
+            'Your scanner isn’t connected, so this is from your last scan.',
+            style: t.bodyMedium?.copyWith(color: AppColors.muted),
+          ),
+        ],
+      ],
     );
   }
 }
 
 /// One question. Tap to show or hide its answer; the verdict is always
 /// visible, so the page reads like a summary before anything is opened.
-class _QuestionCard extends StatelessWidget {
-  const _QuestionCard({
-    super.key,
+class _Question extends StatelessWidget {
+  const _Question({
     required this.answer,
     required this.open,
     required this.onToggle,
@@ -359,8 +326,8 @@ class _QuestionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final duration = Motion.of(context, Motion.base);
-    return MghCard(
-      padding: EdgeInsets.zero,
+    return SizedBox(
+      width: double.infinity,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -375,12 +342,7 @@ class _QuestionCard extends StatelessWidget {
                   onToggle();
                 },
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    Space.screen,
-                    Space.l,
-                    Space.m,
-                    Space.l,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(Space.l, 14, Space.m, 14),
                   child: Row(
                     children: [
                       Expanded(
@@ -389,9 +351,9 @@ class _QuestionCard extends StatelessWidget {
                           children: [
                             Text(
                               answer.question.text,
-                              style: t.titleMedium?.copyWith(height: 1.3),
+                              style: t.titleLarge?.copyWith(fontSize: 19),
                             ),
-                            const SizedBox(height: Space.xs + 2),
+                            const SizedBox(height: 2),
                             GuideVerdict(
                               tone: answer.tone,
                               text: answer.headline,
@@ -422,9 +384,9 @@ class _QuestionCard extends StatelessWidget {
             child: open
                 ? Padding(
                     padding: const EdgeInsets.fromLTRB(
-                      Space.screen,
+                      Space.l,
                       0,
-                      Space.screen,
+                      Space.l,
                       Space.screen,
                     ),
                     child: GuideAnswerView(answer: answer),

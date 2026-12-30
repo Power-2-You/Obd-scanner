@@ -90,7 +90,7 @@ class SinceClearedCard extends StatelessWidget {
           child: InfoNote(
             text:
                 'Your car starts these counts again when its codes are '
-                'cleared – and on many cars when the battery is disconnected.',
+                'cleared, and on many cars when the battery is disconnected.',
           ),
         ),
       ],

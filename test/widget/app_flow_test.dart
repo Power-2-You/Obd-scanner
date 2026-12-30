@@ -130,7 +130,7 @@ void main() {
     await shutdown(tester, s);
   });
 
-  testWidgets('fault scan shows codes, detail screen, and no clear option', (
+  testWidgets('a scan lists the codes, offers to clear them and explains one', (
     tester,
   ) async {
     final s = await boot(tester);
@@ -141,9 +141,9 @@ void main() {
     await settle(tester, steps: 30);
     expect(s.connection.isReady, isTrue);
 
-    await tester.tap(find.text('Faults'));
+    await tester.tap(find.text('Codes'));
     await settle(tester, steps: 4);
-    // Clear of the floating tab bar, as a person would scroll it.
+    // Clear of the tab bar, as a person would scroll it.
     await tester.ensureVisible(find.text('Scan for codes'));
     await settle(tester, steps: 2);
     await tester.tap(find.text('Scan for codes'));
@@ -151,23 +151,17 @@ void main() {
 
     expect(find.text('P0301'), findsOneWidget);
     expect(find.text('Cylinder 1 Misfire Detected'), findsOneWidget);
-    await tester.scrollUntilVisible(find.textContaining('Pending codes'), 200);
-    expect(find.textContaining('Pending codes'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('P0301'), -200);
-    expect(
-      find.textContaining(RegExp('clear codes', caseSensitive: false)),
-      findsNothing,
-    );
+    expect(find.text('Pending codes'), findsOneWidget);
+    expect(find.text('Clear codes'), findsOneWidget);
 
     await tester.tap(find.text('P0301'));
     await settle(tester, steps: 10);
-    expect(find.text('Confirmed from your vehicle'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Further diagnosis required'),
-      250,
-      scrollable: find.byType(Scrollable).last,
+    expect(find.text('What it means'), findsOneWidget);
+    expect(find.text('Is it safe to drive?'), findsOneWidget);
+    expect(
+      find.textContaining('further diagnosis is needed before replacing'),
+      findsOneWidget,
     );
-    expect(find.text('Further diagnosis required'), findsOneWidget);
 
     await shutdown(tester, s);
   });

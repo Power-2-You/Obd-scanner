@@ -2,14 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../mechanic/mechanic_guide.dart';
-import '../../dtc/dtc.dart';
-import '../../dtc/dtc_guidance.dart';
 import '../../dtc/fault_scan_controller.dart';
 import '../../obd/metric_catalog.dart' as catalog;
 import '../battery/battery_test_screen.dart';
 import '../connect/connect_screen.dart';
 import '../dashboard/metric_detail_screen.dart';
-import '../faults/fault_detail_screen.dart';
+import '../faults/fault_code_tile.dart';
 import '../report/report_screen.dart';
 import '../widgets/design_system.dart';
 
@@ -21,13 +19,6 @@ Color guideToneColor(GuideTone tone) => switch (tone) {
   GuideTone.notice => AppColors.accent,
   GuideTone.caution => AppColors.caution,
   GuideTone.alert => AppColors.danger,
-};
-
-/// The same colours the Faults tab gives each guidance level.
-Color _levelColor(GuidanceLevel level) => switch (level) {
-  GuidanceLevel.checkSoon => AppColors.accent,
-  GuidanceLevel.inspectPromptly => AppColors.caution,
-  GuidanceLevel.stopAndInspect => AppColors.danger,
 };
 
 /// A status dot and a few words: an answer at a glance.
@@ -57,40 +48,14 @@ class GuideVerdict extends StatelessWidget {
   }
 }
 
-/// "Built-in guide – general information, not a diagnosis", on every answer.
-class GuideLabel extends StatelessWidget {
-  const GuideLabel({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 1),
-          child: Icon(
-            Icons.menu_book_outlined,
-            size: 15,
-            color: AppColors.muted,
-          ),
-        ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            MechanicGuide.label,
-            style: Theme.of(context).textTheme.labelMedium,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 /// The body of one answer: summary, sections, notes, next steps and where
 /// the answer came from.
 class GuideAnswerView extends StatelessWidget {
-  const GuideAnswerView({super.key, required this.answer});
+  const GuideAnswerView({super.key, required this.answer, this.brief = false});
   final GuideAnswer answer;
+
+  /// Just the words: no next steps or scan time, where the page has them.
+  final bool brief;
 
   @override
   Widget build(BuildContext context) {
@@ -104,8 +69,6 @@ class GuideAnswerView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const GuideLabel(),
-        const SizedBox(height: Space.l),
         if (score == null)
           summary
         else
@@ -138,17 +101,17 @@ class GuideAnswerView extends StatelessWidget {
           const SizedBox(height: Space.xl),
           Text(a.footnote!, style: t.bodySmall?.copyWith(height: 1.45)),
         ],
-        if (a.actions.isNotEmpty) ...[
+        if (a.actions.isNotEmpty && !brief) ...[
           const SizedBox(height: Space.m),
           Wrap(
             spacing: Space.s,
             children: [for (final x in a.actions) _ActionButton(action: x)],
           ),
         ],
-        if (a.basedOn.isNotEmpty) ...[
+        if (a.basedOn.isNotEmpty && !brief) ...[
           SizedBox(height: a.actions.isEmpty ? Space.l : Space.xs),
           Text(
-            a.basedOn.join(' · '),
+            a.basedOn.join(', '),
             style: t.labelMedium?.copyWith(fontSize: 12.5),
           ),
         ],
@@ -168,7 +131,11 @@ class _SectionView extends StatelessWidget {
     final items = <Widget>[];
     for (final item in section.items) {
       items.add(switch (item) {
-        GuideCodeItem() => _CodeEntry(item: item),
+        GuideCodeItem() => FaultCodeTile(
+          dtc: item.code,
+          showStatus: true,
+          fromGuide: true,
+        ),
         GuideStepItem() => _StepEntry(number: ++step, item: item),
         GuideFactItem() => InfoRow(
           label: item.label,
@@ -187,14 +154,15 @@ class _SectionView extends StatelessWidget {
         children: [
           Semantics(
             header: true,
-            child: Text(
-              section.title,
-              style: t.titleSmall?.copyWith(color: AppColors.muted),
-            ),
+            child: Text(section.title, style: t.titleMedium),
           ),
           const SizedBox(height: Space.m),
           for (var i = 0; i < items.length; i++) ...[
-            if (i > 0)
+            if (i > 0 &&
+                section.items[i - 1] is GuideCodeItem &&
+                section.items[i] is GuideCodeItem)
+              const Divider(height: 1, thickness: 1)
+            else if (i > 0)
               SizedBox(height: _gap(section.items[i - 1], section.items[i])),
             items[i],
           ],
@@ -209,69 +177,6 @@ class _SectionView extends StatelessWidget {
     if (a is GuideFactItem && b is GuideFactItem) return 0;
     if (a is GuideBulletItem && b is GuideBulletItem) return Space.s;
     return Space.m;
-  }
-}
-
-/// One fault code: tap for the full fault page.
-class _CodeEntry extends StatelessWidget {
-  const _CodeEntry({required this.item});
-  final GuideCodeItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final c = item.code;
-    final g = item.guidance;
-    return MergeSemantics(
-      child: MghCard(
-        tone: CardTone.raised,
-        radius: Radii.control,
-        padding: const EdgeInsets.fromLTRB(Space.l, 14, Space.s, 14),
-        onTap: () => FaultDetailScreen.open(context, c),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: Space.s,
-                    runSpacing: Space.xs,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        c.code,
-                        style: t.titleMedium?.copyWith(
-                          color: AppColors.ink,
-                          fontFeatures: AppTheme.tabular,
-                        ),
-                      ),
-                      _Badge(g.level.label, color: _levelColor(g.level)),
-                      if (c.status != DtcStatus.stored) _Badge(c.status.label),
-                    ],
-                  ),
-                  const SizedBox(height: Space.xs + 2),
-                  Text(
-                    item.meaning,
-                    style: t.bodyMedium?.copyWith(
-                      color: item.described ? AppColors.body : AppColors.muted,
-                      height: 1.4,
-                    ),
-                  ),
-                  const SizedBox(height: Space.xs),
-                  Text(
-                    '${g.family} · ${g.level.summary}',
-                    style: t.bodySmall?.copyWith(height: 1.4),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: Space.xs),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.faint),
-          ],
-        ),
-      ),
-    );
   }
 }
 
@@ -347,10 +252,7 @@ class _ReadingEntry extends StatelessWidget {
       catalog.MetricStatus.unknown => (AppColors.muted, 'No verdict'),
     };
     return MergeSemantics(
-      child: MghCard(
-        tone: CardTone.raised,
-        radius: Radii.control,
-        padding: const EdgeInsets.fromLTRB(Space.l, 14, Space.s, 14),
+      child: InkWell(
         onTap: () => MetricDetailScreen.open(context, r.key),
         child: Row(
           children: [
@@ -442,7 +344,7 @@ class _Bullet extends StatelessWidget {
   }
 }
 
-/// A quiet next step. The page's one gold button lives in the summary card.
+/// A quiet next step inside an answer.
 class _ActionButton extends StatelessWidget {
   const _ActionButton({required this.action});
   final GuideAction action;
@@ -453,7 +355,7 @@ class _ActionButton extends StatelessWidget {
     final (icon, label, onTap) = switch (action) {
       GuideAction.connect => (
         Icons.bluetooth_searching_rounded,
-        'Connect My IQ',
+        'Connect scanner',
         () => ConnectScreen.open(context),
       ),
       GuideAction.scan => (Icons.search_rounded, 'Scan for codes', faults.scan),

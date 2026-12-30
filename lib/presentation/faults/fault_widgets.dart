@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../dtc/dtc_guidance.dart';
 import '../widgets/design_system.dart';
+import 'guidance_style.dart';
 
 // Small building blocks shared by the Faults screens.
 
@@ -9,47 +11,64 @@ import '../widgets/design_system.dart';
 bool largeText(BuildContext context) =>
     MediaQuery.textScalerOf(context).scale(10) > 15;
 
-/// A rounded square holding a status icon on a soft tint of its colour.
-/// Decorative: the words beside it carry the meaning.
-class StatusIconWell extends StatelessWidget {
-  const StatusIconWell({
-    super.key,
-    required this.icon,
-    this.color,
-    this.size = 48,
-  });
-
-  final IconData icon;
-
-  /// A status colour, or null for a neutral raised well.
-  final Color? color;
+/// How urgent a code is, in words beside its status colour and icon.
+class UrgencyLabel extends StatelessWidget {
+  const UrgencyLabel(this.level, {super.key, this.size = 14});
+  final GuidanceLevel level;
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    final r = BorderRadius.circular(Radii.control);
-    final c = color;
-    return ExcludeSemantics(
-      child: SizedBox.square(
-        dimension: size,
-        child: CustomPaint(
-          foregroundPainter: HairlinePainter(borderRadius: r),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: r,
-              color: c == null
-                  ? AppColors.surfaceRaised
-                  : c.withValues(alpha: 0.12),
+    final color = guidanceColor(level);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          guidanceIcon(level),
+          size: MediaQuery.textScalerOf(context).scale(size + 2),
+          color: color,
+        ),
+        const SizedBox(width: Space.xs),
+        Flexible(
+          child: Text(
+            level.label,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              fontSize: size,
+              color: color,
+              fontWeight: FontWeight.w600,
             ),
-            child: Icon(icon, size: size * 0.5, color: c ?? AppColors.muted),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// One bulleted line.
+class BulletLine extends StatelessWidget {
+  const BulletLine(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.bodyLarge;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: Space.s),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ExcludeSemantics(
+            child: Text('•', style: style?.copyWith(color: AppColors.muted)),
+          ),
+          const SizedBox(width: Space.m),
+          Expanded(child: Text(text, style: style)),
+        ],
       ),
     );
   }
 }
 
-/// A leading visual (icon well, score ring) beside a block of text. Above
+/// A leading visual (icon, score ring) beside a block of text. Above
 /// 150 % text it sits above the text instead, so the words keep the full
 /// width rather than breaking mid-word.
 class LeadingLayout extends StatelessWidget {
@@ -79,10 +98,6 @@ class LeadingLayout extends StatelessWidget {
     );
   }
 }
-
-/// A tag whose words are the status itself ("Check-engine light on"). A
-/// [Pill] now wraps onto a second line rather than cut those words short.
-typedef StatusTag = Pill;
 
 /// A fact row on the Faults screens. An [InfoRow] now stacks its value under
 /// the label above 150 % text (and always with `stacked: true`), so this is

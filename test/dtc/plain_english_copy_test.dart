@@ -24,14 +24,14 @@ void main() {
     );
     expect(
       DtcStatus.pending.description,
-      'Seen once – the car is checking whether it comes back',
+      'Seen once. The car is checking whether it comes back',
     );
     // As the Faults list explains them: never "can't be cleared by a scan
     // tool".
     expect(
       DtcStatus.permanent.description,
-      'Stays until the car’s own self-tests show the fault is fixed – '
-      'clearing codes doesn’t remove it',
+      'Stays until the car’s own self-tests show the fault is fixed. '
+      'Clearing codes doesn’t remove it',
     );
   });
 

@@ -13,12 +13,12 @@ export 'guide_facts.dart';
 /// The questions the built-in guide answers. The same questions are always
 /// offered; what changes is the answer.
 enum GuideQuestion {
-  codes('What do my codes mean?'),
   checkFirst('What should I check first?'),
-  safety('Is it safe to keep driving?'),
-  cost('Could this be expensive?'),
-  readiness('Is my car ready for an inspection?'),
-  readings('What do these readings mean?');
+  safety('Is it safe to drive?'),
+  cost('What will it cost to fix?'),
+  codes('What do my codes mean?'),
+  readiness('Is it ready for an inspection?'),
+  readings('Are the live readings normal?');
 
   const GuideQuestion(this.text);
   final String text;
@@ -157,13 +157,13 @@ class GuideAnswer {
 /// nothing unknown is ever presented as fine.
 abstract final class MechanicGuide {
   /// Shown on every answer.
-  static const label = 'Built-in guide – general information, not a diagnosis';
+  static const label = 'General information, not a diagnosis';
 
   /// Shown once under the questions.
   static const disclaimer =
       'Answers come from your scan and the app’s built-in knowledge, worked '
-      'out on this phone. They’re general information, not a diagnosis – '
-      'have a qualified mechanic inspect your car before you replace parts, '
+      'out on this phone. They’re general information, not a diagnosis. '
+      'Have a qualified mechanic inspect your car before you replace parts, '
       'or if you’re worried about safety.';
 
   static GuideAnswer answer(
@@ -178,6 +178,11 @@ abstract final class MechanicGuide {
     GuideQuestion.readiness => _readiness(facts),
     GuideQuestion.readings => _readings(facts),
   };
+
+  /// The code to lead with: [focusCode] when the car reported it, else the
+  /// most urgent one. Null when there are none.
+  static DiagnosticTroubleCode? leadCode(GuideFacts f, {String? focusCode}) =>
+      _ordered(f, focusCode, withPermanent: true).firstOrNull;
 
   static List<GuideAnswer> answerAll(GuideFacts facts, {String? focusCode}) => [
     for (final q in GuideQuestion.values)
@@ -201,11 +206,11 @@ abstract final class MechanicGuide {
         q,
         f,
         sections: const [
-          GuideSection('About fault codes', [
+          GuideSection('About codes', [
             GuideTextItem(
-              'A fault code like P0301 means one of your car’s computers saw '
+              'A code like P0301 means one of your car’s computers saw '
               'something out of range during a self-test. The letter shows the '
-              'area – P for engine and transmission, B for body, C for '
+              'area: P for engine and transmission, B for body, C for '
               'chassis, U for communication between modules.',
             ),
             GuideTextItem(
@@ -231,15 +236,15 @@ abstract final class MechanicGuide {
         question: q,
         tone: clean ? GuideTone.good : GuideTone.notice,
         headline: clean
-            ? 'No fault codes'
+            ? 'No codes found'
             : complete
             ? 'No codes returned'
             : 'No stored codes',
         summary: clean
-            ? 'Your car didn’t report any stored or pending fault codes.'
+            ? 'Your car didn’t report any stored or pending codes.'
             : complete
-            ? 'No codes came back, but your car’s own report doesn’t match – '
-                  'see the note below.'
+            ? 'No codes came back, but your car’s own report doesn’t match. '
+                  'See the note below.'
             : 'No stored codes were reported, but your car didn’t answer the '
                   'request for pending codes, so those are unknown.',
         sections: const [_whatCodesCover],
@@ -271,7 +276,7 @@ abstract final class MechanicGuide {
           : '${codes.length} codes found',
       summary:
           'Your car reported $count. Each one points to a system that failed '
-          'a self-test – here’s what they mean, most urgent first.',
+          'a self-test. Here’s what they mean, most urgent first.',
       sections: sections,
       notes: [
         if (!complete)
@@ -297,9 +302,9 @@ abstract final class MechanicGuide {
         : 'Your car didn’t report any stored codes or answer the request for '
               'pending ones';
     final what = one
-        ? 'a permanent code – a fault its own self-tests haven’t yet '
+        ? 'a permanent code: a fault its own self-tests haven’t yet '
               'confirmed is fixed'
-        : 'permanent codes – faults its own self-tests haven’t yet confirmed '
+        : 'permanent codes: faults its own self-tests haven’t yet confirmed '
               'are fixed';
     return GuideAnswer(
       question: GuideQuestion.codes,
@@ -321,7 +326,7 @@ abstract final class MechanicGuide {
 
   static const _permanentMeaning =
       'A permanent code stays until the car’s own self-tests confirm the '
-      'fault is fixed – clearing the codes doesn’t remove it. Once the fault '
+      'fault is fixed. Clearing the codes doesn’t remove it. Once the fault '
       'is repaired, the code goes after the self-test for it has run and '
       'passed, which can take a few drives.';
 
@@ -356,7 +361,7 @@ abstract final class MechanicGuide {
 
   static const _whatCodesCover = GuideSection('What the scan covers', [
     GuideTextItem(
-      'Fault codes come from your car’s engine, transmission and emissions '
+      'Codes come from your car’s engine, transmission and emissions '
       'computers. They don’t cover wear such as tyres, brakes or suspension, '
       'so a clean scan isn’t a full safety check.',
     ),
@@ -368,7 +373,7 @@ abstract final class MechanicGuide {
     meaning:
         c.description ??
         (c.definitionType == DtcDefinitionType.manufacturer
-            ? 'Manufacturer-specific code – its meaning depends on the make.'
+            ? 'Manufacturer-specific code. Its meaning depends on the make.'
             : 'This code isn’t in the app’s list of generic codes.'),
   );
 
@@ -413,7 +418,7 @@ abstract final class MechanicGuide {
       [
         const GuideTextItem(
           'Your car saved these readings at that moment. They help a '
-          'mechanic recreate the conditions – they aren’t live.',
+          'mechanic recreate the conditions. They aren’t live.',
         ),
         ...facts,
       ],
@@ -462,9 +467,9 @@ abstract final class MechanicGuide {
         tone: alerts.isNotEmpty ? GuideTone.caution : GuideTone.neutral,
         headline: rescan ? 'Scan again first' : 'Scan for codes first',
         summary: rescan
-            ? 'Your car didn’t answer the fault-code request. Read the codes '
-                  'first – they’re the best guide to where to start.'
-            : 'Start by reading the fault codes – they’re the best guide to '
+            ? 'Your car didn’t answer the request for codes. Read the codes '
+                  'first. They’re the best guide to where to start.'
+            : 'Start by reading the codes. They’re the best guide to '
                   'where to look. Scanning only reads; it never changes '
                   'anything in your car.',
         sections: [
@@ -507,7 +512,7 @@ abstract final class MechanicGuide {
       if (g.level != GuidanceLevel.stopAndInspect) continue;
       add(
         GuideStepItem(
-          'Stop safely and check it: ${c.code} – ${g.family}',
+          'Stop safely and check ${c.code}: ${g.family}',
           detail: g.safetyNote,
         ),
         'Start with ${c.code}: ${g.family}',
@@ -558,7 +563,7 @@ abstract final class MechanicGuide {
       add(
         GuideStepItem(
           'Have ${_list([for (final c in group) c.code])} '
-          '${kept ? 'checked' : 'diagnosed'} – $family',
+          '${kept ? 'checked' : 'diagnosed'}: $family',
           detail: '${why}A workshop usually checks: ${_list(g.commonAreas)}.',
           who: GuideWho.workshop,
         ),
@@ -590,7 +595,7 @@ abstract final class MechanicGuide {
         tone: GuideTone.neutral,
         headline: 'Nothing specific from this scan',
         summary: f.scanState == FaultScanState.complete
-            ? 'No fault codes and nothing outside typical, so there’s no '
+            ? 'No codes and nothing outside typical, so there’s no '
                   'particular place to start. If something doesn’t feel right, '
                   'these help.'
             : 'No stored codes, but pending codes couldn’t be read. If '
@@ -598,8 +603,8 @@ abstract final class MechanicGuide {
         sections: const [
           GuideSection('If something doesn’t feel right', [
             GuideBulletItem(
-              'Note when it happens – from cold, under load or at a certain '
-              'speed – and scan again while it’s happening. Pending codes '
+              'Note when it happens (from cold, under load or at a certain '
+              'speed) and scan again while it’s happening. Pending codes '
               'can appear before the warning light does.',
             ),
           ]),
@@ -614,8 +619,8 @@ abstract final class MechanicGuide {
         const GuideStepItem(
           'Keep the codes stored until a mechanic has seen them',
           detail:
-              'They help the mechanic find the cause. This app reads codes '
-              'but never clears them.',
+              'They help the mechanic find the cause. Clear them once the '
+              'fault is fixed.',
         ),
       );
     }
@@ -634,7 +639,7 @@ abstract final class MechanicGuide {
           ? (f.changedSinceScan
                 ? 'Your last scan found no codes, but your car’s report has '
                       'changed since. Here’s where to start.'
-                : 'No fault codes, but your car’s report needs a closer look. '
+                : 'No codes, but your car’s report needs a closer look. '
                       'Here’s where to start.')
           : 'Work through these in order. The most urgent come first, and '
                 'the ones you can do yourself are marked.',
@@ -658,10 +663,7 @@ abstract final class MechanicGuide {
       'Check the engine oil and coolant levels with the engine off and cool, '
       'on level ground.',
     ),
-    GuideBulletItem(
-      'Check tyre pressures while the tyres are cold – your IQ’s inflator can '
-      'top them up.',
-    ),
+    GuideBulletItem('Check tyre pressures while the tyres are cold.'),
   ]);
 
   // ------------------------------------------------------------- safety --
@@ -728,7 +730,7 @@ abstract final class MechanicGuide {
       return make(
         GuideTone.caution,
         'Inspect promptly',
-        'Limit driving and get it checked soon – this kind of fault can '
+        'Limit driving and get it checked soon. This kind of fault can '
             'affect how the car drives or cause further damage. If the car '
             'feels unsafe, don’t drive it.',
       );
@@ -765,10 +767,10 @@ abstract final class MechanicGuide {
             ? 'The check-engine light is on but the codes haven’t been read. '
                   'Drive gently and get the codes read soon.'
             : f.scanned
-            ? 'Your car didn’t answer the fault-code request, so the guide '
+            ? 'Your car didn’t answer the request for codes, so the app '
                   'can’t judge this. If a warning light is on or the car feels '
                   'wrong, treat it as a fault until it’s checked.'
-            : 'The codes haven’t been read, so the guide can’t judge this yet. '
+            : 'The codes haven’t been read, so the app can’t judge this yet. '
                   'If a warning light is on or the car feels wrong, treat it as '
                   'a fault until it’s checked.',
       );
@@ -788,8 +790,8 @@ abstract final class MechanicGuide {
       return make(
         GuideTone.notice,
         'Keep an eye on it',
-        'No fault codes, but ${unusual.length == 1 ? 'a reading is' : 'some readings are'} '
-            'outside what’s typical. It isn’t usually urgent – see what to '
+        'No codes, but ${unusual.length == 1 ? 'a reading is' : 'some readings are'} '
+            'outside what’s typical. It isn’t usually urgent. See what to '
             'watch for below.',
       );
     }
@@ -797,8 +799,8 @@ abstract final class MechanicGuide {
     return make(
       GuideTone.good,
       'No warning signs found',
-      'Your scan found no fault codes'
-          '${judged ? ' and none of the readings the guide can judge are outside typical' : ''}. '
+      'Your scan found no codes'
+          '${judged ? ' and none of the readings the app can judge are outside typical' : ''}. '
           'The app can’t check tyres, brakes, steering or fluid levels, so if '
           'anything feels, sounds or smells wrong, get it checked.',
     );
@@ -810,7 +812,7 @@ abstract final class MechanicGuide {
       'hot',
     ),
     GuideBulletItem(
-      'the check-engine light starts flashing – that usually means a severe '
+      'the check-engine light starts flashing, which usually means a severe '
       'misfire',
     ),
     GuideBulletItem(
@@ -833,7 +835,7 @@ abstract final class MechanicGuide {
         GuideTextItem(
           DtcGuidance.forCode(e.value.first).safetyNote,
           title:
-              '${e.value.map(name).join(', ')} · '
+              '${e.value.map(name).join(', ')}: '
               '${DtcGuidance.forCode(e.value.first).level.label}',
         ),
     ];
@@ -846,15 +848,15 @@ abstract final class MechanicGuide {
     if (f.scanning) return _reading(q, f);
     const drivers = GuideSection('What the cost depends on', [
       GuideBulletItem(
-        'Finding the cause – diagnosis takes time, and workshops often charge '
+        'Finding the cause: diagnosis takes time, and workshops often charge '
         'for it separately.',
       ),
       GuideBulletItem(
-        'Which part has failed – a code narrows it down to an area, not a '
+        'Which part has failed: a code narrows it down to an area, not a '
         'part. Some parts are quick to replace; others take hours to reach.',
       ),
       GuideBulletItem(
-        'How soon it’s fixed – some faults cause more damage the longer '
+        'How soon it’s fixed: some faults cause more damage the longer '
         'they’re left.',
       ),
     ]);
@@ -871,12 +873,12 @@ abstract final class MechanicGuide {
         tone: clean ? GuideTone.good : GuideTone.neutral,
         headline: clean ? 'No repair to price' : 'Not known yet',
         summary: clean
-            ? 'Your scan found no fault codes, so there’s nothing specific to '
+            ? 'Your scan found no codes, so there’s nothing specific to '
                   'price. Servicing on time is still the best way to avoid '
                   'surprise bills.'
             : complete
-            ? 'No codes came back, but your car’s own report doesn’t match – '
-                  'see the note below. Scan again before you rule anything out.'
+            ? 'No codes came back, but your car’s own report doesn’t match. '
+                  'See the note below. Scan again before you rule anything out.'
             : 'No stored codes were found, but pending codes couldn’t be read. '
                   'Scan again before you rule anything out.',
         notes: f.crossChecks,
@@ -902,7 +904,7 @@ abstract final class MechanicGuide {
       tone: GuideTone.neutral,
       headline: 'Depends on the diagnosis',
       summary:
-          'The guide can’t price a repair. A code points to a system, not a '
+          'The app can’t price a repair. A code points to a system, not a '
           'failed part, so the cost depends on what a mechanic finds.',
       sections: [
         drivers,
@@ -910,7 +912,7 @@ abstract final class MechanicGuide {
           for (final e in groups.entries)
             GuideTextItem(
               '${_sentence(_list(DtcGuidance.forCode(e.value.first).commonAreas))}.',
-              title: '${e.value.map((c) => c.code).join(', ')} · ${e.key}',
+              title: '${e.value.map((c) => c.code).join(', ')}: ${e.key}',
             ),
         ]),
         if (early.isNotEmpty) GuideSection('Fixing it early', early),
@@ -921,15 +923,15 @@ abstract final class MechanicGuide {
           ),
           GuideBulletItem(
             f.freezeFrame == null
-                ? 'Show the mechanic your diagnostic report – it lists the '
+                ? 'Show the mechanic your diagnostic report. It lists the '
                       'codes and your car’s readings.'
-                : 'Show the mechanic your diagnostic report – it lists the '
+                : 'Show the mechanic your diagnostic report. It lists the '
                       'codes and the readings your car saved when the fault '
                       'appeared.',
           ),
           if (f.codes.isNotEmpty)
             const GuideBulletItem(
-              'Keep the codes stored until then – they help the mechanic find '
+              'Keep the codes stored until then. They help the mechanic find '
               'the cause.',
             ),
         ]),
@@ -957,9 +959,9 @@ abstract final class MechanicGuide {
         tone: GuideTone.neutral,
         headline: 'Not known yet',
         summary: f.connected
-            ? 'Scan for codes and the guide will read your car’s readiness '
+            ? 'Scan for codes and the app will read your car’s readiness '
                   'self-tests at the same time.'
-            : 'Connect your scanner and scan for codes – your car’s readiness '
+            : 'Connect your scanner and scan for codes. Your car’s readiness '
                   'self-tests are read at the same time.',
         sections: const [about],
         actions: f.connected
@@ -983,9 +985,9 @@ abstract final class MechanicGuide {
             : GuideTone.neutral,
         headline: 'Not reported',
         summary:
-            'Your car didn’t report its readiness self-tests, so the guide '
+            'Your car didn’t report its readiness self-tests, so the app '
             'can’t say whether they’ve finished.'
-            '${lightOn ? ' The check-engine light is on – get the fault fixed before an inspection.' : ''}'
+            '${lightOn ? ' The check-engine light is on. Get the fault fixed before an inspection.' : ''}'
             '${kept == null ? '' : ' $kept'}',
         sections: const [about],
         footnote: inspections,
@@ -1002,7 +1004,7 @@ abstract final class MechanicGuide {
     final summary = [
       if (waiting.isNotEmpty)
         '${waiting.length == 1 ? 'One self-test hasn’t' : '${waiting.length} self-tests haven’t'} '
-            'finished yet. That isn’t a fault – they finish as you drive – '
+            'finished yet. That isn’t a fault. They finish as you drive, '
             'but an emissions check that reads the diagnostic port may not '
             'accept the car until they have.'
       else ...[
@@ -1012,7 +1014,7 @@ abstract final class MechanicGuide {
               'that reads the diagnostic port looks for.',
       ],
       if (lightOn)
-        'The check-engine light is on – get the fault fixed before an '
+        'The check-engine light is on. Get the fault fixed before an '
             'inspection.',
       ?kept,
     ].join(' ');
@@ -1035,7 +1037,7 @@ abstract final class MechanicGuide {
           : GuideTone.notice,
       headline:
           '${waiting.isEmpty ? 'All $total tests ready' : '${total - waiting.length} of $total tests ready'}'
-          '${lightOn ? ' · light on' : ''}',
+          '${lightOn ? ', light on' : ''}',
       summary: summary,
       sections: [
         if (waiting.isNotEmpty)
@@ -1075,7 +1077,7 @@ abstract final class MechanicGuide {
     return also
         ? 'It also still keeps $which, which that check may not accept '
               'either until its self-tests confirm the fix.'
-        : 'Your car still keeps $which – an emissions check that reads the '
+        : 'Your car still keeps $which. An emissions check that reads the '
               'diagnostic port may not accept the car until its self-tests '
               'confirm the fix.';
   }
@@ -1085,7 +1087,7 @@ abstract final class MechanicGuide {
   static GuideAnswer _readings(GuideFacts f) {
     const q = GuideQuestion.readings;
     const parked =
-        'Check readings with the car parked and the handbrake on – never '
+        'Check readings with the car parked and the handbrake on, never '
         'while driving.';
     final rs = f.readings;
     if (rs.isEmpty) {
@@ -1094,13 +1096,13 @@ abstract final class MechanicGuide {
         tone: GuideTone.neutral,
         headline: f.connected ? 'Waiting for readings' : 'Connect to see them',
         summary: !f.connected
-            ? 'The guide explains any live reading that’s outside what’s '
+            ? 'The app explains any live reading that’s outside what’s '
                   'typical. Connect your scanner to see your car’s readings.'
             : f.staleReadings > 0
             ? 'Your last readings are out of date. Check the scanner is still '
                   'plugged in and the ignition is on.'
-            : 'Live readings appear once the scanner starts reading them – '
-                  'the Dashboard shows them as they arrive.',
+            : 'Live readings appear once the scanner starts reading them. '
+                  'The Live data tab shows them as they arrive.',
         actions: f.connected ? const [] : const [GuideAction.connect],
         footnote: parked,
         basedOn: _basis(f),
@@ -1113,8 +1115,8 @@ abstract final class MechanicGuide {
     final notes = [
       if (unjudged > 0)
         '${_plural(unjudged, 'other reading')} ${unjudged == 1 ? 'has' : 'have'} '
-            'no range that suits every car, so the guide shows '
-            '${unjudged == 1 ? 'it' : 'them'} on the Dashboard without a verdict.',
+            'no range that suits every car, so the app shows '
+            '${unjudged == 1 ? 'it' : 'them'} in Live data without a verdict.',
       if (f.engineRunning == false)
         'Judged with the engine off. Some readings, such as airflow and fuel '
             'trims, only mean something with the engine running.',
@@ -1132,8 +1134,8 @@ abstract final class MechanicGuide {
         headline: '${_plural(out.length, 'reading')} outside typical',
         summary:
             '${out.length == 1 ? 'This reading is' : 'These readings are'} '
-            'outside what’s typical for most cars. That isn’t a diagnosis – '
-            'here’s what ${out.length == 1 ? 'it means' : 'each one means'} '
+            'outside what’s typical for most cars. That isn’t a diagnosis. '
+            'Here’s what ${out.length == 1 ? 'it means' : 'each one means'} '
             'and when to worry.',
         sections: [
           GuideSection('Outside typical', [
@@ -1153,9 +1155,9 @@ abstract final class MechanicGuide {
         tone: GuideTone.good,
         headline: 'Nothing to flag',
         summary: typical.length == 1
-            ? 'The one reading the guide can check isn’t past a warning '
+            ? 'The one reading the app can check isn’t past a warning '
                   'limit.'
-            : 'None of the ${typical.length} readings the guide can check is '
+            : 'None of the ${typical.length} readings the app can check is '
                   'past a warning limit.',
         sections: [within],
         footnote: '${notes.isEmpty ? '' : '${notes.join(' ')} '}$parked',
@@ -1167,9 +1169,9 @@ abstract final class MechanicGuide {
       tone: GuideTone.neutral,
       headline: 'Nothing to judge yet',
       summary:
-          'None of your car’s current readings has a typical range the guide '
+          'None of your car’s current readings has a typical range the app '
           'can judge${f.engineRunning == false ? ' with the engine off' : ''}. '
-          'They’re still on the Dashboard, each with an explanation.',
+          'They’re still in Live data, each with an explanation.',
       footnote: parked,
       basedOn: _basis(f, readings: true),
     );
@@ -1182,7 +1184,7 @@ abstract final class MechanicGuide {
     tone: GuideTone.neutral,
     headline: 'Reading your codes…',
     summary:
-        'The scanner is reading your fault codes now. This answer updates '
+        'The scanner is reading your codes now. This answer updates '
         'when it’s done.',
     basedOn: _basis(f),
   );
@@ -1196,9 +1198,9 @@ abstract final class MechanicGuide {
     tone: GuideTone.neutral,
     headline: 'Codes not read yet',
     summary: f.connected
-        ? 'Scan for codes and the guide will answer this from what your car '
-              'reports. Scanning only reads – it never changes anything.'
-        : 'Connect your scanner and scan for codes, and the guide will answer '
+        ? 'Scan for codes and the app will answer this from what your car '
+              'reports. Scanning only reads. It never changes anything.'
+        : 'Connect your scanner and scan for codes, and the app will answer '
               'this from what your car reports.',
     sections: sections,
     actions: f.connected
@@ -1216,8 +1218,8 @@ abstract final class MechanicGuide {
     tone: f.milOn == true ? GuideTone.caution : GuideTone.neutral,
     headline: 'Codes couldn’t be read',
     summary:
-        'Your car didn’t answer the request for fault codes, so the guide '
-        'can’t say whether there are any. This is not an all-clear – check '
+        'Your car didn’t answer the request for codes, so the app '
+        'can’t say whether there are any. This is not an all-clear. Check '
         'the ignition is on, then scan again.',
     sections: sections,
     notes: f.crossChecks,

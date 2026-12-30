@@ -91,19 +91,30 @@ Future<void> pump(
 }
 
 void main() {
-  testWidgets('says plainly that the app never clears codes', (tester) async {
-    final (faults, _) = await scannedThenLive(tester);
-    await pump(tester, faults, const Scaffold(body: FaultsScreen()));
-    expect(
-      find.text(
-        'This app never clears codes. Leaving them stored helps your '
-        'mechanic diagnose the fault, and clearing also resets the emissions '
-        'self-tests.',
-      ),
-      findsOneWidget,
+  testWidgets('codes found: diagnose, clear and scan again are all offered', (
+    tester,
+  ) async {
+    final session = await tester.runAsync(
+      () => ready(SimulationScenario.checkEngine),
     );
-    expect(find.textContaining('in this version'), findsNothing);
-    expect(find.textContaining('not available'), findsNothing);
+    final faults = FaultScanController(
+      connection: readyConnection(session!),
+      telemetry: Telemetry(log: DiagnosticLog()),
+    );
+    await tester.runAsync(faults.scan);
+    await pump(tester, faults, const Scaffold(body: FaultsScreen()));
+    expect(find.text('Diagnose'), findsOneWidget);
+    expect(find.text('Clear codes'), findsOneWidget);
+    expect(find.text('Scan again'), findsOneWidget);
+    expect(find.textContaining('never clears'), findsNothing);
+    // The first code is on screen without scrolling.
+    expect(tester.getBottomLeft(find.text('P0301')).dy, lessThan(500));
+    await tester.ensureVisible(find.text('Clear codes'));
+    await tester.tap(find.text('Clear codes'));
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Clear 4 codes'), findsOneWidget);
   });
 
   testWidgets('a light that came on after a clean scan is shown on, and the '
@@ -122,8 +133,7 @@ void main() {
     expect(find.text('Check-engine light on'), findsOneWidget);
     expect(find.text('Check-engine light off'), findsNothing);
     expect(find.text('Scan out of date'), findsOneWidget);
-    expect(find.text('Scan complete'), findsNothing);
-    expect(find.text('No fault codes'), findsNothing);
+    expect(find.text('No codes found'), findsNothing);
     expect(
       find.textContaining('came on after the last scan at'),
       findsOneWidget,
@@ -145,14 +155,11 @@ void main() {
       const Scaffold(body: FaultsScreen()),
       live: live,
     );
-    expect(find.text('Scan complete'), findsOneWidget);
-    expect(find.text('No fault codes'), findsOneWidget);
+    expect(find.text('No codes found'), findsOneWidget);
     expect(find.text('Check-engine light off'), findsOneWidget);
   });
 
-  testWidgets('the guide’s scan card says the scan is out of date', (
-    tester,
-  ) async {
+  testWidgets('Diagnose says the scan is out of date', (tester) async {
     final (faults, live) = await scannedThenLive(
       tester,
       liveStatus: const MonitorStatus(milOn: true, dtcCount: 1),
@@ -167,12 +174,9 @@ void main() {
       ),
       live: live,
     );
-    expect(find.text('Your scan'), findsOneWidget);
-    expect(
-      find.textContaining('came on after the last scan at'),
-      findsOneWidget,
-    );
-    expect(find.text('No fault codes'), findsNothing);
+    expect(find.textContaining('came on after the last scan at'), findsWidgets);
+    expect(find.text('Scan again'), findsOneWidget);
+    expect(find.text('No codes found'), findsNothing);
     expect(find.text('Treat it as a fault'), findsOneWidget);
   });
 
@@ -194,10 +198,10 @@ void main() {
     const line =
         'Also a permanent code: it stays until the car’s self-tests confirm '
         'the fix.';
-    await pump(tester, faults, FaultDetailScreen(dtc: p0420, tabs: null));
+    await pump(tester, faults, FaultDetailScreen(dtc: p0420));
     expect(find.text(line), findsOneWidget);
 
-    await pump(tester, faults, FaultDetailScreen(dtc: p0301, tabs: null));
+    await pump(tester, faults, FaultDetailScreen(dtc: p0301));
     expect(find.text(line), findsNothing);
   });
 

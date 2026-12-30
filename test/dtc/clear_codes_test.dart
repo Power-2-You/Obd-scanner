@@ -11,7 +11,6 @@ import 'package:my_garage_hero_iq/obd/pids.dart';
 
 import '../support/simulator/simulated_elm327.dart';
 import '../support/simulator/simulated_transport.dart';
-import '../support/simulator/simulated_vehicle.dart';
 
 import '../obd/test_support.dart';
 

@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 
+import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
+
 import '../support/simulator/simulated_transport.dart';
 
 import '../widget/app_flow_test.dart' show boot, settle, shutdown;
 import 'screenshot_support.dart';
 
-/// Renders the Faults tab and fault detail to build/screenshots/faults-*.png
+/// Renders the Codes tab, a code and the scan's extra checks to build/screenshots/faults-*.png
 /// (see screenshot_support.dart). Skipped unless
 /// --dart-define=SCREENSHOTS=true.
 ///
@@ -34,7 +36,7 @@ void main() {
     await s.settings.completeOnboarding();
     unawaited(s.connection.connectSimulated(scenario));
     await settle(tester, steps: 40);
-    await tester.tap(find.text('Faults').last);
+    await tester.tap(find.text(HomeTabs.labels[HomeTabs.codes]).last);
     await settle(tester, steps: 12);
     final scan = find.text('Scan for codes');
     await tester.ensureVisible(scan);
@@ -77,7 +79,7 @@ void main() {
     size(tester, phone);
     await s.settings.completeOnboarding();
     await settle(tester, steps: 12);
-    await tester.tap(find.text('Faults').last);
+    await tester.tap(find.text(HomeTabs.labels[HomeTabs.codes]).last);
     await settle(tester, steps: 12);
     await captureScreen(tester, 'faults-not-connected');
     unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));
@@ -111,6 +113,11 @@ void main() {
     final s = await scanned(tester, SimulationScenario.recentlyCleared);
     await both(tester, 'faults-recently-cleared');
 
+    final readiness = find.text('Emissions readiness');
+    await tester.ensureVisible(readiness);
+    await tester.tap(readiness);
+    await settle(tester, steps: 12);
+    await captureScreen(tester, 'faults-readiness');
     final unfitted = find.text('Not fitted to this car (3)');
     await tester.ensureVisible(unfitted);
     await tester.tap(unfitted);
@@ -122,6 +129,21 @@ void main() {
     await tester.tap(evap);
     await settle(tester, steps: 8);
     await captureScreen(tester, 'faults-monitor-sheet');
+    tester.state<NavigatorState>(find.byType(Navigator).first)
+      ..pop()
+      ..pop();
+    await settle(tester, steps: 12);
+    for (final (title, name) in [
+      ('Used-car check', 'used-car'),
+      ('Since codes were cleared', 'since-cleared'),
+    ]) {
+      await tester.ensureVisible(find.text(title));
+      await tester.tap(find.text(title));
+      await settle(tester, steps: 12);
+      await captureScreen(tester, 'faults-$name');
+      await tester.pageBack();
+      await settle(tester, steps: 12);
+    }
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 
@@ -145,7 +167,7 @@ void main() {
     await s.settings.completeOnboarding();
     unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));
     await settle(tester, steps: 40);
-    await tester.tap(find.text('Faults').last);
+    await tester.tap(find.text(HomeTabs.labels[HomeTabs.codes]).last);
     await settle(tester, steps: 12);
     await captureScreen(tester, 'faults-200-before-scan');
     final scan = find.text('Scan for codes');
@@ -171,7 +193,7 @@ void main() {
       s.connection.connectSimulated(SimulationScenario.recentlyCleared),
     );
     await settle(tester, steps: 40);
-    await tester.tap(find.text('Faults').last);
+    await tester.tap(find.text(HomeTabs.labels[HomeTabs.codes]).last);
     await settle(tester, steps: 12);
     final scan = find.text('Scan for codes');
     await tester.ensureVisible(scan);

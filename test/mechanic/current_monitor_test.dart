@@ -9,7 +9,7 @@ import '../support/simulator/simulated_vehicle.dart';
 import '../history/report_rig.dart';
 
 /// One rule decides the check-engine light, the stored-code count and
-/// readiness for the Faults tab, the guide and reports: the newer of the
+/// readiness for the Codes tab, the guide and reports: the newer of the
 /// last scan and live data. A light that comes on after a clean scan is
 /// never hidden behind that scan's all-clear.
 void main() {
@@ -113,16 +113,16 @@ void main() {
 
     test('the light came on: one note, with the scan’s time', () {
       expect(notes(off, on1), [
-        'The check-engine light came on after the last scan at 2:31\u00a0PM – '
-            'scan again to read the new code.',
+        'The check-engine light came on after the last scan at 2:31\u00a0PM. '
+            'Scan again to read the new code.',
       ]);
       expect(
         notes(off, const MonitorStatus(milOn: true, dtcCount: 2)).single,
-        endsWith('scan again to read the new codes.'),
+        endsWith('Scan again to read the new codes.'),
       );
       expect(
         notes(off, const MonitorStatus(milOn: true, dtcCount: 0)).single,
-        endsWith('scan again to see what your car has stored.'),
+        endsWith('Scan again to see what your car has stored.'),
       );
     });
 
@@ -131,7 +131,7 @@ void main() {
         notes(on1, const MonitorStatus(milOn: false, dtcCount: 1), stored: 1),
         [
           'The check-engine light went off after the last scan at 2:31\u00a0PM. '
-              'That does not mean the fault is fixed – scan again to see what '
+              'That does not mean the fault is fixed. Scan again to see what '
               'is stored now.',
         ],
       );
@@ -142,7 +142,7 @@ void main() {
         notes(on1, const MonitorStatus(milOn: true, dtcCount: 2), stored: 1),
         [
           'Your car now reports 2 stored codes, 1 more than at the last scan '
-              'at 2:31\u00a0PM – scan again to read it.',
+              'at 2:31\u00a0PM. Scan again to read it.',
         ],
       );
       expect(
@@ -153,7 +153,7 @@ void main() {
         ),
         [
           'Your car now reports no stored codes, 2 fewer than at the last '
-              'scan at 2:31\u00a0PM – scan again to see what is stored now.',
+              'scan at 2:31\u00a0PM. Scan again to see what is stored now.',
         ],
       );
     });
@@ -254,7 +254,7 @@ void main() {
       for (final a in MechanicGuide.answerAll(facts)) {
         if (a.question == GuideQuestion.readings) continue; // readings only
         expect(a.tone, isNot(GuideTone.good), reason: a.question.text);
-        expect(a.headline, isNot('No fault codes'));
+        expect(a.headline, isNot('No codes found'));
         expect(a.headline, isNot('No warning signs found'));
       }
 
@@ -286,7 +286,7 @@ void main() {
       expect(cost.headline, 'Not known yet');
 
       final readiness = MechanicGuide.answer(GuideQuestion.readiness, facts);
-      expect(readiness.headline, endsWith('· light on'));
+      expect(readiness.headline, endsWith(', light on'));
     });
 
     test(
@@ -393,7 +393,7 @@ void main() {
       expect(facts.crossChecks, isEmpty);
       expect(
         MechanicGuide.answer(GuideQuestion.codes, facts).headline,
-        'No fault codes',
+        'No codes found',
       );
     });
   });

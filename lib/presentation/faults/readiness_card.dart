@@ -45,7 +45,7 @@ class ReadinessCard extends StatefulWidget {
 
   /// Shown on the card whenever a test hasn't finished.
   static const String notReadyMeaning =
-      '“Not ready” means a test hasn’t finished yet – not that it failed. '
+      '“Not ready” means a test hasn’t finished yet, not that it failed. '
       'Tap one to see what it needs.';
 
   @override
@@ -264,7 +264,7 @@ class _MonitorSheet extends StatelessWidget {
               const SizedBox(height: Space.xl),
               const InfoNote(
                 text:
-                    '“Not ready” means the test hasn’t finished yet – not '
+                    '“Not ready” means the test hasn’t finished yet, not '
                     'that it failed. Drive as you normally would; there’s no '
                     'need to watch the app. Scan again once you’re parked.',
               ),
@@ -334,7 +334,7 @@ class _NotReported extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               'Your car didn’t report its emissions self-tests, so '
-              'readiness is unknown – which isn’t the same as ready.',
+              'readiness is unknown, which isn’t the same as ready.',
               style: text.bodySmall,
             ),
           ],

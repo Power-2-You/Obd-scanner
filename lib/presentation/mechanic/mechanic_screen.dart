@@ -4,12 +4,11 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
 import '../../mechanic/mechanic_guide.dart';
 import '../../mechanic/mechanic_guide_controller.dart';
-import '../motion/motion.dart';
 import 'mechanic_guide_view.dart';
 
-/// Diagnose: the built-in guide, which answers plain-English
-/// questions from the scan and the app's own knowledge, on the phone and
-/// offline.
+/// Diagnose: what's wrong, what to check first, whether to drive, the cost
+/// and inspection readiness, worked out on the phone from the scan and the
+/// app's own knowledge. The first answer is open from the start.
 class MechanicScreen extends StatefulWidget {
   const MechanicScreen({super.key});
 
@@ -21,11 +20,17 @@ class MechanicScreen extends StatefulWidget {
 }
 
 class _MechanicScreenState extends State<MechanicScreen> {
-  final _guideKeys = {for (final q in GuideQuestion.values) q: GlobalKey()};
-  final _open = <GuideQuestion>{};
+  final _open = {GuideQuestion.checkFirst};
+  final _scroll = ScrollController();
 
-  /// A code asked about from another screen, explained first by the guide.
+  /// A code asked about from its own page: shown first.
   String? _focusCode;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   void _toggle(GuideQuestion q) {
     setState(() {
@@ -33,49 +38,37 @@ class _MechanicScreenState extends State<MechanicScreen> {
     });
   }
 
-  /// A code passed from another screen (a fault's detail page): open the
-  /// guide's answers about codes, with that code first, and bring them into
-  /// view.
-  void _answerInGuide(String code) {
+  void _focus(String code) {
     _focusCode = MechanicGuide.codeIn(code);
-    _open
-      ..add(GuideQuestion.codes)
-      ..add(GuideQuestion.checkFirst);
+    _open.add(GuideQuestion.checkFirst);
+    // The code leads the page.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final target = _guideKeys[GuideQuestion.codes]!.currentContext;
-      if (!mounted || target == null) return;
-      Scrollable.ensureVisible(
-        target,
-        alignment: 0.05,
-        duration: Motion.of(context, Motion.base),
-        curve: Motion.enter,
-      );
+      if (_scroll.hasClients) _scroll.jumpTo(0);
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final code = context.watch<MechanicGuideController>().takeCode();
-    if (code != null) _answerInGuide(code);
+    if (code != null) _focus(code);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Diagnose')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: Space.xl),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SizedBox(height: Space.s),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.screen),
-              child: MechanicGuideView(
-                open: _open,
-                onToggle: _toggle,
-                focusCode: _focusCode,
-                keyFor: (q) => _guideKeys[q]!,
-              ),
-            ),
-          ],
+      body: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          controller: _scroll,
+          padding: const EdgeInsets.fromLTRB(
+            Space.screen,
+            Space.s,
+            Space.screen,
+            Space.xl,
+          ),
+          child: MechanicGuideView(
+            open: _open,
+            onToggle: _toggle,
+            focusCode: _focusCode,
+          ),
         ),
       ),
     );

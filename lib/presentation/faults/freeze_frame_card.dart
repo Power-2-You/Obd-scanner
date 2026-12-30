@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
+import '../../device/connection_controller.dart';
 import '../../mechanic/fault_format.dart';
 import '../../dtc/freeze_frame.dart';
 import '../../obd/metric_catalog.dart' as catalog;
@@ -18,22 +20,32 @@ class FreezeFrameCard extends StatelessWidget {
   const FreezeFrameCard({
     super.key,
     required this.frame,
-    required this.code,
+    this.code,
     this.twoBanks = false,
   });
 
   final FreezeFrame frame;
 
-  /// The code being viewed.
-  final String code;
+  /// The code being viewed; null on the freeze frame's own page.
+  final String? code;
 
   /// The car has a second bank of cylinders (it reports bank 2's fuel
   /// trims), so bank 1's trims say "bank 1" even when the frame holds only
   /// theirs.
   final bool twoBanks;
 
+  /// Whether the connected car reports a second bank's fuel trims, so its
+  /// frame's bank 1 trims are named as bank 1's. Call from build.
+  static bool hasTwoBanks(BuildContext context) =>
+      context.select<ConnectionController, bool>((c) {
+        final supported = c.session?.supported;
+        return supported != null &&
+            (supported.supports(Pids.stftB2) ||
+                supported.supports(Pids.ltftB2));
+      });
+
   /// Whether [frame] was stored with [code].
-  static bool belongsTo(FreezeFrame frame, String code) =>
+  static bool belongsTo(FreezeFrame frame, String? code) =>
       frame.triggerCode == code;
 
   /// Section title for [frame] seen from [code]'s detail page.
@@ -90,7 +102,7 @@ class FreezeFrameCard extends StatelessWidget {
     ),
     Pids.intakeMap: (
       'Manifold pressure',
-      'Intake air pressure – low at idle, high under load.',
+      'Intake air pressure. Low at idle, high under load.',
     ),
     Pids.maf: ('Airflow', 'How much air the engine was drawing in.'),
     Pids.intakeAirTemp: (
@@ -136,7 +148,7 @@ class FreezeFrameCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final mine = belongsTo(frame, code);
+    final mine = code != null && belongsTo(frame, code);
     final trigger = frame.triggerCode;
     // Judged against the catalogue's limits for a running (or stopped)
     // engine, as the frame itself recorded it.
@@ -157,14 +169,18 @@ class FreezeFrameCard extends StatelessWidget {
         ? 'A freeze frame is a snapshot of readings your car saved when it '
               'stored a code. Cars keep only one, and yours didn’t say which '
               'code it belongs to.'
+        : code == null
+        ? 'A freeze frame is a snapshot of readings your car saved at the '
+              'moment it stored $trigger. Show it to your mechanic: it helps '
+              'them recreate the fault.'
         : 'A freeze frame is a snapshot of readings your car saved when it '
               'stored a code. Cars keep only one, and yours belongs to '
-              '$trigger – so it may not describe $code.';
+              '$trigger, so it may not describe $code.';
 
     final source = [
       'Read from your car at ${DateFormat('h:mm\u00a0a').format(frame.readAt)}',
       ?frame.ecu,
-    ].join(' · ');
+    ].join(', ');
 
     return MghCard(
       padding: const EdgeInsets.fromLTRB(Space.l, 18, Space.l, Space.m),
@@ -228,7 +244,7 @@ class _Reading extends StatelessWidget {
             (limits.cautionAbove != null && value > limits.cautionAbove!);
         final alert = status == catalog.MetricStatus.alert;
         // Said in words as well as colour.
-        shown = '$shown · ${alert ? 'very ' : ''}${high ? 'high' : 'low'}';
+        shown = '$shown (${alert ? 'very ' : ''}${high ? 'high' : 'low'})';
         color = alert ? AppColors.danger : AppColors.caution;
       }
     }

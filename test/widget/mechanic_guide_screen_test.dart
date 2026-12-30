@@ -3,23 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/mechanic/mechanic_guide.dart';
-import 'package:my_garage_hero_iq/mechanic/mechanic_guide_controller.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/customer/profile_questions.dart';
 import 'package:my_garage_hero_iq/presentation/account/account_screen.dart';
 import 'package:my_garage_hero_iq/presentation/mechanic/mechanic_screen.dart';
 import 'package:my_garage_hero_iq/presentation/faults/fault_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
-import 'package:my_garage_hero_iq/presentation/widgets/floating_nav.dart';
 
 import '../support/simulator/simulated_transport.dart';
 
-import 'package:provider/provider.dart';
-
 import 'app_flow_test.dart' show boot, settle, shutdown;
 
-/// The Mechanic tab: a built-in guide that answers from the scan, on the
-/// phone.
+/// Diagnose: answers from the scan, on the phone.
 void main() {
   /// Words that would make the tab look unfinished to a person or to App
   /// Review.
@@ -56,9 +51,9 @@ void main() {
     await settle(tester, steps: 20);
   }
 
-  Future<void> openTab(WidgetTester tester) async {
-    await tester.tap(find.text(HomeTabs.mechanicLabel).last);
-    await settle(tester, steps: 6);
+  Future<void> openDiagnose(WidgetTester tester) async {
+    unawaited(MechanicScreen.open(tester.element(find.byType(HomeShell))));
+    await settle(tester, steps: 10);
   }
 
   Future<void> open(WidgetTester tester, String question) async {
@@ -72,23 +67,20 @@ void main() {
     tester,
   ) async {
     final s = await start(tester);
-    await openTab(tester);
+    await openDiagnose(tester);
 
-    expect(find.text('Mechanic guide'), findsOneWidget);
-    expect(find.text('Get answers about your car'), findsOneWidget);
-    expect(find.text('Connect My IQ'), findsOneWidget);
-    for (final q in GuideQuestion.values) {
-      await tester.ensureVisible(find.text(q.text));
-      expect(find.text(q.text), findsOneWidget, reason: q.text);
-    }
+    expect(find.text('Diagnose'), findsWidgets);
+    // One next step; questions that would only say "scan first" wait.
+    expect(find.text('Connect scanner'), findsOneWidget);
+    expect(find.text(GuideQuestion.checkFirst.text), findsNothing);
+    expect(find.text(GuideQuestion.cost.text), findsNothing);
     // The guide answers set questions; there is no free-text box.
     expect(find.byType(TextField), findsNothing);
-    expect(find.text('Codes not read yet'), findsWidgets);
-    expect(find.text('No fault codes'), findsNothing);
+    expect(find.text('No codes found'), findsNothing);
     expect(find.text('No warning signs found'), findsNothing);
 
-    await open(tester, 'Is it safe to keep driving?');
-    expect(find.text(MechanicGuide.label), findsOneWidget);
+    await open(tester, 'Is it safe to drive?');
+    expect(find.text(MechanicGuide.disclaimer), findsOneWidget);
     expect(find.text('Not known yet'), findsWidgets);
     expect(
       find.textContaining('Never use your phone while driving'),
@@ -103,23 +95,28 @@ void main() {
   ) async {
     final s = await start(tester);
     await scanWith(tester, s, SimulationScenario.checkEngine);
-    await openTab(tester);
+    await openDiagnose(tester);
 
-    expect(find.text('Your scan'), findsOneWidget);
-    expect(find.text('Check-engine light'), findsOneWidget);
+    // The most urgent code leads, and what to check first is already open.
+    expect(find.text('P0301'), findsOneWidget);
+    expect(
+      find.textContaining('1 of 4 codes. Check-engine light on.'),
+      findsOne,
+    );
+    expect(find.text('In order'), findsOneWidget);
     expect(find.text('4 codes found'), findsOneWidget);
     expect(find.text('Start with P0301: Engine misfire'), findsOneWidget);
-    expect(find.text('Inspect promptly'), findsOneWidget);
+    expect(find.text('Inspect promptly'), findsNWidgets(2));
     expect(find.text('Depends on the diagnosis'), findsOneWidget);
 
     await open(tester, 'What do my codes mean?');
-    expect(find.text('P0301'), findsOneWidget);
-    expect(find.text('Cylinder 1 Misfire Detected'), findsOneWidget);
+    expect(find.text('P0301'), findsNWidgets(2));
+    expect(find.text('Cylinder 1 Misfire Detected'), findsNWidgets(2));
     expect(find.text('P0420'), findsOneWidget);
     expect(find.text('When P0301 was stored'), findsOneWidget);
-    expect(find.text(MechanicGuide.label), findsOneWidget);
+    expect(find.text(MechanicGuide.disclaimer), findsOneWidget);
 
-    await open(tester, 'Could this be expensive?');
+    await open(tester, 'What will it cost to fix?');
     expect(find.textContaining('can’t price a repair'), findsOneWidget);
     expect(
       visibleText(tester).where((t) => t.contains(r'$')),
@@ -127,7 +124,7 @@ void main() {
       reason: 'the guide never invents prices',
     );
 
-    await open(tester, 'Is it safe to keep driving?');
+    await open(tester, 'Is it safe to drive?');
     expect(find.textContaining('Limit driving'), findsOneWidget);
     await shutdown(tester, s);
   });
@@ -136,28 +133,27 @@ void main() {
       'limits', (tester) async {
     final s = await start(tester);
     await scanWith(tester, s, SimulationScenario.healthyDriving);
-    await openTab(tester);
+    await openDiagnose(tester);
 
-    expect(find.text('No fault codes'), findsOneWidget);
+    expect(find.text('No codes found'), findsOneWidget);
     expect(find.text('No warning signs found'), findsOneWidget);
     expect(find.text('No repair to price'), findsOneWidget);
-    await open(tester, 'Is it safe to keep driving?');
+    await open(tester, 'Is it safe to drive?');
     expect(find.textContaining('can’t check tyres, brakes'), findsOneWidget);
     await shutdown(tester, s);
   });
 
-  testWidgets('nothing in the Mechanic tab or the Account screen looks '
+  testWidgets('nothing on Diagnose or the Account screen looks '
       'unfinished when the build has no backend', (tester) async {
     final s = await start(tester);
-    await openTab(tester);
-    // Open every answer so all of its words are on screen.
-    for (final q in GuideQuestion.values) {
-      await open(tester, q.text);
-    }
+    await openDiagnose(tester);
+    await open(tester, GuideQuestion.safety.text);
     for (final t in visibleText(tester)) {
       expect(placeholder.hasMatch(t), isFalse, reason: t);
     }
 
+    await tester.pageBack();
+    await settle(tester, steps: 8);
     final home = tester.element(find.byType(HomeShell));
     unawaited(AccountScreen.open(home));
     await settle(tester, steps: 10);
@@ -168,104 +164,56 @@ void main() {
     await shutdown(tester, s);
   });
 
-  testWidgets('nothing is called an AI: the tab, the fault page button and '
-      'the profile question', (tester) async {
+  testWidgets('a code’s Diagnose button starts Diagnose on that code, and '
+      'nothing is called an AI', (tester) async {
     final s = await start(tester);
-    // The tab is the built-in guide's, with a book rather than a sparkle.
-    expect(HomeTabs.mechanicLabel, 'Mechanic');
-    Finder inBar(Finder f) =>
-        find.descendant(of: find.byType(FloatingNavBar), matching: f);
-    expect(inBar(find.text('Mechanic')), findsOneWidget);
-    expect(inBar(find.byIcon(Icons.menu_book_outlined)), findsOneWidget);
-    expect(inBar(find.byIcon(Icons.auto_awesome_outlined)), findsNothing);
-    expect(find.text('AI Mechanic'), findsNothing);
-    // The profile question offers the guide; the stored answer is the same.
-    final wants = ProfileQuestions.byId('app_wants')!;
-    expect(wants.hasOption('ask_mechanic'), isTrue);
-    expect(wants.labelFor('ask_mechanic'), 'Ask the mechanic guide');
-
-    // A fault page's button names the guide, and still takes its code there.
     await scanWith(tester, s, SimulationScenario.checkEngine);
-    await tester.tap(find.text('Faults').last);
+    await tester.tap(find.text(HomeTabs.labels[HomeTabs.codes]).last);
     await settle(tester, steps: 6);
-    await tester.ensureVisible(find.text('P0301').first);
+    await tester.ensureVisible(find.text('P0420').first);
     await tester.pump();
-    await tester.tap(find.text('P0301').first);
+    await tester.tap(find.text('P0420').first);
     await settle(tester, steps: 10);
-    final ask = find.text('Ask the mechanic guide about P0301');
-    expect(
-      FaultDetailScreen.askLabel('P0301'),
-      'Ask the mechanic guide about P0301',
-    );
+    final ask = find.text('Diagnose P0420');
+    expect(FaultDetailScreen.askLabel('P0420'), 'Diagnose P0420');
     await tester.ensureVisible(ask);
     await tester.pump();
     await tester.tap(ask);
     await settle(tester, steps: 10);
-    expect(find.text('Mechanic guide'), findsOneWidget);
-    // The guide opened its answers about codes and what to check first.
-    expect(find.text(MechanicGuide.label), findsNWidgets(2));
-    expect(s.mechanic.pendingCode, isNull, reason: 'the guide used the code');
+    expect(find.byType(MechanicScreen), findsOneWidget);
+    // P0301 is more urgent, but P0420 is what was asked about.
+    expect(find.text('P0420'), findsOneWidget);
+    expect(find.text('P0301'), findsNothing);
+    expect(s.mechanic.pendingCode, isNull, reason: 'the code was used up');
+    expect(find.textContaining(RegExp(r'\bAI\b')), findsNothing);
+    // The profile question offers the guide; the stored answer is the same.
+    expect(
+      ProfileQuestions.byId('app_wants')!.hasOption('ask_mechanic'),
+      isTrue,
+    );
     await shutdown(tester, s);
   });
 
-  testWidgets('a question from a fault page opens the guide on that code', (
+  testWidgets('a code opened from Diagnose goes back to the same Diagnose', (
     tester,
   ) async {
     final s = await start(tester);
     await scanWith(tester, s, SimulationScenario.checkEngine);
-    s.mechanic.askAbout('P0420');
-    await openTab(tester);
-    await settle(tester, steps: 6);
-
-    // Both answers are open, and the code asked about is explained first.
-    expect(find.text(MechanicGuide.label), findsNWidgets(2));
-    final p0420 = tester.getTopLeft(find.text('P0420'));
-    final p0301 = tester.getTopLeft(find.text('P0301'));
-    expect(p0420.dy, lessThan(p0301.dy));
-    expect(s.mechanic.pendingCode, isNull, reason: 'the code was used up');
+    await openDiagnose(tester);
+    await open(tester, GuideQuestion.codes.text);
+    await tester.ensureVisible(find.text('P0420'));
+    await tester.pump();
+    await tester.tap(find.text('P0420'));
+    await settle(tester, steps: 10);
+    await tester.ensureVisible(find.text('Diagnose P0420'));
+    await tester.pump();
+    await tester.tap(find.text('Diagnose P0420'));
+    await settle(tester, steps: 10);
+    expect(find.byType(FaultDetailScreen), findsNothing);
+    expect(find.byType(MechanicScreen, skipOffstage: false), findsOneWidget);
+    // Now the lead, and listed first.
+    expect(find.text('P0420'), findsNWidgets(2));
     await shutdown(tester, s);
-  });
-
-  group('room for a floating tab bar', () {
-    Future<void> pumpTab(WidgetTester tester, AppServices s) async {
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            Provider.value(value: s),
-            ChangeNotifierProvider.value(value: s.settings),
-            ChangeNotifierProvider.value(value: s.vehicles),
-            ChangeNotifierProvider.value(value: s.connection),
-            ChangeNotifierProvider.value(value: s.live),
-            ChangeNotifierProvider.value(value: s.faults),
-            ChangeNotifierProvider<MechanicGuideController>.value(
-              value: s.mechanic,
-            ),
-          ],
-          child: MaterialApp(
-            home: Builder(
-              // What a Scaffold with extendBody gives its body.
-              builder: (context) => MediaQuery(
-                data: MediaQuery.of(context)
-                    .copyWith(padding: const EdgeInsets.only(bottom: 100)),
-                child: const Scaffold(body: MechanicScreen()),
-              ),
-            ),
-          ),
-        ),
-      );
-      await settle(tester, steps: 4);
-    }
-
-    testWidgets('the guide pads its scroll content by the bar', (tester) async {
-      final s = await start(tester);
-      await pumpTab(tester, s);
-      final scroll = tester.widget<SingleChildScrollView>(
-        find.byType(SingleChildScrollView).first,
-      );
-      expect(scroll.padding!.resolve(TextDirection.ltr).bottom, 24 + 100);
-      await tester.pumpWidget(const SizedBox());
-      s.dispose();
-    });
   });
 
   for (final scale in [1.3, 2.0]) {
@@ -277,7 +225,7 @@ void main() {
       tester.view.devicePixelRatio = 2;
       tester.platformDispatcher.textScaleFactorTestValue = scale;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await openTab(tester);
+      await openDiagnose(tester);
       for (final q in GuideQuestion.values) {
         await open(tester, q.text);
         expect(tester.takeException(), isNull, reason: q.text);

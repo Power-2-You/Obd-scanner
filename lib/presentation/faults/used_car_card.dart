@@ -34,8 +34,10 @@ class UsedCarCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           LeadingLayout(
-            leading: StatusIconWell(icon: icon, color: color, size: 44),
-            child: Text(check.title, style: text.titleMedium),
+            leading: ExcludeSemantics(
+              child: Icon(icon, size: 28, color: color ?? AppColors.muted),
+            ),
+            child: Text(check.title, style: text.titleLarge),
           ),
           const SizedBox(height: Space.m),
           Text(
@@ -46,7 +48,7 @@ class UsedCarCard extends StatelessWidget {
           rule,
           FactRow(
             icon: Icons.lock_clock_outlined,
-            label: 'Permanent fault codes',
+            label: 'Permanent codes',
             value: check.permanentValue,
             valueColor: check.hasPermanent
                 ? AppColors.caution

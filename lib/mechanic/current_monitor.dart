@@ -11,7 +11,7 @@ import '../obd/readiness.dart';
 /// stands now: live data's when that was read after the last fault scan and
 /// is still current, otherwise the scan's.
 ///
-/// The Faults tab, the mechanic guide and reports all use this one rule, so
+/// The Codes tab, the mechanic guide and reports all use this one rule, so
 /// they never disagree about the light. When live data shows the light or
 /// the code count changed after the scan, [changedSinceScan] says so: the
 /// scan's codes are then out of date, never an all-clear.
@@ -185,20 +185,20 @@ class CurrentMonitor {
         > 1 => 'read the new codes',
         _ => 'see what your car has stored',
       };
-      return 'The check-engine light came on after $scan – scan again to '
+      return 'The check-engine light came on after $scan. Scan again to '
           '$next.';
     }
     if (!milOn && scanMilOn) {
       return 'The check-engine light went off after $scan. That does not '
-          'mean the fault is fixed – scan again to see what is stored now.';
+          'mean the fault is fixed. Scan again to see what is stored now.';
     }
     if (more > 0) {
       return 'Your car now reports ${_codes(reportedCount)}, $more more than '
-          'at $scan – scan again to read ${more == 1 ? 'it' : 'them'}.';
+          'at $scan. Scan again to read ${more == 1 ? 'it' : 'them'}.';
     }
     if (more < 0) {
       return 'Your car now reports ${_codes(reportedCount)}, ${-more} fewer '
-          'than at $scan – scan again to see what is stored now.';
+          'than at $scan. Scan again to see what is stored now.';
     }
     return null;
   }

@@ -6,13 +6,14 @@ import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/presentation/account/account_screen.dart';
 import 'package:my_garage_hero_iq/presentation/account/privacy_screen.dart';
 import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
+import 'package:my_garage_hero_iq/presentation/mechanic/mechanic_screen.dart';
 
 import '../support/simulator/simulated_transport.dart';
 
 import '../widget/app_flow_test.dart' show boot, settle, shutdown;
 import 'screenshot_support.dart';
 
-/// Renders the Mechanic tab (the built-in guide) and the
+/// Renders the Diagnose screen and the
 /// Account area to build/screenshots/*.png. Skipped unless
 /// --dart-define=SCREENSHOTS=true.
 void main() {
@@ -41,24 +42,12 @@ void main() {
       engine: '1.8L petrol',
     );
     await settle(tester, steps: 8);
-    // Decode the brand marks up front, so captures show them (image decoding
-    // needs real time, which pumping a fake clock does not give it).
-    final context = tester.element(find.byType(HomeShell));
-    await tester.runAsync(() async {
-      for (final tone in ['white', 'gold']) {
-        await precacheImage(
-          AssetImage('assets/brand/mgh_icon_$tone.png'),
-          context,
-        );
-      }
-    });
-    await settle(tester, steps: 2);
     return s;
   }
 
-  Future<void> tab(WidgetTester tester, String label) async {
-    await tester.tap(find.text(label).last);
-    await settle(tester, steps: 8);
+  Future<void> diagnose(WidgetTester tester) async {
+    unawaited(MechanicScreen.open(tester.element(find.byType(HomeShell))));
+    await settle(tester, steps: 12);
   }
 
   Future<void> openQuestion(WidgetTester tester, String q) async {
@@ -68,38 +57,40 @@ void main() {
     await settle(tester, steps: 6);
   }
 
-  testWidgets('Mechanic tab before a scan', (tester) async {
+  testWidgets('Diagnose before a scan', (tester) async {
     final s = await start(tester);
-    await tab(tester, HomeTabs.mechanicLabel);
+    await diagnose(tester);
     await captureScreen(tester, 'b5-mechanic-guide-before-scan');
     tall(tester, 1700);
     await settle(tester, steps: 4);
     await captureScreen(tester, 'b5-mechanic-guide-before-scan-full');
-    await openQuestion(tester, 'Is my car ready for an inspection?');
-    await captureScreen(tester, 'b5-mechanic-guide-before-scan-readiness');
+    await openQuestion(tester, 'Is it safe to drive?');
+    await captureScreen(tester, 'b5-mechanic-guide-before-scan-safety');
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 
-  testWidgets('Mechanic tab with a check-engine scan', (tester) async {
+  testWidgets('Diagnose with a check-engine scan', (tester) async {
     final s = await start(tester);
     unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));
     await settle(tester, steps: 40);
     unawaited(s.faults.scan());
     await settle(tester, steps: 30);
-    await tab(tester, HomeTabs.mechanicLabel);
+    await diagnose(tester);
     await captureScreen(tester, 'b5-mechanic-guide-check-engine');
 
     tall(tester, 2400);
     await settle(tester, steps: 4);
     await captureScreen(tester, 'b5-mechanic-guide-check-engine-full');
 
+    // Open from the start: close it, then open each on its own.
+    await openQuestion(tester, 'What should I check first?');
     for (final (q, name) in [
       ('What do my codes mean?', 'codes'),
       ('What should I check first?', 'check-first'),
-      ('Is it safe to keep driving?', 'safety'),
-      ('Could this be expensive?', 'cost'),
-      ('Is my car ready for an inspection?', 'readiness'),
-      ('What do these readings mean?', 'readings'),
+      ('Is it safe to drive?', 'safety'),
+      ('What will it cost to fix?', 'cost'),
+      ('Is it ready for an inspection?', 'readiness'),
+      ('Are the live readings normal?', 'readings'),
     ]) {
       tall(tester, 3600);
       await settle(tester, steps: 2);
@@ -112,27 +103,27 @@ void main() {
     // The safety answer at phone size, opened.
     phone(tester);
     await settle(tester, steps: 4);
-    await openQuestion(tester, 'Is it safe to keep driving?');
-    await tester.ensureVisible(find.text('Is it safe to keep driving?'));
+    await openQuestion(tester, 'Is it safe to drive?');
+    await tester.ensureVisible(find.text('Is it safe to drive?'));
     await settle(tester, steps: 4);
     await captureScreen(tester, 'b5-mechanic-guide-safety-open');
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 
-  testWidgets('Mechanic tab with a healthy car', (tester) async {
+  testWidgets('Diagnose with a healthy car', (tester) async {
     final s = await start(tester);
     unawaited(s.connection.connectSimulated(SimulationScenario.healthyDriving));
     await settle(tester, steps: 40);
     unawaited(s.faults.scan());
     await settle(tester, steps: 30);
-    await tab(tester, HomeTabs.mechanicLabel);
+    await diagnose(tester);
     tall(tester, 2200);
     await settle(tester, steps: 4);
     await captureScreen(tester, 'b5-mechanic-guide-healthy-full');
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 
-  testWidgets('Mechanic tab on a small phone at 200% text', (tester) async {
+  testWidgets('Diagnose on a small phone at 200% text', (tester) async {
     final s = await start(tester);
     unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));
     await settle(tester, steps: 40);
@@ -142,7 +133,7 @@ void main() {
     tester.view.devicePixelRatio = 2;
     tester.platformDispatcher.textScaleFactorTestValue = 2;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    await tab(tester, HomeTabs.mechanicLabel);
+    await diagnose(tester);
     await captureScreen(tester, 'b5-mechanic-guide-small-200');
     await openQuestion(tester, 'What do my codes mean?');
     await captureScreen(tester, 'b5-mechanic-guide-small-200-codes');

@@ -8,7 +8,7 @@ import '../support/simulator/simulated_vehicle.dart';
 
 import '../history/report_rig.dart';
 
-/// The guide says plainly what the Faults tab shows: a permanent code is a
+/// The guide says plainly what the Codes tab shows: a permanent code is a
 /// fault the car hasn't confirmed fixed – never "no fault codes" – and a
 /// counter at the top of its range is "or more", never an exact value.
 void main() {
@@ -75,14 +75,14 @@ void main() {
   );
 
   group('Only a permanent code', () {
-    test('codes: says it plainly, never "No fault codes"', () {
+    test('codes: says it plainly, never "No codes found"', () {
       final a = ask(GuideQuestion.codes, permanentOnly);
       expect(a.headline, '1 permanent code');
       expect(a.tone, isNot(GuideTone.good));
       expect(
         a.summary,
         'Your car didn’t report any stored or pending codes, but it still '
-        'keeps P0420 as a permanent code – a fault its own self-tests '
+        'keeps P0420 as a permanent code: a fault its own self-tests '
         'haven’t yet confirmed is fixed.',
       );
       final section = a.sections.first;
@@ -90,7 +90,7 @@ void main() {
       final item = section.items.first as GuideCodeItem;
       expect(item.code.code, 'P0420');
       expect(item.code.status, DtcStatus.permanent);
-      expect(words(a), contains('clearing the codes doesn’t remove it'));
+      expect(words(a), contains('Clearing the codes doesn’t remove it'));
     });
 
     test('no other answer is an all-clear either', () {
@@ -107,7 +107,7 @@ void main() {
           a.headline,
           isNot(
             anyOf(
-              'No fault codes',
+              'No codes found',
               'No warning signs found',
               'No repair to price',
               'Nothing specific from this scan',
@@ -123,7 +123,7 @@ void main() {
       expect(a.headline, 'Start with P0420: Catalytic converter efficiency');
       final steps = a.sections.single.items.cast<GuideStepItem>();
       final step = steps.firstWhere((s) => s.title.startsWith('Have P0420'));
-      expect(step.title, 'Have P0420 checked – Catalytic converter efficiency');
+      expect(step.title, 'Have P0420 checked: Catalytic converter efficiency');
       expect(step.detail, startsWith('It’s a permanent code'));
       // A permanent code can't be cleared anyway.
       expect(
@@ -135,7 +135,7 @@ void main() {
     test('safety and cost go by the code’s own guidance', () {
       final safety = ask(GuideQuestion.safety, permanentOnly);
       expect(safety.headline, 'Check soon');
-      expect(words(safety), contains('P0420 (permanent) · Check soon'));
+      expect(words(safety), contains('P0420 (permanent): Check soon'));
       final cost = ask(GuideQuestion.cost, permanentOnly);
       expect(cost.headline, 'Depends on the diagnosis');
       expect(words(cost), isNot(contains('Keep the codes stored')));
@@ -215,7 +215,7 @@ void main() {
         monitor: readiness(),
       );
       final a = ask(GuideQuestion.codes, f);
-      expect(a.headline, 'No fault codes');
+      expect(a.headline, 'No codes found');
       expect(words(a), isNot(contains('ermanent')));
     }
   });

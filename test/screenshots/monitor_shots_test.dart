@@ -35,7 +35,7 @@ void main() {
     tester.view.devicePixelRatio = ratio;
   }
 
-  /// A demo car scanned 20 minutes ago; with [lightOn], live data has since
+  /// A simulated car scanned 20 minutes ago; with [lightOn], live data has since
   /// read the check-engine light on with one stored code.
   Future<(FaultScanController, LiveDataController)> scanned(
     WidgetTester tester,
@@ -193,7 +193,7 @@ void main() {
       await shoot(
         tester,
         'monitor-detail-also-permanent$suffix',
-        FaultDetailScreen(dtc: p0420, tabs: null),
+        FaultDetailScreen(dtc: p0420),
         engine,
         engineLive,
         phone: phone,

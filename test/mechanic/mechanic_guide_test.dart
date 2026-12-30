@@ -121,12 +121,12 @@ void main() {
 
   test('the six questions, in order, with their exact wording', () {
     expect(GuideQuestion.values.map((q) => q.text), [
-      'What do my codes mean?',
       'What should I check first?',
-      'Is it safe to keep driving?',
-      'Could this be expensive?',
-      'Is my car ready for an inspection?',
-      'What do these readings mean?',
+      'Is it safe to drive?',
+      'What will it cost to fix?',
+      'What do my codes mean?',
+      'Is it ready for an inspection?',
+      'Are the live readings normal?',
     ]);
     expect(MechanicGuide.answerAll(noScan), hasLength(6));
   });
@@ -135,7 +135,7 @@ void main() {
     test('nothing is ever an all-clear', () {
       for (final a in MechanicGuide.answerAll(noScan)) {
         expect(a.tone, isNot(GuideTone.good), reason: a.question.text);
-        expect(a.headline, isNot(contains('No fault codes')));
+        expect(a.headline, isNot(contains('No codes found')));
       }
     });
 
@@ -225,7 +225,7 @@ void main() {
       final steps = a.sections.single.items.cast<GuideStepItem>();
       expect(
         steps.first.title,
-        'Have P0301 and P0302 diagnosed – Engine misfire',
+        'Have P0301 and P0302 diagnosed: Engine misfire',
       );
       expect(steps.first.who, GuideWho.workshop);
       expect(steps.last.title, contains('Keep the codes stored'));
@@ -239,7 +239,7 @@ void main() {
       final a = ask(GuideQuestion.safety, checkEngine);
       expect(a.headline, 'Inspect promptly');
       expect(a.tone, GuideTone.caution);
-      expect(words(a), contains('P0301, P0302 · Inspect promptly'));
+      expect(words(a), contains('P0301, P0302: Inspect promptly'));
       expect(a.basedOn, ['Scan at 2:25\u00a0PM', 'Readings at 2:30\u00a0PM']);
     });
 
@@ -256,9 +256,9 @@ void main() {
 
     test('readiness: finished tests, but the light is on', () {
       final a = ask(GuideQuestion.readiness, checkEngine);
-      expect(a.headline, 'All 6 tests ready · light on');
+      expect(a.headline, 'All 6 tests ready, light on');
       expect(a.tone, GuideTone.caution);
-      expect(a.summary, contains('get the fault fixed before an inspection'));
+      expect(a.summary, contains('Get the fault fixed before an inspection'));
       expect(a.score?.value, 6);
       expect(words(a), contains('roadworthy or safety inspection'));
     });
@@ -275,7 +275,7 @@ void main() {
 
   group('a healthy car', () {
     test('no codes and no warning signs – with honest limits', () {
-      expect(ask(GuideQuestion.codes, healthy).headline, 'No fault codes');
+      expect(ask(GuideQuestion.codes, healthy).headline, 'No codes found');
       expect(ask(GuideQuestion.codes, healthy).tone, GuideTone.good);
       final safety = ask(GuideQuestion.safety, healthy);
       expect(safety.headline, 'No warning signs found');
@@ -321,7 +321,7 @@ void main() {
     final first = ask(GuideQuestion.checkFirst, f);
     expect(first.headline, 'Start with P0524: Engine oil pressure');
     final steps = first.sections.single.items.cast<GuideStepItem>();
-    expect(steps.first.title, startsWith('Stop safely and check it: P0524'));
+    expect(steps.first.title, startsWith('Stop safely and check P0524'));
     expect(
       steps.any((s) => s.title.contains('dipstick')),
       isTrue,
@@ -402,7 +402,7 @@ void main() {
       'P0301',
     );
     expect(MechanicGuide.codeIn('what about u0100?'), 'U0100');
-    expect(MechanicGuide.codeIn('Is it safe to keep driving?'), isNull);
+    expect(MechanicGuide.codeIn('Is it safe to drive?'), isNull);
   });
 
   test('times are written the way people say them', () {
@@ -413,9 +413,6 @@ void main() {
   });
 
   test('the label every answer carries', () {
-    expect(
-      MechanicGuide.label,
-      'Built-in guide – general information, not a diagnosis',
-    );
+    expect(MechanicGuide.label, 'General information, not a diagnosis');
   });
 }

@@ -7,6 +7,8 @@ import '../../dtc/fault_scan_controller.dart';
 import '../connect/connect_screen.dart';
 import '../report/report_screen.dart';
 import '../widgets/design_system.dart';
+import 'fault_code_tile.dart';
+import 'fault_widgets.dart';
 
 /// Clears the car's stored codes (OBD2 mode 04). It says exactly what goes,
 /// what stays and how the car must be set before the button is offered, asks
@@ -66,12 +68,24 @@ class _ClearCodesScreenState extends State<ClearCodesScreen> {
     final permanent = f.permanentCodes.length;
     final unread = f.hasResult && f.state == FaultScanState.unreadable;
     final canClear = f.hasResult && !unread && codes.isNotEmpty;
+    // The car cleared them and nothing came back: all that's left is to say
+    // so and what to expect next.
+    final cleared = switch (_result) {
+      CodesCleared() => true,
+      ClearedWithRemaining(:final onlyPermanent) => onlyPermanent,
+      _ => false,
+    };
 
     return Scaffold(
       appBar: AppBar(title: const Text('Clear codes')),
       bottomNavigationBar: PinnedActionBar(
         children: [
-          if (!c.isReady)
+          if (cleared && !f.busy)
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Done'),
+            )
+          else if (!c.isReady)
             FilledButton(
               onPressed: () => ConnectScreen.open(context),
               child: const Text('Connect scanner'),
@@ -114,7 +128,7 @@ class _ClearCodesScreenState extends State<ClearCodesScreen> {
         children: [
           if (_result case final r?) ...[
             _ResultCard(result: r),
-            const SizedBox(height: Space.l),
+            const SizedBox(height: Space.xl),
           ],
           if (f.error case final error?) ...[
             InfoNote(
@@ -125,7 +139,14 @@ class _ClearCodesScreenState extends State<ClearCodesScreen> {
             ),
             const SizedBox(height: Space.l),
           ],
-          if (!c.isReady)
+          if (cleared) ...[
+            const SectionHeader(title: 'What happens now'),
+            const BulletLine('If the fault isn’t fixed, the code comes back.'),
+            const BulletLine(
+              'Your car reruns its emissions self-tests as you drive. That '
+              'can take several days, so wait before an inspection.',
+            ),
+          ] else if (!c.isReady)
             const _Lead(
               title: 'Connect your scanner first',
               body:
@@ -184,25 +205,20 @@ class _ClearCodesScreenState extends State<ClearCodesScreen> {
                           'own self-tests confirm the repair.',
               ),
             ],
-            const SectionHeader(title: 'This also resets'),
-            const _Bullets([
-              'The freeze frame your car saved with the fault',
-              'Emissions self-tests, which can take several days of driving to '
-                  'finish. Don’t clear codes just before an inspection.',
-            ]),
-            TextButton(
+            const SectionHeader(title: 'Before you clear'),
+            const BulletLine('Park with the handbrake on.'),
+            const BulletLine('Turn the engine off, but leave the ignition on.'),
+            const SectionHeader(title: 'Clearing also resets'),
+            const BulletLine('The freeze frame your car saved with the fault.'),
+            const BulletLine(
+              'The emissions self-tests. They can take several days of driving '
+              'to finish, so don’t clear codes just before an inspection.',
+            ),
+            const SizedBox(height: Space.s),
+            OutlinedButton(
               onPressed: () => ReportScreen.openDraft(context),
               child: const Text('Save a report first'),
             ),
-            const SectionHeader(
-              title: 'Before you clear',
-              padding: EdgeInsets.fromLTRB(4, Space.m, 4, Space.m),
-            ),
-            const _Bullets([
-              'Park with the handbrake on',
-              'Turn the engine off',
-              'Leave the ignition on',
-            ]),
           ],
         ],
       ),
@@ -236,52 +252,28 @@ class _CodeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final code = Text(
+      dtc.code,
+      style: text.titleLarge?.copyWith(fontFeatures: AppTheme.tabular),
+    );
+    final what = Text(FaultCodeTile.describe(dtc), style: text.bodyMedium);
     return MergeSemantics(
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: Space.m),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.baseline,
-          textBaseline: TextBaseline.alphabetic,
-          children: [
-            Text(dtc.code, style: text.titleLarge),
-            const SizedBox(width: Space.l),
-            Expanded(
-              child: Text(
-                dtc.description ?? 'Manufacturer-specific code',
-                style: text.bodyMedium,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Bullets extends StatelessWidget {
-  const _Bullets(this.items);
-  final List<String> items;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Column(
-      children: [
-        for (final item in items)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, Space.s),
-            child: MergeSemantics(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        child: largeText(context)
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [code, what],
+              )
+            : Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
                 children: [
-                  ExcludeSemantics(child: Text('•', style: text.bodyLarge)),
-                  const SizedBox(width: Space.m),
-                  Expanded(child: Text(item, style: text.bodyLarge)),
+                  SizedBox(width: 68, child: code),
+                  Expanded(child: what),
                 ],
               ),
-            ),
-          ),
-      ],
+      ),
     );
   }
 }
@@ -326,25 +318,24 @@ class _ResultCard extends StatelessWidget {
         'Not confirmed',
       ),
     };
+    // The title has already said so.
+    final message = result.message.replaceFirst('Codes cleared. ', '');
     return MghCard(
       child: Semantics(
         liveRegion: true,
         container: true,
-        child: Row(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: color, size: 26),
-            const SizedBox(width: Space.m),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: text.titleLarge),
-                  const SizedBox(height: Space.xs),
-                  Text(result.message, style: text.bodyMedium),
-                ],
-              ),
+            Row(
+              children: [
+                Icon(icon, color: color, size: 28),
+                const SizedBox(width: Space.m),
+                Expanded(child: Text(title, style: text.headlineSmall)),
+              ],
             ),
+            const SizedBox(height: Space.s),
+            Text(message, style: text.bodyLarge),
           ],
         ),
       ),

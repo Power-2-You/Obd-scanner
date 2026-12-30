@@ -18,11 +18,11 @@ enum DtcSystem {
 /// (mode 07) or permanent (mode 0A).
 enum DtcStatus {
   stored('Stored', 'The car confirmed this fault and stored it'),
-  pending('Pending', 'Seen once – the car is checking whether it comes back'),
+  pending('Pending', 'Seen once. The car is checking whether it comes back'),
   permanent(
     'Permanent',
-    'Stays until the car’s own self-tests show the fault is fixed – '
-        'clearing codes doesn’t remove it',
+    'Stays until the car’s own self-tests show the fault is fixed. '
+        'Clearing codes doesn’t remove it',
   );
 
   const DtcStatus(this.label, this.description);

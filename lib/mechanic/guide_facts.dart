@@ -187,7 +187,7 @@ class GuideFacts {
     final state = faults.state;
     final takenAt = now ?? DateTime.now();
     // One rule for the light, the code count and readiness, shared with the
-    // Faults tab and reports: whichever of live data and the scan is newer.
+    // Codes tab and reports: whichever of live data and the scan is newer.
     final current = CurrentMonitor.of(faults, live);
     final running = MetricCatalog.isEngineRunning(live.freshValue(Pids.rpm));
     final readings = <GuideReading>[];
