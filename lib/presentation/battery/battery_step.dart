@@ -239,7 +239,7 @@ class _Instructions extends StatelessWidget {
             child: InfoNote(
               live: true,
               icon: Icons.error_outline_rounded,
-              color: BrandColors.caution,
+              color: AppColors.caution,
               text: StepCopy.issue(step, issue),
             ),
           ),
@@ -292,7 +292,7 @@ class _LiveCard extends StatelessWidget {
                   liveRegion: true,
                   child: Text(
                     status,
-                    style: text.titleSmall?.copyWith(color: BrandColors.white),
+                    style: text.titleSmall?.copyWith(color: AppColors.ink),
                   ),
                 ),
               ),
@@ -435,7 +435,7 @@ class _StepResult extends StatelessWidget {
               const SizedBox(height: Space.m),
               Text(
                 verdict.detail,
-                style: text.bodyMedium?.copyWith(color: BrandColors.lightGrey),
+                style: text.bodyMedium?.copyWith(color: AppColors.body),
               ),
               if (r is CrankReading) ...[
                 const SizedBox(height: Space.l),
@@ -550,8 +550,8 @@ class CrankTrace extends StatelessWidget {
               unit: 'V',
               label: 'Lowest',
               status: switch (BatteryAssessment.crank(r).status) {
-                BatteryStatus.caution => BrandColors.caution,
-                BatteryStatus.alert => BrandColors.danger,
+                BatteryStatus.caution => AppColors.caution,
+                BatteryStatus.alert => AppColors.danger,
                 _ => null,
               },
             ),

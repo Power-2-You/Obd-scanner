@@ -19,7 +19,7 @@ class ScoreRing extends StatelessWidget {
     this.max = 100,
     this.size = 64,
     this.strokeWidth,
-    this.color = BrandColors.yellow,
+    this.color = AppColors.accent,
     this.segments,
     this.center,
     this.caption,
@@ -81,7 +81,7 @@ class ScoreRing extends StatelessWidget {
                 _number,
                 style: text.numeral(
                   size * (segments != null ? 0.26 : 0.32),
-                  color: hasValue ? BrandColors.white : BrandColors.muted,
+                  color: hasValue ? AppColors.ink : AppColors.muted,
                 ),
               ),
               if (caption != null)
@@ -157,7 +157,7 @@ class _RingPainter extends CustomPainter {
       for (var i = 0; i < n; i++) {
         final start = _top + each * i + gap / 2;
         final sweep = each - gap;
-        canvas.drawArc(rect, start, sweep, false, ring(BrandColors.track));
+        canvas.drawArc(rect, start, sweep, false, ring(AppColors.track));
         final amount = (filled - i).clamp(0.0, 1.0);
         if (amount > 0) {
           canvas.drawArc(rect, start, sweep * amount, false, ring(color));
@@ -166,7 +166,7 @@ class _RingPainter extends CustomPainter {
       return;
     }
 
-    canvas.drawCircle(c, r, ring(BrandColors.track));
+    canvas.drawCircle(c, r, ring(AppColors.track));
     if (fraction <= 0) return;
     final sweep = math.pi * 2 * fraction;
     // Start the gradient a little before the top so the round start cap

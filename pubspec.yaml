@@ -1,5 +1,5 @@
 name: my_garage_hero_iq
-description: "My Garage Hero IQ - vehicle diagnostics companion for the Boost N' Inflate IQ"
+description: "OBD2 scanner app: read, diagnose and clear fault codes, and see live data."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -65,11 +65,11 @@ dev_dependencies:
 # The following section is specific to Flutter packages.
 flutter:
   assets:
-    - assets/brand/mgh_icon_white.png
+    - assets/brand/mgh_icon_ink.png
     - assets/brand/mgh_icon_gold.png
-    - assets/brand/mgh_wordmark_white.png
+    - assets/brand/mgh_wordmark_ink.png
     - assets/brand/mgh_wordmark_gold.png
-    - assets/brand/mgh_lockup_white.png
+    - assets/brand/mgh_lockup_ink.png
     - assets/brand/mgh_lockup_gold.png
     # The Shop's fallback for a first launch with no network: the store's
     # products.json as it was at release (refresh it before each release).
@@ -79,6 +79,18 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Barlow Semi Condensed (SIL OFL, assets/fonts/OFL.txt): headings, fault
+  # codes and readings. Body text uses the system font.
+  fonts:
+    - family: Barlow Semi Condensed
+      fonts:
+        - asset: assets/fonts/BarlowSemiCondensed-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/BarlowSemiCondensed-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/BarlowSemiCondensed-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

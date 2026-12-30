@@ -52,7 +52,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: BrandColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: const Text('Delete profile'),
           ),
         ],
@@ -119,7 +119,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
                 TextButton.icon(
                   onPressed: () => PrivacyScreen.open(context),
                   style: TextButton.styleFrom(
-                    foregroundColor: BrandColors.lightGrey,
+                    foregroundColor: AppColors.body,
                     minimumSize: const Size(44, 44),
                   ),
                   icon: const Icon(Icons.shield_outlined, size: 18),
@@ -132,7 +132,7 @@ class _CustomerProfileScreenState extends State<CustomerProfileScreen> {
               child: TextButton(
                 onPressed: _delete,
                 style: TextButton.styleFrom(
-                  foregroundColor: BrandColors.danger,
+                  foregroundColor: AppColors.danger,
                   minimumSize: const Size(44, 44),
                 ),
                 child: const Text('Delete my profile'),
@@ -177,7 +177,7 @@ class _Header extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   'Everything here is optional. Share only what you want to.',
-                  style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+                  style: text.bodyMedium?.copyWith(color: AppColors.muted),
                 ),
               ],
             ),
@@ -396,10 +396,7 @@ class _DetailsCardState extends State<_DetailsCard> {
                   repo.accountEmail ?? '',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    color: BrandColors.lightGrey,
-                  ),
+                  style: const TextStyle(fontSize: 16, color: AppColors.body),
                 ),
               )
             else
@@ -486,7 +483,7 @@ class _DetailsCardState extends State<_DetailsCard> {
                         Icon(
                           Icons.check_rounded,
                           size: 18,
-                          color: BrandColors.success,
+                          color: AppColors.success,
                         ),
                         SizedBox(width: Space.xs),
                         Text(
@@ -494,7 +491,7 @@ class _DetailsCardState extends State<_DetailsCard> {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
-                            color: BrandColors.success,
+                            color: AppColors.success,
                           ),
                         ),
                       ],

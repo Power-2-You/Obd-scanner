@@ -74,7 +74,7 @@ class RangeBar extends StatelessWidget {
             ? null
             : scale.fraction(scale.typical!.high),
         marker: marker,
-        markerColor: status ?? BrandColors.yellow,
+        markerColor: status ?? AppColors.accent,
       ),
     );
     final bar = SizedBox(
@@ -167,7 +167,7 @@ class _RangePainter extends CustomPainter {
       cy + _track / 2,
       r,
     );
-    canvas.drawRRect(track, Paint()..color = BrandColors.track);
+    canvas.drawRRect(track, Paint()..color = AppColors.track);
 
     final lo = typicalLow;
     final hi = typicalHigh;
@@ -180,7 +180,7 @@ class _RangePainter extends CustomPainter {
           cy + _track / 2,
           r,
         ),
-        Paint()..color = const Color(0x40FFFFFF),
+        Paint()..color = const Color(0x4014171A),
       );
     }
 
@@ -188,7 +188,7 @@ class _RangePainter extends CustomPainter {
     if (m == null) return;
     final c = Offset(left + w * m, cy);
     // A ring in the card's colour cuts the marker out of the track.
-    canvas.drawCircle(c, 5.5, Paint()..color = BrandColors.cardBottom);
+    canvas.drawCircle(c, 5.5, Paint()..color = AppColors.surface);
     canvas.drawCircle(c, 3.75, Paint()..color = markerColor);
   }
 

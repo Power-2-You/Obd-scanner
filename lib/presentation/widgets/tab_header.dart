@@ -83,7 +83,7 @@ class TabHeader extends StatelessWidget {
             ),
             child: Text(
               words,
-              style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+              style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
           ),
         ],

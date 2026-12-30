@@ -254,7 +254,7 @@ class _LiveError extends StatelessWidget {
                 live: true,
                 text: error,
                 icon: Icons.pause_circle_outline,
-                color: BrandColors.caution,
+                color: AppColors.caution,
               ),
             ),
     );
@@ -286,7 +286,7 @@ class _Header extends StatelessWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
-        child: BrandWordmark(size: 0.85),
+        child: SizedBox(),
       ),
     );
     return Row(
@@ -332,7 +332,7 @@ class _VehicleTitle extends StatelessWidget {
                 children: [
                   Text(
                     _greeting(),
-                    style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+                    style: text.bodyMedium?.copyWith(color: AppColors.muted),
                   ),
                   const SizedBox(height: 2),
                   Row(
@@ -349,7 +349,7 @@ class _VehicleTitle extends StatelessWidget {
                       const Icon(
                         Icons.chevron_right_rounded,
                         size: 24,
-                        color: BrandColors.faint,
+                        color: AppColors.faint,
                       ),
                     ],
                   ),

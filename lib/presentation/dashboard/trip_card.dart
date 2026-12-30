@@ -125,7 +125,7 @@ class _TripFigures extends StatelessWidget {
         children: [
           pair(_Figure(view: v[0], size: 30), _Figure(view: v[1], size: 30)),
           const SizedBox(height: Space.s),
-          const Divider(height: Space.l, color: Color(0x14FFFFFF)),
+          const Divider(height: Space.l, color: AppColors.hairline),
           for (var i = 2; i < v.length; i += 2) ...[
             if (i > 2) const SizedBox(height: Space.xs),
             pair(_Figure(view: v[i]), _Figure(view: v[i + 1])),

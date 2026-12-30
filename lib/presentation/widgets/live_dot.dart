@@ -9,7 +9,7 @@ import '../motion/motion.dart';
 class LiveDot extends StatefulWidget {
   const LiveDot({
     super.key,
-    this.color = BrandColors.yellow,
+    this.color = AppColors.accent,
     this.size = 7,
     this.pulse = true,
     this.semanticLabel,

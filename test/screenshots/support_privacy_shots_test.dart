@@ -104,7 +104,7 @@ void main() {
       cloudGateway: cloud ? FakeCloud() : null,
     );
     await s.settings.completeOnboarding();
-    await tester.pumpWidget(MghApp(services: s, showSplash: false));
+    await tester.pumpWidget(MghApp(services: s));
     await settle(tester, steps: 6);
     return s;
   }
@@ -273,7 +273,7 @@ void main() {
       size(tester);
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.dark(),
+          theme: AppTheme.light(),
           home: Scaffold(
             appBar: AppBar(title: const Text('Connect')),
             body: ListView(
@@ -344,7 +344,7 @@ void main() {
         ];
         await tester.pumpWidget(
           MaterialApp(
-            theme: AppTheme.dark(),
+            theme: AppTheme.light(),
             home: Scaffold(
               appBar: AppBar(title: const Text('Connect your IQ')),
               body: ListView(
@@ -361,7 +361,7 @@ void main() {
                         WifiElmTransport.defaultPort,
                       ),
                       icon: Icons.error_outline,
-                      color: BrandColors.danger,
+                      color: AppColors.danger,
                     ),
                   ),
                 ],

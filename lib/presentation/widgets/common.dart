@@ -12,14 +12,13 @@ enum CardTone {
   /// A quieter panel nested inside a card or a sheet.
   raised,
 
-  /// The single most important card on a screen: a faint warm gold tint and
-  /// a gold lit edge. At most one per screen.
+  /// The most important card on a screen. Drawn like [base]; it leads by
+  /// its content and position.
   emphasis,
 }
 
-/// The app's card. Depth comes from light, not lines: a soft gradient that is
-/// a little lighter at the top and a 1-px lit top edge – no outline, no drop
-/// shadow. Tappable cards dip slightly while pressed (see [Pressable]).
+/// The app's card: white, a 1-px outline, no shadow. Tappable cards dim
+/// slightly while pressed (see [Pressable]).
 ///
 /// Ink from `ListTile`s or `InkWell`s inside the card paints on the card.
 class MghCard extends StatelessWidget {
@@ -42,7 +41,7 @@ class MghCard extends StatelessWidget {
   /// Same as `tone: CardTone.emphasis`; kept for existing callers.
   final bool highlight;
 
-  /// A flat fill instead of the tone's gradient. The lit edge stays.
+  /// A fill instead of the tone's own.
   final Color? color;
   final CardTone tone;
   final double radius;
@@ -53,24 +52,14 @@ class MghCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(radius);
-    final emphasis = _tone == CardTone.emphasis;
-    final gradient = switch (_tone) {
-      CardTone.base => Surfaces.card,
-      CardTone.raised => Surfaces.raised,
-      CardTone.emphasis => Surfaces.emphasis,
+    final fill = switch (_tone) {
+      CardTone.raised => AppColors.surfaceRaised,
+      _ => AppColors.surface,
     };
     final card = CustomPaint(
-      foregroundPainter: LitEdgePainter(
-        borderRadius: r,
-        color: emphasis ? BrandColors.litEdgeGold : BrandColors.litEdge,
-        fade: emphasis ? 72 : 40,
-      ),
+      foregroundPainter: HairlinePainter(borderRadius: r),
       child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: color,
-          gradient: color == null ? gradient : null,
-          borderRadius: r,
-        ),
+        decoration: BoxDecoration(color: color ?? fill, borderRadius: r),
         // Transparent Material so ink from tiles inside paints on the card.
         child: Material(
           type: MaterialType.transparency,
@@ -85,7 +74,7 @@ class MghCard extends StatelessWidget {
       onTap: onTap,
       onLongPress: onLongPress,
       borderRadius: r,
-      pressedScale: 0.975,
+      pressedScale: 1,
       child: card,
     );
   }
@@ -113,7 +102,7 @@ class Pill extends StatelessWidget {
   const Pill(
     this.label, {
     super.key,
-    this.color = BrandColors.muted,
+    this.color = AppColors.muted,
     this.icon,
     this.filled = false,
   });
@@ -127,21 +116,17 @@ class Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = filled ? BrandColors.charcoal : color;
+    final fg = filled ? AppColors.onAccent : color;
     final scaler = MediaQuery.textScalerOf(context)
         .clamp(maxScaleFactor: maxTextScale);
     final style = Theme.of(context).textTheme.labelSmall
         ?.copyWith(fontWeight: FontWeight.w700, color: fg, letterSpacing: 0.2);
     const pad = 4.0;
-    // Half the height of a one-line pill: one line is a capsule, two lines
-    // a softly rounded tag.
-    final line =
-        scaler.scale(style?.fontSize ?? 11.5) * (style?.height ?? 1.25);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: pad),
       decoration: BoxDecoration(
-        color: filled ? color : color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(line / 2 + pad),
+        color: filled ? color : color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -172,7 +157,7 @@ class InfoNote extends StatelessWidget {
     super.key,
     required this.text,
     this.icon = Icons.info_outline,
-    this.color = BrandColors.muted,
+    this.color = AppColors.muted,
     this.live = false,
   });
   final String text;
@@ -209,7 +194,7 @@ class InfoNote extends StatelessWidget {
 }
 
 /// Nothing to show yet, or something went wrong: a quiet icon well, one
-/// title, one sentence and at most one action. Gold stays with the action.
+/// title, one sentence and at most one action.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -234,17 +219,16 @@ class EmptyState extends StatelessWidget {
           SizedBox.square(
             dimension: 76,
             child: CustomPaint(
-              foregroundPainter: const LitEdgePainter(
+              foregroundPainter: const HairlinePainter(
                 borderRadius: BorderRadius.all(Radius.circular(38)),
-                color: BrandColors.litEdgeStrong,
-                fade: 30,
+                color: AppColors.hairline,
               ),
               child: DecoratedBox(
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: Surfaces.raised,
+                  color: AppColors.surfaceRaised,
                 ),
-                child: Icon(icon, color: BrandColors.muted, size: 32),
+                child: Icon(icon, color: AppColors.muted, size: 32),
               ),
             ),
           ),
@@ -261,7 +245,7 @@ class EmptyState extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+            style: text.bodyMedium?.copyWith(color: AppColors.muted),
           ),
           if (action != null) ...[const SizedBox(height: 22), action!],
         ],

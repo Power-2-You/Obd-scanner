@@ -303,7 +303,6 @@ class FaultScanController extends ChangeNotifier {
     sinceCleared = null;
     freezeFrame = null;
     scannedAt = null;
-    scannedSimulated = null;
   }
 
   void _notify() {

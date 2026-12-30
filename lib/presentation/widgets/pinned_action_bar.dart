@@ -19,7 +19,7 @@ class PinnedActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const canvas = BrandColors.charcoal;
+    const canvas = AppColors.canvas;
     return Stack(
       clipBehavior: Clip.none,
       children: [

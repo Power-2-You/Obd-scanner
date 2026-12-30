@@ -74,7 +74,7 @@ class VoltageTraceChart extends StatelessWidget {
               markLowest: markLowest,
               live: live,
               axisStyle: axis,
-              markerStyle: axis.copyWith(color: BrandColors.lightGrey),
+              markerStyle: axis.copyWith(color: AppColors.body),
               scaler: MediaQuery.textScalerOf(context)
                   .clamp(maxScaleFactor: 1.4),
             ),
@@ -148,7 +148,7 @@ class _TracePainter extends CustomPainter {
 
     // Grid with its values.
     final grid = Paint()
-      ..color = BrandColors.grid
+      ..color = AppColors.hairline
       ..strokeWidth = 1;
     for (var i = 0; i < 3; i++) {
       final gy = plot.bottom - plot.height * i / 2;
@@ -165,7 +165,7 @@ class _TracePainter extends CustomPainter {
       if (bottom > top) {
         canvas.drawRect(
           Rect.fromLTRB(plot.left, top, plot.right, bottom),
-          Paint()..color = const Color(0x0DFFFFFF),
+          Paint()..color = const Color(0x0F14171A),
         );
         final t = _text('Typical', axisStyle);
         if (bottom - top >= t.height + 4) {
@@ -179,7 +179,7 @@ class _TracePainter extends CustomPainter {
     if (ref != null && ref > minY && ref < maxY) {
       final ry = y(ref);
       final dash = Paint()
-        ..color = BrandColors.faint
+        ..color = AppColors.faint
         ..strokeWidth = 1;
       for (var dx = plot.left; dx < plot.right; dx += 7) {
         canvas.drawLine(
@@ -210,7 +210,7 @@ class _TracePainter extends CustomPainter {
     final pts = [for (final s in samples) Offset(x(s.at), y(s.volts))];
     canvas.save();
     canvas.clipRect(plot.inflate(4));
-    const color = BrandColors.yellow;
+    const color = AppColors.accent;
     if (pts.length == 1) {
       canvas.drawCircle(pts.first, 2.5, Paint()..color = color);
     } else {
@@ -261,19 +261,19 @@ class _TracePainter extends CustomPainter {
             colors: [color.withValues(alpha: 0.4), color.withValues(alpha: 0)],
           ).createShader(Rect.fromCircle(center: lp, radius: 10)),
       );
-      canvas.drawCircle(lp, 3.6, Paint()..color = BrandColors.yellowBright);
+      canvas.drawCircle(lp, 3.6, Paint()..color = AppColors.accent);
     }
   }
 
   void _marker(Canvas canvas, Rect plot, Offset at, double volts) {
-    canvas.drawCircle(at, 3.6, Paint()..color = BrandColors.cardBottom);
+    canvas.drawCircle(at, 3.6, Paint()..color = AppColors.surface);
     canvas.drawCircle(
       at,
       3.6,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5
-        ..color = BrandColors.lightGrey.withValues(alpha: 0.85),
+        ..color = AppColors.body.withValues(alpha: 0.85),
     );
     final t = _text('low ${volts.toStringAsFixed(1)}', markerStyle);
     const pad = EdgeInsets.symmetric(horizontal: 5, vertical: 1.5);
@@ -292,7 +292,7 @@ class _TracePainter extends CustomPainter {
         Rect.fromLTWH(left, top, w, h),
         const Radius.circular(6),
       ),
-      Paint()..color = BrandColors.cardBottom.withValues(alpha: 0.9),
+      Paint()..color = AppColors.surface.withValues(alpha: 0.9),
     );
     t.paint(canvas, Offset(left + pad.left, top + pad.top));
   }

@@ -104,7 +104,7 @@ void main() {
             ChangeNotifierProvider<TripComputer>.value(value: trip),
           ],
           child: MaterialApp(
-            theme: AppTheme.dark(),
+            theme: AppTheme.light(),
             home: MediaQuery(
               data: MediaQueryData(
                 size: Size(width, 800),

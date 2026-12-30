@@ -148,7 +148,7 @@ class FreezeFrameCard extends StatelessWidget {
         frame.values.containsKey(Pids.stftB2) ||
         frame.values.containsKey(Pids.ltftB2);
     final pids = pidsOf(frame);
-    const rule = Divider(height: 1, color: Color(0x14FFFFFF));
+    const rule = Divider(height: 1, color: AppColors.hairline);
 
     final intro = mine
         ? 'A freeze frame is a snapshot of readings your car saved at the '
@@ -229,7 +229,7 @@ class _Reading extends StatelessWidget {
         final alert = status == catalog.MetricStatus.alert;
         // Said in words as well as colour.
         shown = '$shown · ${alert ? 'very ' : ''}${high ? 'high' : 'low'}';
-        color = alert ? BrandColors.danger : BrandColors.caution;
+        color = alert ? AppColors.danger : AppColors.caution;
       }
     }
     return FactRow(

@@ -273,7 +273,7 @@ class _VehicleEditorScreenState extends State<VehicleEditorScreen> {
       autocorrect: false,
       // The number pad has no Return key, so tapping elsewhere closes it.
       onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-      style: const TextStyle(color: BrandColors.white),
+      style: const TextStyle(color: AppColors.ink),
       decoration: InputDecoration(labelText: label, hintText: hint),
       validator:
           validator ??

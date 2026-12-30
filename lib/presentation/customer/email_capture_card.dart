@@ -196,7 +196,7 @@ class _EmailCaptureCardState extends State<EmailCaptureCard> {
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
-                color: BrandColors.white,
+                color: AppColors.ink,
               ),
             ),
           ),
@@ -206,17 +206,14 @@ class _EmailCaptureCardState extends State<EmailCaptureCard> {
             style: TextStyle(
               fontSize: 14,
               height: 1.45,
-              color: BrandColors.muted,
+              color: AppColors.muted,
             ),
           ),
           const SizedBox(height: Space.l),
           if (account)
             Text(
               'Sent to ${repo.email}',
-              style: const TextStyle(
-                fontSize: 14,
-                color: BrandColors.lightGrey,
-              ),
+              style: const TextStyle(fontSize: 14, color: AppColors.body),
             )
           else
             TextField(
@@ -309,7 +306,7 @@ class _ThanksView extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
-                    color: BrandColors.white,
+                    color: AppColors.ink,
                   ),
                 ),
                 const SizedBox(height: Space.xs),
@@ -318,7 +315,7 @@ class _ThanksView extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 14,
                     height: 1.45,
-                    color: BrandColors.muted,
+                    color: AppColors.muted,
                   ),
                 ),
               ],
@@ -359,7 +356,7 @@ class _ConsentCheck extends StatelessWidget {
       onTap: enabled ? () => onChanged(!checked) : null,
       child: Material(
         color: missing
-            ? BrandColors.caution.withValues(alpha: 0.12)
+            ? AppColors.caution.withValues(alpha: 0.12)
             : Colors.transparent,
         borderRadius: BorderRadius.circular(AppTheme.radiusControl),
         child: InkWell(
@@ -390,7 +387,7 @@ class _ConsentCheck extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 14,
                         height: 1.45,
-                        color: BrandColors.lightGrey,
+                        color: AppColors.body,
                       ),
                     ),
                   ),

@@ -47,7 +47,7 @@ Future<AppServices> pumpReport(
         ChangeNotifierProvider<VehicleRepository>.value(value: s.vehicles),
       ],
       child: MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         home: ReportScreen(report: report, saved: saved),
       ),
     ),

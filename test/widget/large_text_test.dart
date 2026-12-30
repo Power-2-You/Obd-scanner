@@ -46,7 +46,7 @@ void main() {
         shopService: FakeShop(),
       );
       await s.customer.markMomentSeen(CustomerMoments.momentId);
-      await tester.pumpWidget(MghApp(services: s, showSplash: false));
+      await tester.pumpWidget(MghApp(services: s));
       await tester.pump();
 
       // tester.takeException() only returns the one-line summary; the

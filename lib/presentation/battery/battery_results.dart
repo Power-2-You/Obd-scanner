@@ -46,7 +46,7 @@ class BatteryResultView extends StatelessWidget {
           const InfoNote(
             live: true,
             icon: Icons.error_outline_rounded,
-            color: BrandColors.danger,
+            color: AppColors.danger,
             text:
                 'Couldn’t keep this result on your phone. You can still '
                 'share it.',
@@ -91,7 +91,7 @@ class _Hero extends StatelessWidget {
     final band = rest == null ? null : ChargeBand.of(rest.volts);
     final percent = band?.percent;
     final ringColor = rest == null
-        ? BrandColors.muted
+        ? AppColors.muted
         : batteryStatusColor(BatteryAssessment.resting(rest).status);
     final ring = ScoreRing(
       value: percent?.toDouble(),
@@ -163,7 +163,7 @@ class _RingCentre extends StatelessWidget {
                   text: p == null ? '–' : '$p',
                   style: text.numeral(
                     24,
-                    color: p == null ? BrandColors.muted : BrandColors.white,
+                    color: p == null ? AppColors.muted : AppColors.ink,
                   ),
                 ),
                 if (p != null) TextSpan(text: '%', style: text.unit(12)),
@@ -289,13 +289,13 @@ class _JumpStarterNote extends StatelessWidget {
       padding: const EdgeInsets.all(Space.l),
       child: Row(
         children: [
-          const ExcludeSemantics(child: IqBadge()),
+          const Icon(Icons.info_outline, size: 20, color: AppColors.muted),
           const SizedBox(width: Space.m),
           Expanded(
             child: Text(
               BatteryAssessment.jumpStarterTip,
               style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: BrandColors.lightGrey),
+                  ?.copyWith(color: AppColors.body),
             ),
           ),
         ],

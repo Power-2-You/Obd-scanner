@@ -340,7 +340,7 @@ void main() {
             ChangeNotifierProvider.value(value: s.history),
           ],
           child: MaterialApp(
-            theme: AppTheme.dark(),
+            theme: AppTheme.light(),
             home: const PrivacyScreen(),
           ),
         ),

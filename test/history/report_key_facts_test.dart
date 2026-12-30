@@ -36,7 +36,7 @@ void main() {
   Future<Color?> codesChip(WidgetTester tester, DiagnosticReport r) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         home: Scaffold(body: ReportKeyFacts(report: r)),
       ),
     );
@@ -49,7 +49,7 @@ void main() {
   }
 
   testWidgets('a clean, complete scan is green', (tester) async {
-    expect(await codesChip(tester, report()), BrandColors.success);
+    expect(await codesChip(tester, report()), AppColors.success);
   });
 
   testWidgets('not green once the light came on after the scan', (
@@ -81,6 +81,6 @@ void main() {
         DiagnosticTroubleCode(code: 'P0301', status: DtcStatus.stored),
       ],
     );
-    expect(await codesChip(tester, r), BrandColors.caution);
+    expect(await codesChip(tester, r), AppColors.caution);
   });
 }

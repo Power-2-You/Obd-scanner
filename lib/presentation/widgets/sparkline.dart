@@ -15,7 +15,7 @@ class Sparkline extends StatelessWidget {
     super.key,
     required this.values,
     this.height = 18,
-    this.color = BrandColors.yellow,
+    this.color = AppColors.accent,
     this.showLatest = true,
   });
 
@@ -49,7 +49,7 @@ class Sparkline extends StatelessWidget {
 class SparklinePainter extends CustomPainter {
   const SparklinePainter({
     required this.values,
-    this.color = BrandColors.yellow,
+    this.color = AppColors.accent,
     this.showLatest = true,
   });
 

@@ -186,14 +186,14 @@ class _Chips extends StatelessWidget {
         label: 'Fault codes',
         // Status only: the light on, or codes to look at.
         status: s.milOn
-            ? BrandColors.danger
+            ? AppColors.danger
             : (s.codes ?? 0) > 0
-            ? BrandColors.caution
+            ? AppColors.caution
             : null,
         semanticLabel:
             'Fault codes, ${s.codesSpoken}'
             '${s.milOn ? ', check-engine light on' : ''}',
-        onTap: tabs == null ? null : () => tabs.select(HomeTabs.faults),
+        onTap: tabs == null ? null : () => tabs.select(HomeTabs.codes),
       ),
       StatChip(
         icon: Icons.battery_charging_full_rounded,
@@ -214,7 +214,7 @@ class _Chips extends StatelessWidget {
         semanticLabel: s.ready == null
             ? 'Self-tests ready, not known yet'
             : 'Self-tests ready, ${s.ready} of ${s.monitors}',
-        onTap: tabs == null ? null : () => tabs.select(HomeTabs.faults),
+        onTap: tabs == null ? null : () => tabs.select(HomeTabs.codes),
       ),
     ];
     return LayoutBuilder(

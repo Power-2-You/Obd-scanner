@@ -16,18 +16,18 @@ import '../widgets/design_system.dart';
 /// Colour of an answer's status dot. Colour is never the only signal: the
 /// headline next to it always says the same thing in words.
 Color guideToneColor(GuideTone tone) => switch (tone) {
-  GuideTone.good => BrandColors.success,
-  GuideTone.neutral => BrandColors.muted,
-  GuideTone.notice => BrandColors.yellow,
-  GuideTone.caution => BrandColors.caution,
-  GuideTone.alert => BrandColors.danger,
+  GuideTone.good => AppColors.success,
+  GuideTone.neutral => AppColors.muted,
+  GuideTone.notice => AppColors.accent,
+  GuideTone.caution => AppColors.caution,
+  GuideTone.alert => AppColors.danger,
 };
 
 /// The same colours the Faults tab gives each guidance level.
 Color _levelColor(GuidanceLevel level) => switch (level) {
-  GuidanceLevel.checkSoon => BrandColors.yellow,
-  GuidanceLevel.inspectPromptly => BrandColors.caution,
-  GuidanceLevel.stopAndInspect => BrandColors.danger,
+  GuidanceLevel.checkSoon => AppColors.accent,
+  GuidanceLevel.inspectPromptly => AppColors.caution,
+  GuidanceLevel.stopAndInspect => AppColors.danger,
 };
 
 /// A status dot and a few words: an answer at a glance.
@@ -39,7 +39,7 @@ class GuideVerdict extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(color: BrandColors.lightGrey, height: 1.35);
+        ?.copyWith(color: AppColors.body, height: 1.35);
     // Centres the dot on the first line at any text size.
     final line =
         MediaQuery.textScalerOf(context).scale(style?.fontSize ?? 15) * 1.35;
@@ -71,7 +71,7 @@ class GuideLabel extends StatelessWidget {
           child: Icon(
             Icons.menu_book_outlined,
             size: 15,
-            color: BrandColors.muted,
+            color: AppColors.muted,
           ),
         ),
         const SizedBox(width: 6),
@@ -98,7 +98,7 @@ class GuideAnswerView extends StatelessWidget {
     final a = answer;
     final summary = Text(
       a.summary,
-      style: t.bodyLarge?.copyWith(color: BrandColors.white, height: 1.45),
+      style: t.bodyLarge?.copyWith(color: AppColors.ink, height: 1.45),
     );
     final score = a.score;
     return Column(
@@ -130,7 +130,7 @@ class GuideAnswerView extends StatelessWidget {
             child: InfoNote(
               text: note,
               icon: Icons.report_gmailerrorred_outlined,
-              color: BrandColors.caution,
+              color: AppColors.caution,
             ),
           ),
         for (final s in a.sections) _SectionView(section: s),
@@ -189,7 +189,7 @@ class _SectionView extends StatelessWidget {
             header: true,
             child: Text(
               section.title,
-              style: t.titleSmall?.copyWith(color: BrandColors.muted),
+              style: t.titleSmall?.copyWith(color: AppColors.muted),
             ),
           ),
           const SizedBox(height: Space.m),
@@ -242,7 +242,7 @@ class _CodeEntry extends StatelessWidget {
                       Text(
                         c.code,
                         style: t.titleMedium?.copyWith(
-                          color: BrandColors.white,
+                          color: AppColors.ink,
                           fontFeatures: AppTheme.tabular,
                         ),
                       ),
@@ -254,9 +254,7 @@ class _CodeEntry extends StatelessWidget {
                   Text(
                     item.meaning,
                     style: t.bodyMedium?.copyWith(
-                      color: item.described
-                          ? BrandColors.lightGrey
-                          : BrandColors.muted,
+                      color: item.described ? AppColors.body : AppColors.muted,
                       height: 1.4,
                     ),
                   ),
@@ -269,7 +267,7 @@ class _CodeEntry extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Space.xs),
-            const Icon(Icons.chevron_right_rounded, color: BrandColors.faint),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.faint),
           ],
         ),
       ),
@@ -295,7 +293,7 @@ class _StepEntry extends StatelessWidget {
             child: Text(
               '$number',
               style: t.titleMedium?.copyWith(
-                color: BrandColors.muted,
+                color: AppColors.muted,
                 fontFeatures: AppTheme.tabular,
               ),
             ),
@@ -310,7 +308,7 @@ class _StepEntry extends StatelessWidget {
                   Text(
                     item.detail!,
                     style: t.bodyMedium?.copyWith(
-                      color: BrandColors.muted,
+                      color: AppColors.muted,
                       height: 1.45,
                     ),
                   ),
@@ -320,8 +318,8 @@ class _StepEntry extends StatelessWidget {
                   item.who.label,
                   style: t.labelMedium?.copyWith(
                     color: item.who == GuideWho.you
-                        ? BrandColors.lightGrey
-                        : BrandColors.muted,
+                        ? AppColors.body
+                        : AppColors.muted,
                   ),
                 ),
               ],
@@ -343,10 +341,10 @@ class _ReadingEntry extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final r = item.reading;
     final (color, word) = switch (r.status) {
-      catalog.MetricStatus.alert => (BrandColors.danger, 'Alert'),
-      catalog.MetricStatus.unusual => (BrandColors.caution, 'Unusual'),
-      catalog.MetricStatus.typical => (BrandColors.success, 'Typical'),
-      catalog.MetricStatus.unknown => (BrandColors.muted, 'No verdict'),
+      catalog.MetricStatus.alert => (AppColors.danger, 'Alert'),
+      catalog.MetricStatus.unusual => (AppColors.caution, 'Unusual'),
+      catalog.MetricStatus.typical => (AppColors.success, 'Typical'),
+      catalog.MetricStatus.unknown => (AppColors.muted, 'No verdict'),
     };
     return MergeSemantics(
       child: MghCard(
@@ -375,7 +373,7 @@ class _ReadingEntry extends StatelessWidget {
                   Text(
                     item.note,
                     style: t.bodyMedium?.copyWith(
-                      color: BrandColors.lightGrey,
+                      color: AppColors.body,
                       height: 1.45,
                     ),
                   ),
@@ -388,7 +386,7 @@ class _ReadingEntry extends StatelessWidget {
               ),
             ),
             const SizedBox(width: Space.xs),
-            const Icon(Icons.chevron_right_rounded, color: BrandColors.faint),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.faint),
           ],
         ),
       ),
@@ -405,7 +403,7 @@ class _TextEntry extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final body = Text(
       item.text,
-      style: t.bodyMedium?.copyWith(color: BrandColors.lightGrey, height: 1.45),
+      style: t.bodyMedium?.copyWith(color: AppColors.body, height: 1.45),
     );
     if (item.title == null) return body;
     return MergeSemantics(
@@ -428,17 +426,14 @@ class _Bullet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
-    final style = t.bodyMedium?.copyWith(
-      color: BrandColors.lightGrey,
-      height: 1.45,
-    );
+    final style = t.bodyMedium?.copyWith(color: AppColors.body, height: 1.45);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ExcludeSemantics(
           child: SizedBox(
             width: 18,
-            child: Text('•', style: style?.copyWith(color: BrandColors.muted)),
+            child: Text('•', style: style?.copyWith(color: AppColors.muted)),
           ),
         ),
         Expanded(child: Text(text, style: style)),
@@ -491,7 +486,7 @@ class _ActionButton extends StatelessWidget {
 /// A [Pill] that stops growing at 160 % text, like the design system's other
 /// badges, so a level such as "Inspect promptly" stays whole on a small phone.
 class _Badge extends StatelessWidget {
-  const _Badge(this.label, {this.color = BrandColors.muted});
+  const _Badge(this.label, {this.color = AppColors.muted});
   final String label;
   final Color color;
 

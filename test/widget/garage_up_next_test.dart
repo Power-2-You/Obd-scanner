@@ -33,7 +33,7 @@ Future<_Garage> _pump(WidgetTester tester, {MemoryDocumentStore? store}) async {
         ChangeNotifierProvider.value(value: g.care),
       ],
       child: MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         home: const Scaffold(body: _Dashboard()),
       ),
     ),
@@ -69,7 +69,7 @@ void main() {
     // A screen tested without the garage's providers still builds.
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         home: const Scaffold(body: _Dashboard()),
       ),
     );

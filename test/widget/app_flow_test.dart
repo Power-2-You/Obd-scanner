@@ -69,7 +69,7 @@ Future<AppServices> boot(WidgetTester tester) async {
   // The one-time warranty sheet has its own tests; here it would cover the
   // screen being checked.
   await services.customer.markMomentSeen(CustomerMoments.momentId);
-  await tester.pumpWidget(MghApp(services: services, showSplash: false));
+  await tester.pumpWidget(MghApp(services: services));
   await tester.pump();
   return services;
 }

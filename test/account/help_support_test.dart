@@ -77,7 +77,10 @@ void main() {
           ChangeNotifierProvider<ConsentRepository>.value(value: consent),
           ChangeNotifierProvider<SyncController>.value(value: sync),
         ],
-        child: MaterialApp(theme: AppTheme.dark(), home: const AccountScreen()),
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const AccountScreen(),
+        ),
       ),
     );
     await tester.pump();
@@ -139,7 +142,10 @@ void main() {
           ChangeNotifierProvider<ConsentRepository>.value(value: consent),
           ChangeNotifierProvider<SyncController>.value(value: sync),
         ],
-        child: MaterialApp(theme: AppTheme.dark(), home: const AccountScreen()),
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const AccountScreen(),
+        ),
       ),
     );
     await tester.pump();
@@ -190,7 +196,7 @@ void main() {
       shopService: FakeShop(),
     );
     await s.settings.completeOnboarding();
-    await tester.pumpWidget(MghApp(services: s, showSplash: false));
+    await tester.pumpWidget(MghApp(services: s));
     await tester.pump(const Duration(milliseconds: 300));
 
     AccountScreen.open(tester.element(find.byType(Scaffold).first));
@@ -211,7 +217,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         home: Scaffold(body: ListView(children: const [ConnectTips()])),
       ),
     );
@@ -240,7 +246,7 @@ void main() {
     useView(tester);
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         home: Scaffold(body: ListView(children: const [ConnectTips()])),
       ),
     );

@@ -117,7 +117,7 @@ void main() {
       final s = await connect(tester, SimulationScenario.checkEngine);
       final codes = chip(tester, 'Fault codes');
       expect(codes.value, '3');
-      expect(codes.status, BrandColors.danger);
+      expect(codes.status, AppColors.danger);
       // Before a scan the light and the three codes the car reports are
       // scored, as a scan's codes would be.
       expect(find.text('Needs attention'), findsOneWidget);
@@ -301,7 +301,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         home: const Scaffold(
           body: Center(
             // Wide enough for the label beside the whole badge in the test

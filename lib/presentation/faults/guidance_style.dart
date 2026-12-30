@@ -7,9 +7,9 @@ import '../widgets/design_system.dart';
 /// Status colour for a guidance level: the severity scale used wherever a
 /// code's urgency is shown. Always paired with the level's words.
 Color guidanceColor(GuidanceLevel l) => switch (l) {
-  GuidanceLevel.checkSoon => BrandColors.yellow,
-  GuidanceLevel.inspectPromptly => BrandColors.caution,
-  GuidanceLevel.stopAndInspect => BrandColors.danger,
+  GuidanceLevel.checkSoon => AppColors.accent,
+  GuidanceLevel.inspectPromptly => AppColors.caution,
+  GuidanceLevel.stopAndInspect => AppColors.danger,
 };
 
 /// Icon for a guidance level, used beside its colour and words.

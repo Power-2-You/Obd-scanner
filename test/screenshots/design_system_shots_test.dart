@@ -40,7 +40,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(text)),
@@ -523,7 +523,7 @@ class _Rings extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           ring(
-            const ScoreRing(value: 92, size: 76, color: BrandColors.success),
+            const ScoreRing(value: 92, size: 76, color: AppColors.success),
             'Health',
           ),
           ring(
@@ -634,7 +634,7 @@ class _StatWrap extends StatelessWidget {
           icon: Icons.warning_amber_rounded,
           value: '3',
           label: 'Fault codes',
-          status: BrandColors.danger,
+          status: AppColors.danger,
         ),
       ],
     );
@@ -808,7 +808,7 @@ const _chrome = <Widget>[
         InfoRow(
           label: 'Control module',
           value: '14.9 V · high',
-          valueColor: BrandColors.caution,
+          valueColor: AppColors.caution,
         ),
         Divider(height: 1),
         InfoRow(
@@ -825,7 +825,7 @@ const _chrome = <Widget>[
           trailing: Icon(
             Icons.chevron_right_rounded,
             size: 20,
-            color: BrandColors.faint,
+            color: AppColors.faint,
           ),
         ),
         Divider(height: 1),
@@ -843,12 +843,12 @@ const _chrome = <Widget>[
     spacing: Space.s,
     runSpacing: Space.s,
     children: [
-      Pill('Active', color: BrandColors.yellow),
-      Pill('Inspect promptly', color: BrandColors.caution),
+      Pill('Active', color: AppColors.accent),
+      Pill('Inspect promptly', color: AppColors.caution),
       Pill('Stored'),
       Pill(
         'Check-engine light on',
-        color: BrandColors.danger,
+        color: AppColors.danger,
         icon: Icons.error_outline_rounded,
       ),
       Pill('Example'),
@@ -859,7 +859,7 @@ const _chrome = <Widget>[
           alignment: Alignment.centerLeft,
           child: Pill(
             'Not ready – needs a longer drive',
-            color: BrandColors.caution,
+            color: AppColors.caution,
             icon: Icons.timelapse_rounded,
           ),
         ),

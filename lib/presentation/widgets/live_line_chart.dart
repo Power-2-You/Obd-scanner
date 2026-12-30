@@ -53,7 +53,7 @@ class LiveLineChart extends StatelessWidget {
     this.maxY,
     this.gapAfter,
     this.height = 200,
-    this.color = BrandColors.yellow,
+    this.color = AppColors.accent,
     this.showMinMax = true,
     this.emptyText = 'No readings yet',
   });
@@ -148,9 +148,9 @@ class LiveLineChart extends StatelessWidget {
               showMinMax: showMinMax,
               emptyText: emptyText,
               axisStyle: axis,
-              markerStyle: axis.copyWith(color: BrandColors.lightGrey),
+              markerStyle: axis.copyWith(color: AppColors.body),
               emptyStyle: (text.labelMedium ?? axis).copyWith(
-                color: BrandColors.muted,
+                color: AppColors.muted,
               ),
               // Axis labels follow the text size, within reason, so they
               // never crowd the plot.
@@ -402,7 +402,7 @@ class _ChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final d = data;
     final grid = Paint()
-      ..color = BrandColors.grid
+      ..color = AppColors.hairline
       ..strokeWidth = 1;
 
     // Axis labels decide the plot's insets.
@@ -458,7 +458,7 @@ class _ChartPainter extends CustomPainter {
       if (bottom > top) {
         canvas.drawRect(
           Rect.fromLTRB(plot.left, top, plot.right, bottom),
-          Paint()..color = const Color(0x0DFFFFFF),
+          Paint()..color = const Color(0x0F14171A),
         );
         final t = _text('Typical', axisStyle);
         if (bottom - top >= t.height + 4) {
@@ -538,18 +538,18 @@ class _ChartPainter extends CustomPainter {
           colors: [color.withValues(alpha: 0.4), color.withValues(alpha: 0)],
         ).createShader(Rect.fromCircle(center: lp, radius: 10)),
     );
-    canvas.drawCircle(lp, 3.6, Paint()..color = BrandColors.yellowBright);
+    canvas.drawCircle(lp, 3.6, Paint()..color = AppColors.accent);
   }
 
   void _marker(Canvas canvas, Rect plot, Offset at, String name, ChartPoint p) {
-    canvas.drawCircle(at, 3.6, Paint()..color = BrandColors.cardBottom);
+    canvas.drawCircle(at, 3.6, Paint()..color = AppColors.surface);
     canvas.drawCircle(
       at,
       3.6,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5
-        ..color = BrandColors.lightGrey.withValues(alpha: 0.85),
+        ..color = AppColors.body.withValues(alpha: 0.85),
     );
     final t = _text(
       '$name ${formatReading(p.value!, data.decimals)}',
@@ -572,7 +572,7 @@ class _ChartPainter extends CustomPainter {
     );
     canvas.drawRRect(
       box,
-      Paint()..color = BrandColors.cardBottom.withValues(alpha: 0.9),
+      Paint()..color = AppColors.surface.withValues(alpha: 0.9),
     );
     t.paint(canvas, Offset(left + pad.left, top + pad.top));
   }

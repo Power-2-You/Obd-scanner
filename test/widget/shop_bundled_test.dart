@@ -90,7 +90,7 @@ class _Kit {
       ChangeNotifierProvider<AccountController>.value(value: account),
     ],
     child: MaterialApp(
-      theme: AppTheme.dark(),
+      theme: AppTheme.light(),
       home: const Scaffold(body: ShopScreen()),
     ),
   );

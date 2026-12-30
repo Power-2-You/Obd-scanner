@@ -32,7 +32,7 @@ void main() {
       ChangeNotifierProvider.value(value: s.vehicles),
       ChangeNotifierProvider.value(value: s.history),
     ],
-    child: MaterialApp(theme: AppTheme.dark(), home: const PrivacyScreen()),
+    child: MaterialApp(theme: AppTheme.light(), home: const PrivacyScreen()),
   );
 
   Future<void> end(WidgetTester tester, AppServices s) async {
@@ -83,7 +83,7 @@ void main() {
     await tester.pump();
     expect(opened.single, LegalLinks.privacy);
     for (final t in tester.widgetList<Text>(find.byType(Text))) {
-      expect(t.style?.color, isNot(BrandColors.faint), reason: '${t.data}');
+      expect(t.style?.color, isNot(AppColors.faint), reason: '${t.data}');
     }
     await end(tester, s);
   });

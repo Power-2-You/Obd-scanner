@@ -73,7 +73,7 @@ class LatestBatteryTestSection extends StatelessWidget {
                   ),
                   child: const Icon(
                     Icons.chevron_right_rounded,
-                    color: BrandColors.faint,
+                    color: AppColors.faint,
                   ),
                 ),
               ],

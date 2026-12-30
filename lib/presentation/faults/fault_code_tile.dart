@@ -133,7 +133,7 @@ class FaultCodeTile extends StatelessWidget {
                                 Text(
                                   dtc.code,
                                   style: text.headlineSmall?.copyWith(
-                                    color: BrandColors.white,
+                                    color: AppColors.ink,
                                     fontFeatures: AppTheme.tabular,
                                   ),
                                 ),
@@ -148,9 +148,7 @@ class FaultCodeTile extends StatelessWidget {
                             Text(
                               description,
                               style: text.bodyMedium?.copyWith(
-                                color: known
-                                    ? BrandColors.lightGrey
-                                    : BrandColors.muted,
+                                color: known ? AppColors.body : AppColors.muted,
                               ),
                             ),
                             if (alsoPermanent) ...[
@@ -168,7 +166,7 @@ class FaultCodeTile extends StatelessWidget {
                       const SizedBox(width: Space.s),
                       const Icon(
                         Icons.chevron_right_rounded,
-                        color: BrandColors.faint,
+                        color: AppColors.faint,
                       ),
                     ],
                   ),

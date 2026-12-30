@@ -82,7 +82,7 @@ Future<void> pump(
           create: (_) => VehicleRepository(MemoryDocumentStore()),
         ),
       ],
-      child: MaterialApp(theme: AppTheme.dark(), home: page),
+      child: MaterialApp(theme: AppTheme.light(), home: page),
     ),
   );
   for (var i = 0; i < 15; i++) {

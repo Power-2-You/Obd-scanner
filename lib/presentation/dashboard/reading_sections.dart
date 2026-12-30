@@ -185,8 +185,11 @@ class _FilterBar extends SliverPersistentHeaderDelegate {
         AnimatedOpacity(
           opacity: pinned ? 1 : 0,
           duration: Motion.of(context, Motion.quick),
-          child: const GlassPanel(
-            borderRadius: BorderRadius.zero,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.canvas,
+              border: Border(bottom: BorderSide(color: AppColors.hairline)),
+            ),
             child: SizedBox.expand(),
           ),
         ),
@@ -251,7 +254,7 @@ class _NotReportedListState extends State<NotReportedList> {
                       child: const Icon(
                         Icons.expand_more_rounded,
                         size: 20,
-                        color: BrandColors.faint,
+                        color: AppColors.faint,
                       ),
                     ),
                   ],
@@ -280,7 +283,7 @@ class _NotReportedListState extends State<NotReportedList> {
                             trailing: const Icon(
                               Icons.chevron_right_rounded,
                               size: 20,
-                              color: BrandColors.faint,
+                              color: AppColors.faint,
                             ),
                           ),
                         ],

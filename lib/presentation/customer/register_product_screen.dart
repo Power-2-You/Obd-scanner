@@ -260,7 +260,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: BrandColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: const Text('Remove'),
           ),
         ],
@@ -319,7 +319,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
                       'needed. Everything else is optional.'
                 : 'Keep your purchase details on this phone. Only the '
                       'product is needed. Everything else is optional.',
-            style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+            style: text.bodyMedium?.copyWith(color: AppColors.muted),
           ),
         ),
         const SectionHeader(title: 'Product', icon: Icons.inventory_2_outlined),
@@ -367,7 +367,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
                 child: const Center(
                   child: Icon(
                     Icons.edit_outlined,
-                    color: BrandColors.muted,
+                    color: AppColors.muted,
                     size: 28,
                   ),
                 ),
@@ -401,7 +401,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
           InfoNote(
             text: _missing!,
             icon: Icons.info_outline,
-            color: BrandColors.caution,
+            color: AppColors.caution,
             live: true,
           ),
         ],
@@ -438,7 +438,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
               OptionChip(
                 label: s.label,
                 selected: _from == s,
-                background: BrandColors.surfaceRaised,
+                background: AppColors.surfaceRaised,
                 onTap: () => setState(() => _from = _from == s ? null : s),
               ),
           ],
@@ -476,7 +476,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
           InfoNote(
             text: _problem!,
             icon: Icons.info_outline,
-            color: BrandColors.caution,
+            color: AppColors.caution,
             live: true,
           ),
         ],
@@ -497,7 +497,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
             child: TextButton(
               onPressed: _busy ? null : _remove,
               style: TextButton.styleFrom(
-                foregroundColor: BrandColors.danger,
+                foregroundColor: AppColors.danger,
                 minimumSize: const Size(44, 44),
               ),
               child: const Text('Remove this product'),
@@ -564,20 +564,19 @@ class _Tile extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(19),
                     border: Border.all(
-                      color: selected ? BrandColors.yellow : Colors.transparent,
+                      color: selected ? AppColors.accent : Colors.transparent,
                       width: 2,
                     ),
                   ),
                   child: CustomPaint(
-                    foregroundPainter: const LitEdgePainter(
+                    foregroundPainter: const HairlinePainter(
                       borderRadius: BorderRadius.all(Radius.circular(16)),
-                      fade: 24,
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       child: DecoratedBox(
                         decoration: const BoxDecoration(
-                          gradient: Surfaces.raised,
+                          color: AppColors.surfaceRaised,
                         ),
                         child: child,
                       ),
@@ -592,7 +591,7 @@ class _Tile extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     height: 1.3,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: selected ? BrandColors.white : BrandColors.muted,
+                    color: selected ? AppColors.ink : AppColors.muted,
                   ),
                 ),
               ],
@@ -659,7 +658,7 @@ class _Confirmation extends StatelessWidget {
                 Text(
                   body,
                   textAlign: TextAlign.center,
-                  style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+                  style: text.bodyMedium?.copyWith(color: AppColors.muted),
                 ),
                 const Spacer(),
                 const SizedBox(height: Space.xl),

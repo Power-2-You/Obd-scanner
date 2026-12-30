@@ -149,12 +149,12 @@ class _SetupPrompt extends StatelessWidget {
                   height: 40,
                   decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: Surfaces.raised,
+                    color: AppColors.surfaceRaised,
                   ),
                   child: const Icon(
                     Icons.event_repeat_rounded,
                     size: 20,
-                    color: BrandColors.lightGrey,
+                    color: AppColors.body,
                   ),
                 ),
               ),
@@ -186,7 +186,7 @@ class _SetupPrompt extends StatelessWidget {
                   care.dismissSetupPrompt(vehicle.id).catchError((Object _) {});
                 },
                 style: TextButton.styleFrom(
-                  foregroundColor: BrandColors.muted,
+                  foregroundColor: AppColors.muted,
                   minimumSize: const Size(44, 44),
                 ),
                 child: const Text('Not now'),

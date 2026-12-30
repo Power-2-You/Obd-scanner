@@ -186,7 +186,7 @@ class _ProfileNudgeCardState extends State<ProfileNudgeCard> {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: BrandColors.white,
+                    color: AppColors.ink,
                   ),
                 ),
               ),
@@ -346,7 +346,7 @@ class _Shell extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: BrandColors.muted,
+                  color: AppColors.muted,
                 ),
               ),
               const SizedBox(height: Space.xs),
@@ -359,7 +359,7 @@ class _Shell extends StatelessWidget {
                   fontSize: 17,
                   height: 1.3,
                   fontWeight: FontWeight.w600,
-                  color: BrandColors.white,
+                  color: AppColors.ink,
                 ),
               ),
             ),
@@ -370,7 +370,7 @@ class _Shell extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 14,
                   height: 1.45,
-                  color: BrandColors.muted,
+                  color: AppColors.muted,
                 ),
               ),
             ],
@@ -389,7 +389,7 @@ class _Shell extends StatelessWidget {
               icon: const Icon(
                 Icons.close_rounded,
                 size: 18,
-                color: BrandColors.faint,
+                color: AppColors.faint,
               ),
             ),
           );
@@ -498,7 +498,7 @@ class _QuestionFooter extends StatelessWidget {
             child: TextButton(
               onPressed: onLater,
               style: TextButton.styleFrom(
-                foregroundColor: BrandColors.lightGrey,
+                foregroundColor: AppColors.body,
                 minimumSize: const Size(44, 44),
                 padding: const EdgeInsets.symmetric(horizontal: Space.s),
               ),

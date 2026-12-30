@@ -97,7 +97,7 @@ class _Kit {
       ChangeNotifierProvider<AccountController>.value(value: account),
       ChangeNotifierProvider<SyncController>.value(value: sync),
     ],
-    child: MaterialApp(theme: AppTheme.dark(), home: home),
+    child: MaterialApp(theme: AppTheme.light(), home: home),
   );
 
   Future<void> signIn(
@@ -151,7 +151,7 @@ void main() {
     for (final b in tester.widgetList<FilledButton>(
       find.byType(FilledButton),
     )) {
-      expect(b.style?.backgroundColor?.resolve({}), isNot(BrandColors.yellow));
+      expect(b.style?.backgroundColor?.resolve({}), isNot(AppColors.accent));
     }
     await kit.finish(tester);
   });
@@ -181,7 +181,10 @@ void main() {
           ChangeNotifierProvider<ConsentRepository>.value(value: consent),
           ChangeNotifierProvider<SyncController>.value(value: sync),
         ],
-        child: MaterialApp(theme: AppTheme.dark(), home: const AccountScreen()),
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const AccountScreen(),
+        ),
       ),
     );
     await tester.pump();
@@ -209,7 +212,7 @@ void main() {
     }
     // Nothing on the page is drawn in the decorative-only grey.
     for (final t in tester.widgetList<Text>(find.byType(Text))) {
-      expect(t.style?.color, isNot(BrandColors.faint), reason: '${t.data}');
+      expect(t.style?.color, isNot(AppColors.faint), reason: '${t.data}');
     }
     await tester.pumpWidget(const SizedBox());
     sync.dispose();
@@ -243,7 +246,10 @@ void main() {
           ChangeNotifierProvider<ConsentRepository>.value(value: consent),
           ChangeNotifierProvider<SyncController>.value(value: sync),
         ],
-        child: MaterialApp(theme: AppTheme.dark(), home: const AccountScreen()),
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const AccountScreen(),
+        ),
       ),
     );
     await tester.pump();

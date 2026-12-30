@@ -18,7 +18,7 @@ import 'app_flow_test.dart' show NoRadioGateway;
 /// the smallest phone.
 void main() {
   // One theme for every test: a new ThemeData would animate the change.
-  final theme = AppTheme.dark();
+  final theme = AppTheme.light();
 
   Future<void> show(
     WidgetTester tester,
@@ -64,24 +64,24 @@ void main() {
   group('theme', () {
     test('muted text stays above 4.5:1 on every surface tone', () {
       for (final bg in [
-        BrandColors.charcoal,
-        BrandColors.cardTop,
-        BrandColors.cardBottom,
-        BrandColors.raisedTop,
-        BrandColors.raisedBottom,
-        BrandColors.emphasisTop,
-        BrandColors.emphasisBottom,
-        BrandColors.sheet,
-        BrandColors.surfaceHigh,
+        AppColors.canvas,
+        AppColors.surface,
+        AppColors.surface,
+        AppColors.surfaceRaised,
+        AppColors.surfaceRaised,
+        AppColors.surface,
+        AppColors.surface,
+        AppColors.surface,
+        AppColors.surfaceHigh,
       ]) {
         expect(
-          contrast(BrandColors.muted, bg),
+          contrast(AppColors.muted, bg),
           greaterThanOrEqualTo(4.5),
           reason: 'muted on $bg',
         );
       }
       expect(
-        contrast(BrandColors.charcoal, BrandColors.yellow),
+        contrast(AppColors.canvas, AppColors.accent),
         greaterThanOrEqualTo(4.5),
       );
     });
@@ -93,7 +93,7 @@ void main() {
       expect(n.fontSize, 28);
       expect(n.fontFeatures, AppTheme.tabular);
       expect(n.letterSpacing, lessThan(0));
-      expect(t.unit(14).color, BrandColors.muted);
+      expect(t.unit(14).color, AppColors.muted);
       expect(t.labelMedium!.fontSize, 13);
       expect(t.titleSmall!.fontWeight, FontWeight.w600);
     });
@@ -101,24 +101,24 @@ void main() {
     test('radii and lit-edge surfaces are tokens', () {
       expect(AppTheme.radius, Radii.card);
       expect(AppTheme.radiusControl, Radii.control);
-      expect(theme.bottomSheetTheme.shape, isA<LitEdgeBorder>());
-      expect(theme.dialogTheme.shape, isA<LitEdgeBorder>());
-      expect(theme.snackBarTheme.shape, isA<LitEdgeBorder>());
-      expect(theme.popupMenuTheme.shape, isA<LitEdgeBorder>());
+      expect(theme.bottomSheetTheme.shape, isA<HairlineBorder>());
+      expect(theme.dialogTheme.shape, isA<HairlineBorder>());
+      expect(theme.snackBarTheme.shape, isA<HairlineBorder>());
+      expect(theme.popupMenuTheme.shape, isA<HairlineBorder>());
     });
 
-    test('LitEdgeBorder scales, lerps and copies', () {
-      const a = LitEdgeBorder(
+    test('HairlineBorder scales, lerps and copies', () {
+      const a = HairlineBorder(
         borderRadius: BorderRadius.all(Radius.circular(10)),
       );
-      final b = a.copyWith(edge: BrandColors.litEdgeGold);
-      expect(b.edge, BrandColors.litEdgeGold);
-      expect(a.scale(2), isA<LitEdgeBorder>());
-      final mid = a.lerpTo(b, 0.5)! as LitEdgeBorder;
+      final b = a.copyWith(edge: AppColors.hairline);
+      expect(b.edge, AppColors.hairline);
+      expect(a.scale(2), isA<HairlineBorder>());
+      final mid = a.lerpTo(b, 0.5)! as HairlineBorder;
       expect(mid.edge, Color.lerp(a.edge, b.edge, 0.5));
       expect(
         a,
-        const LitEdgeBorder(
+        const HairlineBorder(
           borderRadius: BorderRadius.all(Radius.circular(10)),
         ),
       );
@@ -150,8 +150,8 @@ void main() {
       final edges = tester
           .widgetList<CustomPaint>(find.byType(CustomPaint))
           .map((p) => p.foregroundPainter)
-          .whereType<LitEdgePainter>();
-      expect(edges.map((p) => p.color), contains(BrandColors.litEdgeGold));
+          .whereType<HairlinePainter>();
+      expect(edges.map((p) => p.color), contains(AppColors.hairline));
     });
 
     testWidgets('presses scale, or dim under Reduce Motion', (tester) async {
@@ -324,7 +324,7 @@ void main() {
             label: 'Check engine',
             unit: 'codes',
             value: 3,
-            accent: BrandColors.danger,
+            accent: AppColors.danger,
             onTap: () => taps++,
           ),
         ),
@@ -498,7 +498,7 @@ void main() {
         tester,
         const Row(
           children: [
-            ScoreRing(value: 92, color: BrandColors.success),
+            ScoreRing(value: 92, color: AppColors.success),
             ScoreRing(value: 5, max: 6, segments: 6),
             ScoreRing(value: null),
           ],
@@ -839,7 +839,7 @@ void main() {
           alignment: Alignment.centerLeft,
           child: Pill(
             'Check-engine light on',
-            color: BrandColors.danger,
+            color: AppColors.danger,
             icon: Icons.error_outline_rounded,
           ),
         ),
@@ -1226,7 +1226,7 @@ void main() {
                   label: 'Check engine',
                   unit: 'codes',
                   value: 3,
-                  accent: BrandColors.danger,
+                  accent: AppColors.danger,
                 ),
               ],
             ),
@@ -1252,7 +1252,7 @@ void main() {
               spacing: Space.s,
               runSpacing: Space.s,
               children: [
-                ScoreRing(value: 92, color: BrandColors.success),
+                ScoreRing(value: 92, color: AppColors.success),
                 ScoreRing(value: 5, max: 6, segments: 6, caption: 'ready'),
                 StatChip(
                   icon: Icons.battery_charging_full_rounded,

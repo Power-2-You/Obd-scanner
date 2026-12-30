@@ -28,7 +28,7 @@ void main() {
       gateway: gateway,
     );
     await s.settings.completeOnboarding();
-    await tester.pumpWidget(MghApp(services: s, showSplash: false));
+    await tester.pumpWidget(MghApp(services: s));
     await settle(tester, steps: 6);
     return s;
   }

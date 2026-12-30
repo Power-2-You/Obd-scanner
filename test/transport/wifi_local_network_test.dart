@@ -91,7 +91,7 @@ void main() {
       shopService: FakeShop(),
     );
     await s.settings.completeOnboarding();
-    await tester.pumpWidget(MghApp(services: s, showSplash: false));
+    await tester.pumpWidget(MghApp(services: s));
     await tester.pump(const Duration(milliseconds: 300));
 
     ConnectScreen.open(tester.element(find.byType(Scaffold).first));

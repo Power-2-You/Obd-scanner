@@ -37,7 +37,7 @@ void main() {
       ChangeNotifierProvider.value(value: s.history),
     ],
     child: MaterialApp(
-      theme: AppTheme.dark(),
+      theme: AppTheme.light(),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
             .copyWith(textScaler: TextScaler.linear(textScale)),

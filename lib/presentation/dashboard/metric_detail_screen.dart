@@ -116,7 +116,7 @@ class _Related extends StatelessWidget {
                         trailing: const Icon(
                           Icons.chevron_right_rounded,
                           size: 20,
-                          color: BrandColors.faint,
+                          color: AppColors.faint,
                         ),
                       ),
                     ],
@@ -163,11 +163,7 @@ class PinToggle extends StatelessWidget {
     return MergeSemantics(
       child: Row(
         children: [
-          const Icon(
-            Icons.push_pin_outlined,
-            size: 18,
-            color: BrandColors.muted,
-          ),
+          const Icon(Icons.push_pin_outlined, size: 18, color: AppColors.muted),
           const SizedBox(width: Space.m),
           Expanded(
             child: Column(
@@ -175,7 +171,7 @@ class PinToggle extends StatelessWidget {
               children: [
                 Text(
                   'Pin to dashboard',
-                  style: text.bodyMedium?.copyWith(color: BrandColors.white),
+                  style: text.bodyMedium?.copyWith(color: AppColors.ink),
                 ),
                 if (!reported)
                   Text(

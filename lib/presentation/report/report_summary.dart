@@ -47,7 +47,7 @@ class ReportSummaryCard extends StatelessWidget {
             _HealthRow(health: health, basis: c.healthBasis!),
             if (health.factors.isNotEmpty) ...[
               const SizedBox(height: Space.l),
-              const Divider(height: 1, color: Color(0x14FFFFFF)),
+              const Divider(height: 1, color: AppColors.hairline),
               const SizedBox(height: Space.m),
               for (final f in health.factors)
                 Padding(
@@ -74,7 +74,7 @@ class _HealthRow extends StatelessWidget {
     final ring = ScoreRing(
       value: score?.toDouble(),
       size: 64,
-      color: score == null ? BrandColors.yellow : healthColor(health.level),
+      color: score == null ? AppColors.accent : healthColor(health.level),
       semanticLabel: score == null
           ? 'No health score'
           : 'Health score $score out of 100',
@@ -146,12 +146,12 @@ class _FactorLine extends StatelessWidget {
                   text: factor.label,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: BrandColors.lightGrey,
+                    color: AppColors.body,
                   ),
                 ),
                 TextSpan(
                   text: '  ${factor.detail}',
-                  style: const TextStyle(color: BrandColors.muted),
+                  style: const TextStyle(color: AppColors.muted),
                 ),
               ],
             ),
@@ -190,12 +190,12 @@ class ReportKeyFacts extends StatelessWidget {
         status: codes == null
             ? null
             : codes > 0
-            ? BrandColors.caution
+            ? AppColors.caution
             : report.faultScan == FaultScanState.complete &&
                   report.milOn != true &&
                   report.crossChecks.isEmpty &&
                   !(report.permanentKnown && report.permanentCodes.isNotEmpty)
-            ? BrandColors.success
+            ? AppColors.success
             : null,
       ),
       StatChip(
@@ -209,8 +209,8 @@ class ReportKeyFacts extends StatelessWidget {
             ? 'Check-engine light not reported'
             : 'Check-engine light',
         status: switch (report.milOn) {
-          true => BrandColors.caution,
-          false => BrandColors.success,
+          true => AppColors.caution,
+          false => AppColors.success,
           null => null,
         },
       ),
@@ -235,7 +235,7 @@ class ReportKeyFacts extends StatelessWidget {
               icon: Icons.fact_check_outlined,
               value: '${readiness.readyCount}/${readiness.fitted.length}',
               label: 'Self-tests ready',
-              status: readiness.allReady ? BrandColors.success : null,
+              status: readiness.allReady ? AppColors.success : null,
             ),
           ),
         StatChip(

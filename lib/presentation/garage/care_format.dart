@@ -94,8 +94,8 @@ class CareFormat {
   /// Status colour: only for a status that needs attention. Never the only
   /// signal – [statusLabel] says it in words.
   static Color? statusColor(ReminderStatus s) => switch (s) {
-    ReminderStatus.overdue => BrandColors.danger,
-    ReminderStatus.dueSoon => BrandColors.caution,
+    ReminderStatus.overdue => AppColors.danger,
+    ReminderStatus.dueSoon => AppColors.caution,
     ReminderStatus.ok || ReminderStatus.unknown => null,
   };
 

@@ -76,7 +76,7 @@ void main() {
     expect((s.faults.storedCount, s.faults.pendingCount, listed), (3, 1, 4));
     final chip = codesChip(tester);
     expect(chip.value, '4', reason: 'as the Faults tab and its badge count');
-    expect(chip.status, BrandColors.danger);
+    expect(chip.status, AppColors.danger);
     expect(
       find.bySemanticsLabel(
         'Fault codes, 4: 3 stored, 1 pending, check-engine light on',
@@ -96,7 +96,7 @@ void main() {
     expect(s.faults.permanentCount, 1);
     final chip = codesChip(tester);
     expect(chip.value, '1');
-    expect(chip.status, BrandColors.caution);
+    expect(chip.status, AppColors.caution);
     expect(find.bySemanticsLabel('Fault codes, 1 permanent'), findsOne);
     await shutdown(tester, s);
     handle.dispose();

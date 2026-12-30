@@ -31,7 +31,7 @@ void main() {
     var selected = 'All';
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         home: Scaffold(
           body: StatefulBuilder(
             builder: (context, setState) => ListView(

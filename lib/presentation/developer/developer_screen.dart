@@ -48,13 +48,14 @@ class DeveloperScreen extends StatelessWidget {
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             dividerColor: Colors.transparent,
-            indicatorColor: BrandColors.yellow,
-            labelColor: BrandColors.yellow,
-            unselectedLabelColor: BrandColors.muted,
+            indicatorColor: AppColors.accent,
+            labelColor: AppColors.accent,
+            unselectedLabelColor: AppColors.muted,
             tabs: [for (final (name, _) in tabs) Tab(text: name)],
           ),
         ),
-        body: MghBackdrop(
+        body: ColoredBox(
+          color: AppColors.canvas,
           child: TabBarView(children: [for (final (_, tab) in tabs) tab]),
         ),
       ),
@@ -98,7 +99,7 @@ class _Fact extends StatelessWidget {
     final large = MediaQuery.textScalerOf(context).scale(10) > 15;
     final label = Text(
       name,
-      style: const TextStyle(color: BrandColors.muted, fontSize: 13),
+      style: const TextStyle(color: AppColors.muted, fontSize: 13),
     );
     final shown = GestureDetector(
       onLongPress: v == null
@@ -112,7 +113,7 @@ class _Fact extends StatelessWidget {
           fontWeight: FontWeight.w600,
           fontFamily: mono ? _mono : null,
           fontFamilyFallback: mono ? _monoFallback : null,
-          color: v == null ? BrandColors.muted : BrandColors.white,
+          color: v == null ? AppColors.muted : AppColors.ink,
         ),
       ),
     );
@@ -285,13 +286,13 @@ class _LogTabState extends State<_LogTab> {
                     label: Text(cat.name),
                     side: BorderSide.none,
                     showCheckmark: false,
-                    selectedColor: BrandColors.yellowSoft,
+                    selectedColor: AppColors.accentSoft,
                     labelStyle: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                       color: _filter.contains(cat)
-                          ? BrandColors.yellow
-                          : BrandColors.lightGrey,
+                          ? AppColors.accent
+                          : AppColors.body,
                     ),
                     selected: _filter.contains(cat),
                     onSelected: (v) => setState(
@@ -328,7 +329,7 @@ class _LogTabState extends State<_LogTab> {
               Expanded(
                 child: Text(
                   '${entries.length} entries',
-                  style: const TextStyle(color: BrandColors.muted),
+                  style: const TextStyle(color: AppColors.muted),
                 ),
               ),
               // The two actions stack at large text rather than squeeze
@@ -373,10 +374,10 @@ class _LogTabState extends State<_LogTab> {
             itemBuilder: (_, i) {
               final e = entries[i];
               final color = switch (e.level) {
-                LogLevel.error => BrandColors.danger,
-                LogLevel.warning => BrandColors.caution,
-                LogLevel.debug => BrandColors.muted,
-                LogLevel.info => BrandColors.lightGrey,
+                LogLevel.error => AppColors.danger,
+                LogLevel.warning => AppColors.caution,
+                LogLevel.debug => AppColors.muted,
+                LogLevel.info => AppColors.body,
               };
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),

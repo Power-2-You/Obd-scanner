@@ -39,7 +39,7 @@ Future<void> show(
         ChangeNotifierProvider<FaultScanController>.value(value: faults),
       ],
       child: MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         // The shell reports the floating tab bar's height as bottom padding
         // when content scrolls under it.
         builder: (context, child) => MediaQuery(

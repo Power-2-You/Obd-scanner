@@ -113,7 +113,7 @@ class _Lead extends StatelessWidget {
     text,
     textAlign: centered ? TextAlign.center : TextAlign.start,
     style: Theme.of(context).textTheme.bodyLarge
-        ?.copyWith(color: BrandColors.muted, height: 1.5),
+        ?.copyWith(color: AppColors.muted, height: 1.5),
   );
 }
 
@@ -126,17 +126,16 @@ class _IconWell extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox.square(
     dimension: 64,
     child: CustomPaint(
-      foregroundPainter: const LitEdgePainter(
+      foregroundPainter: const HairlinePainter(
         borderRadius: BorderRadius.all(Radius.circular(32)),
-        color: BrandColors.litEdgeStrong,
-        fade: 26,
+        color: AppColors.hairline,
       ),
       child: DecoratedBox(
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          gradient: Surfaces.raised,
+          color: AppColors.surfaceRaised,
         ),
-        child: Icon(icon, color: BrandColors.lightGrey, size: 28),
+        child: Icon(icon, color: AppColors.body, size: 28),
       ),
     ),
   );
@@ -341,17 +340,7 @@ class BluetoothPage extends StatelessWidget {
           offset: Offset.zero,
           child: Align(
             alignment: Alignment.centerLeft,
-            // The IQ calling out, as on the connect screen. Still under
-            // Reduce Motion.
-            child: ExcludeSemantics(
-              child: Transform.translate(
-                offset: const Offset(-14, 0),
-                child: IqHeroGraphic(
-                  size: _gap(context, 112, 92),
-                  animate: play,
-                ),
-              ),
-            ),
+            child: ExcludeSemantics(child: ObdPort(width: 180, busy: play)),
           ),
         ),
         SizedBox(height: _gap(context, Space.m, Space.s)),
@@ -422,18 +411,14 @@ class OnboardingCheck extends StatelessWidget {
       children: [
         const Padding(
           padding: EdgeInsets.only(top: 1),
-          child: Icon(
-            Icons.check_rounded,
-            size: 20,
-            color: BrandColors.success,
-          ),
+          child: Icon(Icons.check_rounded, size: 20, color: AppColors.success),
         ),
         const SizedBox(width: Space.m),
         Expanded(
           child: Text(
             text,
             style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: BrandColors.lightGrey),
+                ?.copyWith(color: AppColors.body),
           ),
         ),
       ],

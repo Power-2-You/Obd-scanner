@@ -139,7 +139,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
               'but it will only send data if that list matches a documented '
               'OBD⁠-⁠II scanner profile.',
               style: Theme.of(ctx).textTheme.bodyMedium
-                  ?.copyWith(color: BrandColors.muted),
+                  ?.copyWith(color: AppColors.muted),
             ),
             const SizedBox(height: Space.xl),
             FilledButton(
@@ -215,7 +215,8 @@ class _ConnectScreenState extends State<ConnectScreen> {
         ),
       ),
       bottomNavigationBar: c.isReady ? _readyBar(c) : null,
-      body: MghBackdrop(
+      body: ColoredBox(
+        color: AppColors.canvas,
         child: SafeArea(
           child: ListView(
             controller: _scroll,
@@ -331,8 +332,8 @@ class _ConnectScreenState extends State<ConnectScreen> {
                   ? Icons.key_outlined
                   : Icons.error_outline,
               color: c.phase == ConnectionPhase.noVehicle
-                  ? BrandColors.caution
-                  : BrandColors.danger,
+                  ? AppColors.caution
+                  : AppColors.danger,
             ),
     ),
     const SizedBox(height: Space.l),
@@ -439,7 +440,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
           live: true,
           text: d.error!,
           icon: Icons.error_outline,
-          color: BrandColors.caution,
+          color: AppColors.caution,
         ),
         // Bluetooth was refused: the only way forward is the Settings app, so
         // take them there instead of just describing where it is.
@@ -569,7 +570,7 @@ class _NothingFound extends StatelessWidget {
               'OBD⁠-⁠II scanner is plugged into the car, then '
               'search again.',
               style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: BrandColors.muted),
+                  ?.copyWith(color: AppColors.muted),
             ),
           ),
         ),
@@ -612,16 +613,14 @@ class _ConnectedSummary extends StatelessWidget {
                   children: [
                     Text(
                       d.deviceName,
-                      style: text.titleMedium?.copyWith(
-                        color: BrandColors.white,
-                      ),
+                      style: text.titleMedium?.copyWith(color: AppColors.ink),
                     ),
                     const SizedBox(height: Space.xs),
                     Pill(
                       (s.identity?.verifiedByBehaviour ?? false)
                           ? 'ELM327-compatible'
                           : 'Verified ELM327',
-                      color: BrandColors.success,
+                      color: AppColors.success,
                     ),
                   ],
                 ),
@@ -675,7 +674,7 @@ class _SavedDeviceRow extends StatelessWidget {
           onPressed: onForget,
           icon: const Icon(
             Icons.close_rounded,
-            color: BrandColors.muted,
+            color: AppColors.muted,
             size: 20,
           ),
         ),
@@ -739,7 +738,7 @@ class _WifiSheetState extends State<_WifiSheet> {
                 '192.168.0.10 : 35000 is a common ELM327 default – it has not '
                     'been verified for the IQ.',
               ].join(' '),
-              style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+              style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
             const SizedBox(height: Space.l),
             TextField(

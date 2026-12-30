@@ -56,7 +56,7 @@ class RemindersScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
                 vehicle.displayName,
-                style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+                style: text.bodyMedium?.copyWith(color: AppColors.muted),
               ),
             ),
             const SizedBox(height: Space.l),

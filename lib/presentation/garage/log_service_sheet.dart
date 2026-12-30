@@ -211,12 +211,12 @@ class _LogServiceSheetState extends State<LogServiceSheet> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            style: TextButton.styleFrom(foregroundColor: BrandColors.muted),
+            style: TextButton.styleFrom(foregroundColor: AppColors.muted),
             child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: BrandColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: const Text('Delete'),
           ),
         ],
@@ -361,7 +361,7 @@ class _LogServiceSheetState extends State<LogServiceSheet> {
                   TextButton.icon(
                     onPressed: _delete,
                     style: TextButton.styleFrom(
-                      foregroundColor: BrandColors.danger,
+                      foregroundColor: AppColors.danger,
                       minimumSize: const Size(44, 48),
                     ),
                     icon: const Icon(Icons.delete_outline_rounded, size: 20),

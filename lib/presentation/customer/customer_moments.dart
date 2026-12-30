@@ -160,7 +160,7 @@ class _RegisterSheet extends StatelessWidget {
                   ? 'Register it so your purchase details are on file?'
                   : 'Save its serial number and purchase date on this phone? '
                         'Handy for a warranty claim.',
-              style: text.bodyLarge?.copyWith(color: BrandColors.muted),
+              style: text.bodyLarge?.copyWith(color: AppColors.muted),
             ),
             const SizedBox(height: Space.xl),
             EqualChoice(

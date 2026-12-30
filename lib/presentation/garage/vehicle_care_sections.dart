@@ -35,7 +35,7 @@ class VehicleHeaderCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     // At large text the pill drops under the name instead of squeezing it.
     final pillBelow = MediaQuery.textScalerOf(context).scale(10) > 13;
-    const pill = Pill('Active', color: BrandColors.yellow);
+    const pill = Pill('Active', color: AppColors.accent);
     return MghCard(
       tone: CardTone.emphasis,
       child: Column(
@@ -61,7 +61,7 @@ class VehicleHeaderCard extends StatelessWidget {
                         child: Text(
                           vehicle.subtitle,
                           style: text.bodyMedium?.copyWith(
-                            color: BrandColors.muted,
+                            color: AppColors.muted,
                           ),
                         ),
                       ),
@@ -177,7 +177,7 @@ class OdometerReadout extends StatelessWidget {
                       Text(
                         'Not added',
                         style: text.titleLarge?.copyWith(
-                          color: BrandColors.muted,
+                          color: AppColors.muted,
                         ),
                       )
                     else
@@ -211,13 +211,13 @@ class OdometerReadout extends StatelessWidget {
                         if (old && !large)
                           const Pill(
                             'May be out of date',
-                            color: BrandColors.caution,
+                            color: AppColors.caution,
                           )
                         else if (old)
                           Text(
                             'May be out of date',
                             style: text.bodySmall?.copyWith(
-                              color: BrandColors.caution,
+                              color: AppColors.caution,
                             ),
                           ),
                       ],
@@ -229,7 +229,7 @@ class OdometerReadout extends StatelessWidget {
               Icon(
                 km == null ? Icons.add_rounded : Icons.edit_outlined,
                 size: 20,
-                color: BrandColors.muted,
+                color: AppColors.muted,
               ),
             ],
           ),
@@ -472,7 +472,7 @@ class _Pressure extends StatelessWidget {
           if (v == null)
             Text(
               'Not added',
-              style: text.titleMedium?.copyWith(color: BrandColors.muted),
+              style: text.titleMedium?.copyWith(color: AppColors.muted),
             )
           else ...[
             FittedBox(
@@ -631,9 +631,9 @@ class _IconWell extends StatelessWidget {
       height: 40,
       decoration: const BoxDecoration(
         shape: BoxShape.circle,
-        gradient: Surfaces.raised,
+        color: AppColors.surfaceRaised,
       ),
-      child: Icon(icon, size: 20, color: BrandColors.lightGrey),
+      child: Icon(icon, size: 20, color: AppColors.body),
     ),
   );
 }

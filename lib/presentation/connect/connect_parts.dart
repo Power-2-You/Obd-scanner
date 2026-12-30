@@ -40,7 +40,7 @@ class ConnectHero extends StatelessWidget {
             child: Stack(
               clipBehavior: Clip.none,
               children: [
-                IqHeroGraphic(size: size, animate: moving, active: connected),
+                ObdPort(width: size, lit: connected ? 1 : 0, busy: moving),
                 Positioned(
                   right: size * 0.2,
                   bottom: size * 0.17,
@@ -70,7 +70,7 @@ class ConnectHero extends StatelessWidget {
           Text(
             subtitle!,
             textAlign: TextAlign.center,
-            style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+            style: text.bodyMedium?.copyWith(color: AppColors.muted),
           ),
         ],
       ],
@@ -86,15 +86,11 @@ class _ConnectedBadge extends StatelessWidget {
     width: 30,
     height: 30,
     decoration: BoxDecoration(
-      color: BrandColors.success,
+      color: AppColors.success,
       shape: BoxShape.circle,
-      border: Border.all(color: BrandColors.charcoal, width: 3),
+      border: Border.all(color: AppColors.onAccent, width: 3),
     ),
-    child: const Icon(
-      Icons.check_rounded,
-      size: 17,
-      color: BrandColors.charcoal,
-    ),
+    child: const Icon(Icons.check_rounded, size: 17, color: AppColors.onAccent),
   );
 }
 
@@ -113,7 +109,7 @@ class BeforeYouStart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final label = text.bodySmall?.copyWith(color: BrandColors.lightGrey);
+    final label = text.bodySmall?.copyWith(color: AppColors.body);
     return Semantics(
       container: true,
       label:
@@ -151,7 +147,7 @@ class BeforeYouStart extends StatelessWidget {
                   left: box.maxWidth / 6,
                   right: box.maxWidth / 6,
                   top: _StepNumber.size / 2,
-                  child: Container(height: 1, color: BrandColors.track),
+                  child: Container(height: 1, color: AppColors.track),
                 ),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -193,14 +189,14 @@ class _StepNumber extends StatelessWidget {
     child: DecoratedBox(
       decoration: const BoxDecoration(
         shape: BoxShape.circle,
-        gradient: Surfaces.raised,
+        color: AppColors.surfaceRaised,
       ),
       child: Center(
         child: MediaQuery.withNoTextScaling(
           child: Text(
             '$number',
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: BrandColors.white,
+              color: AppColors.ink,
               fontWeight: FontWeight.w600,
               fontFeatures: AppTheme.tabular,
             ),
@@ -236,14 +232,13 @@ class RowWell extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox.square(
     dimension: size,
     child: CustomPaint(
-      foregroundPainter: LitEdgePainter(
+      foregroundPainter: HairlinePainter(
         borderRadius: BorderRadius.circular(size / 2),
-        fade: 16,
       ),
       child: DecoratedBox(
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          gradient: Surfaces.raised,
+          color: AppColors.surfaceRaised,
         ),
         child: Center(child: child),
       ),
@@ -258,7 +253,7 @@ class RowIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      RowWell(child: Icon(icon, size: 20, color: BrandColors.lightGrey));
+      RowWell(child: Icon(icon, size: 20, color: AppColors.body));
 }
 
 /// Rows on one card, separated by hairlines that start after the symbol.
@@ -336,7 +331,7 @@ class ActionRow extends StatelessWidget {
                         Text(
                           title,
                           style: text.titleMedium?.copyWith(
-                            color: BrandColors.white,
+                            color: AppColors.ink,
                           ),
                         ),
                         if (subtitle != null) ...[
@@ -368,7 +363,7 @@ class RowChevron extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const Icon(Icons.chevron_right_rounded, color: BrandColors.faint);
+      const Icon(Icons.chevron_right_rounded, color: AppColors.faint);
 }
 
 /// A nearby Bluetooth device: what kind it is, how strong its signal is, and
@@ -382,25 +377,25 @@ class DeviceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final kind = device.compatibility;
     final (Widget symbol, Color? dot) = switch (kind) {
-      DeviceCompatibility.iq => (const MghMark(size: 22), BrandColors.success),
+      DeviceCompatibility.iq => (const MghMark(size: 22), AppColors.success),
       DeviceCompatibility.documentedProfile => (
         const Icon(
           Icons.electrical_services_rounded,
           size: 20,
-          color: BrandColors.lightGrey,
+          color: AppColors.body,
         ),
-        BrandColors.success,
+        AppColors.success,
       ),
       DeviceCompatibility.likelyScanner => (
         const Icon(
           Icons.electrical_services_rounded,
           size: 20,
-          color: BrandColors.lightGrey,
+          color: AppColors.body,
         ),
         null,
       ),
       DeviceCompatibility.unknown => (
-        const Icon(Icons.bluetooth_rounded, size: 20, color: BrandColors.muted),
+        const Icon(Icons.bluetooth_rounded, size: 20, color: AppColors.muted),
         null,
       ),
     };
@@ -483,7 +478,7 @@ class SignalBars extends StatelessWidget {
                 width: 4,
                 height: 6.0 + i * 4,
                 decoration: BoxDecoration(
-                  color: i < bars ? BrandColors.lightGrey : BrandColors.track,
+                  color: i < bars ? AppColors.body : AppColors.track,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -571,9 +566,7 @@ class ConnectionProgress extends StatelessWidget {
                   children: [
                     Text(
                       deviceName ?? 'Scanner',
-                      style: text.titleMedium?.copyWith(
-                        color: BrandColors.white,
-                      ),
+                      style: text.titleMedium?.copyWith(color: AppColors.ink),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -593,7 +586,7 @@ class ConnectionProgress extends StatelessWidget {
               curve: Motion.enter,
               builder: (_, v, _) => LinearProgressIndicator(
                 value: v,
-                color: failed ? BrandColors.danger : BrandColors.yellow,
+                color: failed ? AppColors.danger : AppColors.accent,
               ),
             ),
           ),
@@ -647,8 +640,8 @@ class _StepRow extends StatelessWidget {
         step.state == ProgressState.pending ||
         step.state == ProgressState.skipped;
     final rail = step.state == ProgressState.done
-        ? BrandColors.success.withValues(alpha: 0.35)
-        : BrandColors.track;
+        ? AppColors.success.withValues(alpha: 0.35)
+        : AppColors.track;
     return MergeSemantics(
       child: IntrinsicHeight(
         child: Row(
@@ -683,7 +676,7 @@ class _StepRow extends StatelessWidget {
                       style: text.bodyMedium?.copyWith(
                         height: 1.3,
                         fontWeight: FontWeight.w600,
-                        color: pending ? BrandColors.muted : BrandColors.white,
+                        color: pending ? AppColors.muted : AppColors.ink,
                       ),
                     ),
                     if (step.detail != null && step.state == ProgressState.done)
@@ -710,21 +703,21 @@ class _StepMarker extends StatelessWidget {
     final (label, child) = switch (state) {
       ProgressState.done => (
         'Done',
-        const _Mark(color: BrandColors.success, icon: Icons.check_rounded),
+        const _Mark(color: AppColors.success, icon: Icons.check_rounded),
       ),
       ProgressState.failed => (
         'Failed',
-        const _Mark(color: BrandColors.danger, icon: Icons.close_rounded),
+        const _Mark(color: AppColors.danger, icon: Icons.close_rounded),
       ),
       ProgressState.running => (
         'In progress',
         Motion.reduced(context)
-            ? const StatusDot(color: BrandColors.yellow, size: 10)
+            ? const StatusDot(color: AppColors.accent, size: 10)
             : const SizedBox.square(
                 dimension: 16,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: BrandColors.yellow,
+                  color: AppColors.accent,
                 ),
               ),
       ),
@@ -735,7 +728,7 @@ class _StepMarker extends StatelessWidget {
           height: 12,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(color: BrandColors.faint, width: 1.5),
+            border: Border.all(color: AppColors.faint, width: 1.5),
           ),
         ),
       ),
@@ -762,7 +755,7 @@ class _Mark extends StatelessWidget {
     width: 20,
     height: 20,
     decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-    child: Icon(icon, size: 14, color: BrandColors.charcoal),
+    child: Icon(icon, size: 14, color: AppColors.onAccent),
   );
 }
 
@@ -829,7 +822,7 @@ class ConnectTips extends StatelessWidget {
                   children: [
                     Padding(
                       padding: const EdgeInsets.only(top: 1),
-                      child: Icon(icon, size: 20, color: BrandColors.muted),
+                      child: Icon(icon, size: 20, color: AppColors.muted),
                     ),
                     const SizedBox(width: Space.l),
                     Expanded(
@@ -840,7 +833,7 @@ class ConnectTips extends StatelessWidget {
                             title,
                             style: text.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w600,
-                              color: BrandColors.white,
+                              color: AppColors.ink,
                             ),
                           ),
                           const SizedBox(height: 2),
@@ -890,7 +883,7 @@ class _StillStuck extends StatelessWidget {
                     child: Icon(
                       Icons.support_agent_outlined,
                       size: 20,
-                      color: BrandColors.muted,
+                      color: AppColors.muted,
                     ),
                   ),
                   const SizedBox(width: Space.l),
@@ -902,7 +895,7 @@ class _StillStuck extends StatelessWidget {
                           'Still stuck? Contact us',
                           style: text.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w600,
-                            color: BrandColors.white,
+                            color: AppColors.ink,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -919,7 +912,7 @@ class _StillStuck extends StatelessWidget {
                     child: Icon(
                       Icons.north_east_rounded,
                       size: 16,
-                      color: BrandColors.muted,
+                      color: AppColors.muted,
                     ),
                   ),
                 ],
@@ -958,17 +951,17 @@ class Disclosure extends StatelessWidget {
         childrenPadding: const EdgeInsets.only(bottom: Space.s),
         shape: const Border(),
         collapsedShape: const Border(),
-        iconColor: BrandColors.muted,
-        collapsedIconColor: BrandColors.muted,
+        iconColor: AppColors.muted,
+        collapsedIconColor: AppColors.muted,
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
         initiallyExpanded: initiallyExpanded,
         leading: icon == null
             ? null
-            : Icon(icon, size: 20, color: BrandColors.muted),
+            : Icon(icon, size: 20, color: AppColors.muted),
         minTileHeight: 48,
         title: Text(
           title,
-          style: text.titleSmall?.copyWith(color: BrandColors.muted),
+          style: text.titleSmall?.copyWith(color: AppColors.muted),
         ),
         children: children,
       ),
@@ -987,7 +980,7 @@ class QuietButton extends StatelessWidget {
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        foregroundColor: BrandColors.muted,
+        foregroundColor: AppColors.muted,
         minimumSize: const Size.fromHeight(48),
       ),
       child: Text(label),

@@ -92,7 +92,7 @@ class ArcGauge extends StatelessWidget {
     // With numbered ticks the label moves to the dial's open foot and the
     // number shrinks a touch, so nothing ever meets the numbers on the dial.
     final numbered = labels != null;
-    final accent = warn ? BrandColors.caution : BrandColors.yellow;
+    final accent = warn ? AppColors.caution : AppColors.accent;
 
     final readout = Column(
       mainAxisSize: MainAxisSize.min,
@@ -106,7 +106,7 @@ class ArcGauge extends StatelessWidget {
             formatReading(value!, decimals),
             style: text.numeral(
               size * (numbered ? 0.18 : 0.22),
-              color: warn ? BrandColors.caution : BrandColors.white,
+              color: warn ? AppColors.caution : AppColors.ink,
             ),
           ),
           // Long units ("L/100 km") shrink rather than reach the scale.
@@ -273,7 +273,7 @@ class _DialPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
         ..strokeCap = StrokeCap.round
-        ..color = BrandColors.track,
+        ..color = AppColors.track,
     );
 
     final warn = warnFraction;
@@ -297,7 +297,7 @@ class _DialPainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = stroke
             ..strokeCap = StrokeCap.round
-            ..color = BrandColors.caution.withValues(alpha: 0.3),
+            ..color = AppColors.caution.withValues(alpha: 0.3),
         );
       }
     }
@@ -315,7 +315,7 @@ class _DialPainter extends CustomPainter {
           ..strokeWidth = major ? 1.6 : 1
           ..strokeCap = StrokeCap.round
           ..color = inWarn
-              ? BrandColors.caution.withValues(alpha: major ? 0.9 : 0.5)
+              ? AppColors.caution.withValues(alpha: major ? 0.9 : 0.5)
               : Color.fromRGBO(255, 255, 255, major ? 0.34 : 0.15),
       );
     }
@@ -331,7 +331,7 @@ class _DialPainter extends CustomPainter {
         text: TextSpan(
           text: name,
           style: inWarn
-              ? labelStyle.copyWith(color: BrandColors.caution)
+              ? labelStyle.copyWith(color: AppColors.caution)
               : labelStyle,
         ),
         textDirection: TextDirection.ltr,
@@ -379,15 +379,10 @@ class _ValuePainter extends CustomPainter {
     final c = _Arc.center(size);
     final r = _Arc.radius(size);
     final sweep = _Arc.sweep * fraction;
-    final colors = warn
-        ? const [Color(0xFFB8702C), BrandColors.caution, Color(0xFFFFCB94)]
-        : Surfaces.goldSweep;
+    final color = warn ? AppColors.caution : AppColors.accent;
     final head = c + _Arc.dir(_Arc.start + sweep) * r;
 
     if (sweep > 0.002) {
-      // The gradient starts a little before the arc so the round start cap
-      // takes the start colour.
-      const lead = 0.25;
       canvas.drawArc(
         Rect.fromCircle(center: c, radius: r),
         _Arc.start,
@@ -397,33 +392,12 @@ class _ValuePainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = stroke
           ..strokeCap = StrokeCap.round
-          ..shader = SweepGradient(
-            startAngle: lead,
-            endAngle: lead + sweep,
-            colors: colors,
-            stops: const [0, 0.72, 1],
-            transform: const GradientRotation(_Arc.start - lead),
-          ).createShader(Rect.fromCircle(center: c, radius: r)),
+          ..color = color,
       );
     } else {
       // A real zero: the needle rests at the start of the scale.
-      canvas.drawCircle(head, stroke / 2, Paint()..color = colors[1]);
+      canvas.drawCircle(head, stroke / 2, Paint()..color = color);
     }
-
-    // A small soft glow at the head only, and a bright tip.
-    final glow = stroke * 1.7;
-    canvas.drawCircle(
-      head,
-      glow,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [
-            colors[1].withValues(alpha: 0.5),
-            colors[1].withValues(alpha: 0),
-          ],
-        ).createShader(Rect.fromCircle(center: head, radius: glow)),
-    );
-    canvas.drawCircle(head, stroke * 0.24, Paint()..color = colors[2]);
   }
 
   @override
@@ -513,9 +487,9 @@ class MetricTile extends StatelessWidget {
   String? get _statusSpoken =>
       statusLabel ??
       status.spoken ??
-      (accent == BrandColors.danger
+      (accent == AppColors.danger
           ? 'alert'
-          : accent == BrandColors.caution
+          : accent == AppColors.caution
           ? 'caution'
           : null);
 
@@ -565,7 +539,7 @@ class MetricTile extends StatelessWidget {
             style: text.bodyMedium?.copyWith(
               fontSize: 14,
               fontWeight: FontWeight.w500,
-              color: BrandColors.muted,
+              color: AppColors.muted,
               height: 1.3,
             ),
           );
@@ -579,10 +553,7 @@ class MetricTile extends StatelessWidget {
             status: tint,
           )
         : history != null && available
-        ? Sparkline(
-            values: history!.toList(),
-            color: tint ?? BrandColors.yellow,
-          )
+        ? Sparkline(values: history!.toList(), color: tint ?? AppColors.accent)
         : null;
 
     final card = MghCard(
@@ -728,7 +699,7 @@ class TileLabelRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (showIcon) ...[
-          level(Icon(categoryIcon, size: 15, color: BrandColors.muted)),
+          level(Icon(categoryIcon, size: 15, color: AppColors.muted)),
           const SizedBox(width: 6),
         ],
         Expanded(
@@ -751,7 +722,7 @@ class TileLabelRow extends StatelessWidget {
         if (statusIcon != null) ...[
           const SizedBox(width: 6),
           level(
-            Icon(statusIcon, size: 17, color: statusColor ?? BrandColors.muted),
+            Icon(statusIcon, size: 17, color: statusColor ?? AppColors.muted),
           ),
         ] else if (statusColor != null) ...[
           const SizedBox(width: 6),
@@ -803,7 +774,7 @@ class _CalcBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: _padding, vertical: 1.5),
       decoration: BoxDecoration(
-        color: const Color(0x14FFFFFF),
+        color: AppColors.hairline,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(

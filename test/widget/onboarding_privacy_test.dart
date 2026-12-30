@@ -23,7 +23,7 @@ void main() {
       authService: cloud ? FakeAuth() : null,
       cloudGateway: cloud ? FakeCloud() : null,
     );
-    await tester.pumpWidget(MghApp(services: s, showSplash: false));
+    await tester.pumpWidget(MghApp(services: s));
     await tester.pump(const Duration(milliseconds: 300));
     return s;
   }

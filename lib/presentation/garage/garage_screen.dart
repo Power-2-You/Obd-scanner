@@ -111,9 +111,7 @@ class GarageScreen extends StatelessWidget {
                 IconButton(
                   tooltip: 'Add vehicle',
                   onPressed: () => _add(context),
-                  style: IconButton.styleFrom(
-                    foregroundColor: BrandColors.lightGrey,
-                  ),
+                  style: IconButton.styleFrom(foregroundColor: AppColors.body),
                   icon: const Icon(Icons.add_rounded),
                 ),
                 const AccountButton(),
@@ -152,7 +150,7 @@ class _EmptyGarage extends StatelessWidget {
           const ExcludeSemantics(
             child: Opacity(
               opacity: 0.3,
-              child: MghMark(size: 72, tone: LogoTone.white),
+              child: MghMark(size: 72, tone: LogoTone.ink),
             ),
           ),
           const SizedBox(height: Space.xl),
@@ -166,7 +164,7 @@ class _EmptyGarage extends StatelessWidget {
             'Save its make, model and engine so reports and the '
             'mechanic guide are about your car.',
             textAlign: TextAlign.center,
-            style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+            style: text.bodyMedium?.copyWith(color: AppColors.muted),
           ),
           const SizedBox(height: Space.xl),
           SizedBox(
@@ -272,13 +270,13 @@ class _VehicleCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: active
-                        ? BrandColors.yellowSoft
-                        : BrandColors.surfaceHigh,
+                        ? AppColors.accentSoft
+                        : AppColors.surfaceHigh,
                   ),
                   child: Icon(
                     Icons.directions_car_filled_rounded,
                     size: 22,
-                    color: active ? BrandColors.yellow : BrandColors.muted,
+                    color: active ? AppColors.accent : AppColors.muted,
                   ),
                 ),
                 const SizedBox(width: Space.m),
@@ -306,10 +304,7 @@ class _VehicleCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: Space.s),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: BrandColors.faint,
-                ),
+                const Icon(Icons.chevron_right_rounded, color: AppColors.faint),
               ],
             ),
             const SizedBox(height: Space.l),
@@ -320,7 +315,7 @@ class _VehicleCard extends StatelessWidget {
               runSpacing: Space.xs,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                if (active) const Pill('Active', color: BrandColors.yellow),
+                if (active) const Pill('Active', color: AppColors.accent),
                 Text(reportLine, style: text.bodySmall),
               ],
             ),
@@ -400,9 +395,9 @@ class _Fact extends StatelessWidget {
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: v == null
-              ? text.titleSmall?.copyWith(color: BrandColors.muted)
+              ? text.titleSmall?.copyWith(color: AppColors.muted)
               : text.titleSmall?.copyWith(
-                  color: BrandColors.white,
+                  color: AppColors.ink,
                   fontFeatures: AppTheme.tabular,
                 ),
         ),
@@ -485,10 +480,10 @@ class ReportTile extends StatelessWidget {
             children: [
               _StatusDot(
                 color: r.codeCount > 0
-                    ? BrandColors.caution
+                    ? AppColors.caution
                     : r.faultScan == FaultScanState.complete
-                    ? BrandColors.success
-                    : BrandColors.muted,
+                    ? AppColors.success
+                    : AppColors.muted,
               ),
               const SizedBox(width: Space.m),
               Expanded(
@@ -512,7 +507,7 @@ class ReportTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: Space.s),
-              const Icon(Icons.chevron_right_rounded, color: BrandColors.faint),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.faint),
             ],
           ),
         ),

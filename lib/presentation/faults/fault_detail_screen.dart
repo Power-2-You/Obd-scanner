@@ -11,6 +11,7 @@ import '../../mechanic/mechanic_guide_controller.dart';
 import '../../obd/pids.dart';
 import '../home/home_shell.dart';
 import '../motion/reveal.dart';
+import '../mechanic/mechanic_screen.dart';
 import '../widgets/common.dart';
 import 'fault_widgets.dart';
 import 'freeze_frame_card.dart';
@@ -99,7 +100,7 @@ class FaultDetailScreen extends StatelessWidget {
                 onPressed: () {
                   context.read<MechanicGuideController>().askAbout(dtc.code);
                   Navigator.of(context).pop();
-                  tabs?.select(HomeTabs.mechanic);
+                  MechanicScreen.open(context);
                 },
                 icon: const Icon(Icons.menu_book_outlined),
                 label: Text(askLabel(dtc.code)),
@@ -134,9 +135,7 @@ class _Header extends StatelessWidget {
         Text(
           dtc.description ?? 'Description not available',
           style: text.titleLarge?.copyWith(
-            color: dtc.description == null
-                ? BrandColors.muted
-                : BrandColors.white,
+            color: dtc.description == null ? AppColors.muted : AppColors.ink,
           ),
         ),
         const SizedBox(height: Space.m),
@@ -200,7 +199,7 @@ class _MeaningCard extends StatelessWidget {
             const SizedBox(height: Space.l),
             const InfoNote(
               icon: Icons.factory_outlined,
-              color: BrandColors.caution,
+              color: AppColors.caution,
               text:
                   'This is a manufacturer-specific code. Its meaning depends on '
                   'the make and model, so the app does not guess a description. '
@@ -278,7 +277,7 @@ class _Fact extends StatelessWidget {
       children: [
         Text(label, style: text.bodySmall),
         const SizedBox(height: 2),
-        Text(value, style: text.bodyMedium?.copyWith(color: BrandColors.white)),
+        Text(value, style: text.bodyMedium?.copyWith(color: AppColors.ink)),
         if (note != null) ...[
           const SizedBox(height: 2),
           Text(note!, style: text.bodySmall),
@@ -329,7 +328,7 @@ class _Bullet extends StatelessWidget {
         children: [
           SizedBox(
             width: Space.l,
-            child: Text('•', style: style?.copyWith(color: BrandColors.faint)),
+            child: Text('•', style: style?.copyWith(color: AppColors.faint)),
           ),
           Expanded(child: Text(text, style: style)),
         ],
@@ -351,7 +350,7 @@ class _HelpBlock extends StatelessWidget {
         MghCard(child: Text(guidance.safetyNote, style: text.bodyMedium)),
         const SizedBox(height: Space.m),
         MghCard(
-          color: BrandColors.surfaceRaised,
+          color: AppColors.surfaceRaised,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -360,7 +359,7 @@ class _HelpBlock extends StatelessWidget {
                 child: Icon(
                   Icons.engineering_outlined,
                   size: 20,
-                  color: BrandColors.muted,
+                  color: AppColors.muted,
                 ),
               ),
               const SizedBox(width: Space.m),

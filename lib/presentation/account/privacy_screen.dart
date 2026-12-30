@@ -235,7 +235,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
               child: Text(
                 PrivacyScreen.introFor(cloud: cloud),
                 style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(color: BrandColors.lightGrey, height: 1.5),
+                    ?.copyWith(color: AppColors.body, height: 1.5),
               ),
             ),
           ),
@@ -315,10 +315,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                     batteryTests: s.batteryTests.all.length,
                     reports: h.reports.length,
                   ),
-                  style: const TextStyle(
-                    color: BrandColors.muted,
-                    fontSize: 13,
-                  ),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
                 ),
               ),
             ),
@@ -375,7 +372,7 @@ class _NothingShared extends StatelessWidget {
             child: Icon(
               Icons.verified_user_outlined,
               size: 20,
-              color: BrandColors.muted,
+              color: AppColors.muted,
             ),
           ),
           const SizedBox(width: Space.l),
@@ -425,8 +422,8 @@ class _ExampleRecord extends StatelessWidget {
       child: ExpansionTile(
         shape: const Border(),
         collapsedShape: const Border(),
-        iconColor: BrandColors.muted,
-        collapsedIconColor: BrandColors.muted,
+        iconColor: AppColors.muted,
+        collapsedIconColor: AppColors.muted,
         tilePadding: const EdgeInsets.symmetric(horizontal: Space.screen),
         title: const Text(
           'See an example fault-data record',
@@ -434,7 +431,7 @@ class _ExampleRecord extends StatelessWidget {
         ),
         subtitle: Text(
           live == null ? 'Example' : 'From your latest scan',
-          style: const TextStyle(color: BrandColors.muted, fontSize: 13),
+          style: const TextStyle(color: AppColors.muted, fontSize: 13),
         ),
         childrenPadding: const EdgeInsets.fromLTRB(
           Space.screen,
@@ -447,7 +444,7 @@ class _ExampleRecord extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(Space.l),
             decoration: BoxDecoration(
-              color: BrandColors.surfaceRaised,
+              color: AppColors.surfaceRaised,
               borderRadius: BorderRadius.circular(AppTheme.radiusControl),
             ),
             child: SelectableText(
@@ -455,7 +452,7 @@ class _ExampleRecord extends StatelessWidget {
               style: const TextStyle(
                 fontFamily: 'Menlo',
                 fontSize: 12,
-                color: BrandColors.lightGrey,
+                color: AppColors.body,
               ),
             ),
           ),

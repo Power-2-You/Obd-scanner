@@ -110,7 +110,7 @@ class _Explainer extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Space.l),
-        const Divider(height: 1, color: Color(0x14FFFFFF)),
+        const Divider(height: 1, color: AppColors.hairline),
         const SizedBox(height: Space.s),
         for (final (icon, title, detail) in _checks)
           Padding(
@@ -121,7 +121,7 @@ class _Explainer extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 1),
-                    child: Icon(icon, size: 20, color: BrandColors.muted),
+                    child: Icon(icon, size: 20, color: AppColors.muted),
                   ),
                   const SizedBox(width: Space.m),
                   Expanded(
@@ -131,7 +131,7 @@ class _Explainer extends StatelessWidget {
                         Text(
                           title,
                           style: text.bodyMedium?.copyWith(
-                            color: BrandColors.white,
+                            color: AppColors.ink,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -203,12 +203,12 @@ class _Result extends StatelessWidget {
     final (icon, color) = state == FaultScanState.unreadable
         ? (Icons.help_outline_rounded, null)
         : permanentOnly
-        ? (Icons.lock_clock_outlined, BrandColors.caution)
+        ? (Icons.lock_clock_outlined, AppColors.caution)
         : worst != null
         ? (guidanceIcon(worst), guidanceColor(worst))
         : clean
-        ? (Icons.verified_outlined, unfinished ? null : BrandColors.success)
-        : (Icons.info_outline_rounded, BrandColors.caution);
+        ? (Icons.verified_outlined, unfinished ? null : AppColors.success)
+        : (Icons.info_outline_rounded, AppColors.caution);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -239,7 +239,7 @@ class _Result extends StatelessWidget {
             alignment: AlignmentDirectional.centerStart,
             child: StatusTag(
               mil ? 'Check-engine light on' : 'Check-engine light off',
-              color: mil ? BrandColors.danger : BrandColors.success,
+              color: mil ? AppColors.danger : AppColors.success,
             ),
           ),
         ],
@@ -328,7 +328,7 @@ class _Urgency extends StatelessWidget {
           children: [
             const TextSpan(
               text: 'Most urgent: ',
-              style: TextStyle(color: BrandColors.muted),
+              style: TextStyle(color: AppColors.muted),
             ),
             TextSpan(
               text: level.label,
@@ -356,9 +356,12 @@ class _Panel extends StatelessWidget {
     final r = BorderRadius.circular(Radii.control);
     return MergeSemantics(
       child: CustomPaint(
-        foregroundPainter: LitEdgePainter(borderRadius: r, fade: 24),
+        foregroundPainter: HairlinePainter(borderRadius: r),
         child: DecoratedBox(
-          decoration: BoxDecoration(gradient: Surfaces.raised, borderRadius: r),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceRaised,
+            borderRadius: r,
+          ),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(Space.l, 14, Space.l, 14),
             child: Column(
@@ -368,9 +371,7 @@ class _Panel extends StatelessWidget {
                 const SizedBox(height: Space.xs),
                 Text(
                   body,
-                  style: text.bodyMedium?.copyWith(
-                    color: BrandColors.lightGrey,
-                  ),
+                  style: text.bodyMedium?.copyWith(color: AppColors.body),
                 ),
                 if (footnote case final note?) ...[
                   const SizedBox(height: Space.s),
@@ -407,7 +408,7 @@ class _ScanButton extends StatelessWidget {
               dimension: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2.4,
-                color: BrandColors.muted,
+                color: AppColors.muted,
               ),
             )
           : const Icon(Icons.search_rounded),

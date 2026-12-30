@@ -87,7 +87,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          theme: AppTheme.dark(),
+          theme: AppTheme.light(),
           debugShowCheckedModeBanner: false,
           home: page,
         ),

@@ -184,12 +184,12 @@ class _ReportScreenState extends State<ReportScreen> {
         ),
         actions: [
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: BrandColors.muted),
+            style: TextButton.styleFrom(foregroundColor: AppColors.muted),
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Cancel'),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: BrandColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -264,11 +264,11 @@ class _ReportScreenState extends State<ReportScreen> {
                     named ? r.vehicleName : 'Choose a vehicle',
                     style: named
                         ? style
-                        : style.copyWith(color: BrandColors.muted),
+                        : style.copyWith(color: AppColors.muted),
                   ),
                 ),
                 const SizedBox(width: Space.xs),
-                const Icon(Icons.expand_more_rounded, color: BrandColors.muted),
+                const Icon(Icons.expand_more_rounded, color: AppColors.muted),
               ],
             ),
           ),
@@ -610,7 +610,7 @@ class _ShareSheet extends StatelessWidget {
             const SizedBox(height: Space.xs),
             Text(
               'You choose where it goes. The app doesn’t upload it anywhere.',
-              style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+              style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
             const SizedBox(height: Space.l),
             MghCard(
@@ -685,7 +685,7 @@ class _VehicleSheet extends StatelessWidget {
                       trailing: v.id == selectedId
                           ? const Icon(
                               Icons.check_rounded,
-                              color: BrandColors.yellow,
+                              color: AppColors.accent,
                             )
                           : null,
                       onTap: () => Navigator.pop(context, v),

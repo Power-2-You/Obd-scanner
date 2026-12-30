@@ -138,7 +138,7 @@ class PinsSheet extends StatelessWidget {
             Text(
               'To pin another, open any reading on the dashboard and turn on '
               'Pin to dashboard.',
-              style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+              style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
             const SizedBox(height: Space.l),
             if (pins.isEmpty)
@@ -161,7 +161,7 @@ class PinsSheet extends StatelessWidget {
                           onPressed: () => settings.setPinned(key, false),
                           icon: const Icon(
                             Icons.remove_circle_outline_rounded,
-                            color: BrandColors.muted,
+                            color: AppColors.muted,
                           ),
                         ),
                       ),

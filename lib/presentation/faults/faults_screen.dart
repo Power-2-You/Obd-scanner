@@ -77,7 +77,7 @@ class FaultsScreen extends StatelessWidget {
             child: InfoNote(
               text: error,
               icon: Icons.error_outline,
-              color: BrandColors.danger,
+              color: AppColors.danger,
               live: true,
             ),
           ),
@@ -208,7 +208,7 @@ class _Note extends StatelessWidget {
     child: InfoNote(
       text: text,
       icon: Icons.report_gmailerrorred_outlined,
-      color: BrandColors.caution,
+      color: AppColors.caution,
     ),
   );
 }

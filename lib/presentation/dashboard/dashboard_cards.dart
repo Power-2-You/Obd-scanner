@@ -94,7 +94,7 @@ class _ReadinessView extends StatelessWidget {
         ? 'Every self-test your car runs has finished.'
         : 'Not finished yet: ${s.notReady.join(', ')}. That means a test '
               'hasn’t run to the end – not that it failed.';
-    void open() => tabs?.select(HomeTabs.faults);
+    void open() => tabs?.select(HomeTabs.codes);
     return Semantics(
       container: true,
       excludeSemantics: true,
@@ -130,7 +130,7 @@ class _ReadinessView extends StatelessWidget {
               const Icon(
                 Icons.chevron_right_rounded,
                 size: 22,
-                color: BrandColors.faint,
+                color: AppColors.faint,
               ),
             ],
           ],
@@ -180,7 +180,7 @@ class BatteryTestCard extends StatelessWidget {
             const Icon(
               Icons.chevron_right_rounded,
               size: 22,
-              color: BrandColors.faint,
+              color: AppColors.faint,
             ),
           ],
         ),
@@ -302,16 +302,15 @@ class _IconWell extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox.square(
     dimension: 52,
     child: CustomPaint(
-      foregroundPainter: const LitEdgePainter(
+      foregroundPainter: const HairlinePainter(
         borderRadius: BorderRadius.all(Radius.circular(26)),
-        fade: 20,
       ),
       child: DecoratedBox(
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          gradient: Surfaces.raised,
+          color: AppColors.surfaceRaised,
         ),
-        child: Icon(icon, color: BrandColors.lightGrey, size: 24),
+        child: Icon(icon, color: AppColors.body, size: 24),
       ),
     ),
   );

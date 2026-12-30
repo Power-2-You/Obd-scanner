@@ -17,17 +17,17 @@ class UsedCarCard extends StatelessWidget {
     final (icon, color) = switch (check.verdict) {
       UsedCarVerdict.recentlyCleared => (
         Icons.restart_alt_rounded,
-        BrandColors.caution,
+        AppColors.caution,
       ),
       UsedCarVerdict.testsUnfinished => (
         Icons.hourglass_bottom_rounded,
-        BrandColors.caution,
+        AppColors.caution,
       ),
-      UsedCarVerdict.noSign => (Icons.verified_outlined, BrandColors.success),
+      UsedCarVerdict.noSign => (Icons.verified_outlined, AppColors.success),
       UsedCarVerdict.cantTell => (Icons.help_outline_rounded, null),
     };
     final ask = check.askTheSeller;
-    const rule = Divider(height: 1, color: Color(0x14FFFFFF));
+    const rule = Divider(height: 1, color: AppColors.hairline);
 
     return MghCard(
       child: Column(
@@ -40,7 +40,7 @@ class UsedCarCard extends StatelessWidget {
           const SizedBox(height: Space.m),
           Text(
             check.summary,
-            style: text.bodyMedium?.copyWith(color: BrandColors.lightGrey),
+            style: text.bodyMedium?.copyWith(color: AppColors.body),
           ),
           const SizedBox(height: Space.s),
           rule,
@@ -49,9 +49,9 @@ class UsedCarCard extends StatelessWidget {
             label: 'Permanent fault codes',
             value: check.permanentValue,
             valueColor: check.hasPermanent
-                ? BrandColors.caution
+                ? AppColors.caution
                 : check.permanent == null
-                ? BrandColors.muted
+                ? AppColors.muted
                 : null,
           ),
           if (check.permanentSummary case final meaning?)
@@ -59,7 +59,7 @@ class UsedCarCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: Space.s),
               child: Text(
                 meaning,
-                style: text.bodyMedium?.copyWith(color: BrandColors.lightGrey),
+                style: text.bodyMedium?.copyWith(color: AppColors.body),
               ),
             ),
           if (ask.isNotEmpty) ...[
@@ -68,7 +68,7 @@ class UsedCarCard extends StatelessWidget {
             const SizedBox(height: Space.l),
             Text(
               'Worth asking the seller',
-              style: text.titleSmall?.copyWith(color: BrandColors.muted),
+              style: text.titleSmall?.copyWith(color: AppColors.muted),
             ),
             const SizedBox(height: Space.s),
             for (final q in ask) _Question(q),
@@ -101,7 +101,7 @@ class _Question extends StatelessWidget {
               dimension: 5,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: BrandColors.faint,
+                  color: AppColors.faint,
                   shape: BoxShape.circle,
                 ),
               ),

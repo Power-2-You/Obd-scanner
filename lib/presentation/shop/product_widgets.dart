@@ -168,7 +168,7 @@ class _Tag extends StatelessWidget {
         label,
         maxLines: 1,
         style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: BrandColors.white, fontSize: 12, height: 1.25),
+            ?.copyWith(color: AppColors.ink, fontSize: 12, height: 1.25),
       ),
     ),
   );
@@ -184,7 +184,7 @@ class SaleBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Tag(
     'Save $percent%',
-    background: onLight ? BrandColors.charcoal : BrandColors.surfaceHigh,
+    background: onLight ? AppColors.ink : AppColors.surfaceHigh,
   );
 }
 
@@ -217,12 +217,12 @@ class PriceLine extends StatelessWidget {
             if (product.hasVariants)
               TextSpan(
                 text: 'From ',
-                style: TextStyle(color: BrandColors.muted, fontSize: small),
+                style: TextStyle(color: AppColors.muted, fontSize: small),
               ),
             TextSpan(
               text: price,
               style: TextStyle(
-                color: BrandColors.white,
+                color: AppColors.ink,
                 fontSize: large ? 28 : 15,
                 fontWeight: large ? FontWeight.w700 : FontWeight.w600,
                 letterSpacing: large ? -0.4 : 0,
@@ -234,10 +234,10 @@ class PriceLine extends StatelessWidget {
               TextSpan(
                 text: was,
                 style: TextStyle(
-                  color: BrandColors.muted,
+                  color: AppColors.muted,
                   fontSize: small,
                   decoration: TextDecoration.lineThrough,
-                  decorationColor: BrandColors.muted,
+                  decorationColor: AppColors.muted,
                   fontFeatures: AppTheme.tabular,
                 ),
               ),
@@ -346,7 +346,7 @@ class ProductCard extends StatelessWidget {
                   const Positioned(
                     left: 10,
                     top: 10,
-                    child: _Tag('Sold out', background: BrandColors.charcoal),
+                    child: _Tag('Sold out', background: AppColors.ink),
                   )
                 else if (off != null)
                   Positioned(left: 10, top: 10, child: SaleBadge(off)),
@@ -363,7 +363,7 @@ class ProductCard extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontSize: _titleSize,
                 height: _titleHeight,
-                color: BrandColors.lightGrey,
+                color: AppColors.body,
               ),
             ),
           ),

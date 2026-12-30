@@ -16,7 +16,7 @@ void main() {
       ChangeNotifierProvider<HistoryRepository>.value(
         value: history,
         child: MaterialApp(
-          theme: AppTheme.dark(),
+          theme: AppTheme.light(),
           home: const Scaffold(body: SavedDataNotice()),
         ),
       ),

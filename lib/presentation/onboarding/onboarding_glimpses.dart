@@ -154,7 +154,7 @@ class FaultCodeGlimpse extends StatelessWidget {
                         child: Text(
                           meaning,
                           style: text.titleMedium?.copyWith(
-                            color: BrandColors.white,
+                            color: AppColors.ink,
                             height: 1.25,
                           ),
                         ),
@@ -162,7 +162,7 @@ class FaultCodeGlimpse extends StatelessWidget {
                       const SizedBox(height: Space.s),
                       Pill(
                         guidance.level.label,
-                        color: BrandColors.caution,
+                        color: AppColors.caution,
                         icon: Icons.error_outline_rounded,
                       ),
                     ],
@@ -217,7 +217,7 @@ class _GlimpseHeader extends StatelessWidget {
         Text(
           title,
           style: Theme.of(context).textTheme.titleSmall
-              ?.copyWith(color: BrandColors.white),
+              ?.copyWith(color: AppColors.ink),
         ),
         const Pill('Example'),
       ],
@@ -235,15 +235,18 @@ class _CodeChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final r = BorderRadius.circular(Radii.chip);
     return CustomPaint(
-      foregroundPainter: LitEdgePainter(borderRadius: r, fade: 18),
+      foregroundPainter: HairlinePainter(borderRadius: r),
       child: DecoratedBox(
-        decoration: BoxDecoration(gradient: Surfaces.raised, borderRadius: r),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceRaised,
+          borderRadius: r,
+        ),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           child: Text(
             code,
             style: Theme.of(context).textTheme
-                .numeral(15, color: BrandColors.white),
+                .numeral(15, color: AppColors.ink),
           ),
         ),
       ),
@@ -287,7 +290,7 @@ class FeatureGlimpseRow extends StatelessWidget {
                   Text(
                     title,
                     style: text.titleMedium?.copyWith(
-                      color: BrandColors.white,
+                      color: AppColors.ink,
                       height: 1.25,
                     ),
                   ),
@@ -315,9 +318,9 @@ class _GlimpseTile extends StatelessWidget {
     return SizedBox.square(
       dimension: side,
       child: CustomPaint(
-        foregroundPainter: LitEdgePainter(borderRadius: r, fade: 22),
+        foregroundPainter: HairlinePainter(borderRadius: r),
         child: DecoratedBox(
-          decoration: BoxDecoration(gradient: Surfaces.card, borderRadius: r),
+          decoration: BoxDecoration(color: AppColors.surface, borderRadius: r),
           // The miniature is a picture: it keeps its size at any text size.
           child: MediaQuery.withNoTextScaling(
             child: Center(child: _miniature(context)),
@@ -337,7 +340,7 @@ class _GlimpseTile extends StatelessWidget {
           segments: 6,
           size: 36,
           strokeWidth: 3.5,
-          center: Icon(Icons.eco_outlined, size: 14, color: BrandColors.muted),
+          center: Icon(Icons.eco_outlined, size: 14, color: AppColors.muted),
         );
       case GlimpseKind.battery:
         return Padding(
@@ -373,17 +376,13 @@ class _GlimpseTile extends StatelessWidget {
           value: 68,
           size: 36,
           strokeWidth: 3.5,
-          center: Icon(
-            Icons.build_outlined,
-            size: 14,
-            color: BrandColors.muted,
-          ),
+          center: Icon(Icons.build_outlined, size: 14, color: AppColors.muted),
         );
       case GlimpseKind.guide:
         return const Icon(
           Icons.menu_book_rounded,
           size: 22,
-          color: BrandColors.lightGrey,
+          color: AppColors.body,
         );
     }
   }

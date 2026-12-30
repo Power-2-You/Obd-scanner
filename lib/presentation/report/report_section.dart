@@ -6,10 +6,10 @@ import '../widgets/design_system.dart';
 /// Status colour for a fact's tone; null keeps the default white value.
 Color? toneColor(FactTone tone) => switch (tone) {
   FactTone.plain => null,
-  FactTone.quiet => BrandColors.muted,
-  FactTone.good => BrandColors.success,
-  FactTone.caution => BrandColors.caution,
-  FactTone.alert => BrandColors.danger,
+  FactTone.quiet => AppColors.muted,
+  FactTone.good => AppColors.success,
+  FactTone.caution => AppColors.caution,
+  FactTone.alert => AppColors.danger,
 };
 
 /// A report section under a heading that opens and closes. Closed sections
@@ -70,7 +70,7 @@ class _ReportSectionState extends State<ReportSection> {
                   curve: Motion.glide,
                   child: const Icon(
                     Icons.expand_more_rounded,
-                    color: BrandColors.muted,
+                    color: AppColors.muted,
                   ),
                 ),
                 const SizedBox(width: Space.xs),
@@ -182,7 +182,7 @@ class NoteCard extends StatelessWidget {
     child: Text(
       text,
       style: Theme.of(context).textTheme.bodyMedium
-          ?.copyWith(color: BrandColors.muted),
+          ?.copyWith(color: AppColors.muted),
     ),
   );
 }

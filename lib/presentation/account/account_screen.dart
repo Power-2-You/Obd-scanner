@@ -122,7 +122,7 @@ class AccountScreen extends StatelessWidget {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: BrandColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: const Text('Delete account'),
           ),
         ],
@@ -232,7 +232,7 @@ class AccountScreen extends StatelessWidget {
                   trailing: const Icon(
                     Icons.north_east_rounded,
                     size: 18,
-                    color: BrandColors.faint,
+                    color: AppColors.faint,
                   ),
                   onTap: () => LegalLinks.open(LegalLinks.support),
                 ),
@@ -254,7 +254,7 @@ class AccountScreen extends StatelessWidget {
                   trailing: const Icon(
                     Icons.north_east_rounded,
                     size: 18,
-                    color: BrandColors.faint,
+                    color: AppColors.faint,
                   ),
                   onTap: () => context.read<ShopController>().openStore(),
                 ),
@@ -276,7 +276,7 @@ class AccountScreen extends StatelessWidget {
                   SettingsTile(
                     icon: Icons.delete_outline_rounded,
                     title: 'Delete account',
-                    color: BrandColors.danger,
+                    color: AppColors.danger,
                     onTap: account.busy ? null : () => _delete(context),
                   ),
                 ],
@@ -287,7 +287,7 @@ class AccountScreen extends StatelessWidget {
               InfoNote(
                 text: account.error!,
                 icon: Icons.error_outline,
-                color: BrandColors.danger,
+                color: AppColors.danger,
                 live: true,
               ),
             ],
@@ -325,20 +325,18 @@ class _Header extends StatelessWidget {
           width: 88,
           height: 88,
           decoration: BoxDecoration(
-            color: user == null
-                ? BrandColors.surfaceRaised
-                : BrandColors.yellow,
+            color: user == null ? AppColors.surfaceRaised : AppColors.accent,
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
           child: user == null
-              ? const MghMark(size: 46, tone: LogoTone.white)
+              ? const MghMark(size: 46, tone: LogoTone.ink)
               : Text(
                   user.initial,
                   style: const TextStyle(
                     fontSize: 38,
                     fontWeight: FontWeight.w700,
-                    color: BrandColors.charcoal,
+                    color: AppColors.onAccent,
                   ),
                 ),
         ),
@@ -356,7 +354,7 @@ class _Header extends StatelessWidget {
           subtitle,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: BrandColors.muted),
+              ?.copyWith(color: AppColors.muted),
         ),
       ],
     );
@@ -418,7 +416,7 @@ class _SignUpCard extends StatelessWidget {
           const SizedBox(height: Space.xs),
           const Text(
             'An account is optional – the app works fully without one.',
-            style: TextStyle(color: BrandColors.muted, fontSize: 14),
+            style: TextStyle(color: AppColors.muted, fontSize: 14),
           ),
           const SizedBox(height: Space.l),
           for (final (icon, text) in perks)
@@ -429,7 +427,7 @@ class _SignUpCard extends StatelessWidget {
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(top: 1),
-                    child: Icon(icon, size: 20, color: BrandColors.muted),
+                    child: Icon(icon, size: 20, color: AppColors.muted),
                   ),
                   const SizedBox(width: Space.m),
                   Expanded(child: Text(text)),
@@ -446,7 +444,7 @@ class _SignUpCard extends StatelessWidget {
             child: TextButton(
               onPressed: onSignIn,
               style: TextButton.styleFrom(
-                foregroundColor: BrandColors.muted,
+                foregroundColor: AppColors.muted,
                 minimumSize: const Size(44, 44),
               ),
               child: const Text('I already have an account'),
@@ -490,13 +488,13 @@ class _SyncRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (color, label) = switch (sync.state) {
-      SyncState.syncing => (BrandColors.info, 'Backing up…'),
-      SyncState.error => (BrandColors.caution, sync.error ?? 'Backup paused'),
+      SyncState.syncing => (AppColors.info, 'Backing up…'),
+      SyncState.error => (AppColors.caution, sync.error ?? 'Backup paused'),
       _ =>
         sync.lastSyncedAt == null
-            ? (BrandColors.muted, 'Waiting for first backup')
+            ? (AppColors.muted, 'Waiting for first backup')
             : (
-                BrandColors.success,
+                AppColors.success,
                 'Backed up ${DateFormat('d MMM, h:mm\u00a0a').format(sync.lastSyncedAt!)}',
               ),
     };
@@ -518,7 +516,7 @@ class _SyncRow extends StatelessWidget {
             Flexible(
               child: Text(
                 label,
-                style: const TextStyle(color: BrandColors.muted, fontSize: 14),
+                style: const TextStyle(color: AppColors.muted, fontSize: 14),
               ),
             ),
           ],
@@ -526,7 +524,7 @@ class _SyncRow extends StatelessWidget {
         TextButton(
           onPressed: sync.state == SyncState.syncing ? null : sync.syncNow,
           style: TextButton.styleFrom(
-            foregroundColor: BrandColors.lightGrey,
+            foregroundColor: AppColors.body,
             minimumSize: const Size(44, 44),
           ),
           child: const Text('Back up now'),
@@ -549,7 +547,7 @@ class _Footer extends StatelessWidget {
         const SizedBox(height: Space.s),
         Text(
           'Version ${AppConfig.appVersion}',
-          style: const TextStyle(color: BrandColors.muted, fontSize: 12.5),
+          style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
         ),
       ],
     );
@@ -589,8 +587,8 @@ class AccountButton extends StatelessWidget {
                 height: 36,
                 decoration: BoxDecoration(
                   color: initial == null
-                      ? BrandColors.surfaceRaised
-                      : BrandColors.yellow,
+                      ? AppColors.surfaceRaised
+                      : AppColors.accent,
                   shape: BoxShape.circle,
                 ),
                 child: Center(
@@ -598,13 +596,13 @@ class AccountButton extends StatelessWidget {
                       ? const Icon(
                           Icons.person_outline_rounded,
                           size: 20,
-                          color: BrandColors.muted,
+                          color: AppColors.muted,
                         )
                       : Text(
                           initial,
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
-                            color: BrandColors.charcoal,
+                            color: AppColors.onAccent,
                           ),
                         ),
                 ),

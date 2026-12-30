@@ -59,8 +59,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   Widget build(BuildContext context) {
     final last = _page == _lastPage;
     return Scaffold(
-      body: MghBackdrop(
-        intensity: 1.5,
+      body: ColoredBox(
+        color: AppColors.canvas,
         child: SafeArea(
           child: Column(
             children: [
@@ -128,7 +128,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                                 key: const ValueKey('explore'),
                                 onPressed: () => _finish(openConnect: false),
                                 style: TextButton.styleFrom(
-                                  foregroundColor: BrandColors.muted,
+                                  foregroundColor: AppColors.muted,
                                 ),
                                 child: const Text('Explore the app first'),
                               )
@@ -173,10 +173,7 @@ class _TopBar extends StatelessWidget {
                 excludeSemantics: true,
                 child: const Align(
                   alignment: Alignment.centerLeft,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: BrandWordmark(size: 0.9),
-                  ),
+                  child: FittedBox(fit: BoxFit.scaleDown, child: SizedBox()),
                 ),
               ),
             ),
@@ -187,7 +184,7 @@ class _TopBar extends StatelessWidget {
                       key: const ValueKey('skip'),
                       onPressed: onSkip,
                       style: TextButton.styleFrom(
-                        foregroundColor: BrandColors.muted,
+                        foregroundColor: AppColors.muted,
                         minimumSize: const Size(64, 44),
                       ),
                       // It jumps to the last page, not out of onboarding.
@@ -224,9 +221,7 @@ class _Dots extends StatelessWidget {
                 width: i == index ? 18 : 6,
                 height: 6,
                 decoration: BoxDecoration(
-                  color: i == index
-                      ? BrandColors.yellow
-                      : BrandColors.surfaceHigh,
+                  color: i == index ? AppColors.accent : AppColors.surfaceHigh,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),

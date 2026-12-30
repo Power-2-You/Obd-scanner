@@ -117,7 +117,7 @@ class TextReadingTile extends StatelessWidget {
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: t.titleMedium?.copyWith(
-                    color: BrandColors.white,
+                    color: AppColors.ink,
                     height: 1.25,
                   ),
                 ),

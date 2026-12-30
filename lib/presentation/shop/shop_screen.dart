@@ -93,8 +93,8 @@ class _ShopScreenState extends State<ShopScreen> {
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(
-        color: BrandColors.yellow,
-        backgroundColor: BrandColors.surfaceRaised,
+        color: AppColors.accent,
+        backgroundColor: AppColors.surfaceRaised,
         onRefresh: () => shop.refresh(force: true),
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -110,7 +110,7 @@ class _ShopScreenState extends State<ShopScreen> {
                   actions: [
                     IconButton(
                       tooltip: _searching ? 'Close search' : 'Search',
-                      color: BrandColors.muted,
+                      color: AppColors.muted,
                       onPressed: () => setState(() {
                         _searching = !_searching;
                         if (!_searching) {
@@ -333,7 +333,7 @@ class _ForYourCar extends StatelessWidget {
                         const Icon(
                           Icons.battery_charging_full_rounded,
                           size: 15,
-                          color: BrandColors.muted,
+                          color: AppColors.muted,
                         ),
                         const SizedBox(width: Space.xs),
                         Flexible(
@@ -351,9 +351,7 @@ class _ForYourCar extends StatelessWidget {
                       pick.product.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: text.titleMedium?.copyWith(
-                        color: BrandColors.white,
-                      ),
+                      style: text.titleMedium?.copyWith(color: AppColors.ink),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -365,7 +363,7 @@ class _ForYourCar extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: BrandColors.faint),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.faint),
             ],
           ),
         ),
@@ -386,7 +384,7 @@ class _Footer extends StatelessWidget {
       children: [
         const EmailCaptureCard(source: 'shop'),
         const SizedBox(height: Space.xl),
-        const MghLockup(width: 104),
+        const MghWordmark(),
         const SizedBox(height: Space.s),
         TextButton.icon(
           onPressed: () {
@@ -394,7 +392,7 @@ class _Footer extends StatelessWidget {
             shop.openStore();
           },
           style: TextButton.styleFrom(
-            foregroundColor: BrandColors.lightGrey,
+            foregroundColor: AppColors.body,
             minimumSize: const Size(44, 44),
           ),
           icon: const Icon(Icons.open_in_new_rounded, size: 16),

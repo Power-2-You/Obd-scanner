@@ -14,11 +14,11 @@ class ConnectionPill extends StatefulWidget {
   const ConnectionPill({super.key});
 
   static Color colorFor(ConnectionController c) => switch (c.phase) {
-    ConnectionPhase.ready => BrandColors.success,
-    ConnectionPhase.noVehicle => BrandColors.caution,
-    ConnectionPhase.failed => BrandColors.danger,
-    ConnectionPhase.idle => BrandColors.faint,
-    _ => BrandColors.info,
+    ConnectionPhase.ready => AppColors.success,
+    ConnectionPhase.noVehicle => AppColors.caution,
+    ConnectionPhase.failed => AppColors.danger,
+    ConnectionPhase.idle => AppColors.faint,
+    _ => AppColors.info,
   };
 
   @override
@@ -69,13 +69,12 @@ class _ConnectionPillState extends State<ConnectionPill> {
               opacity: _down ? 0.6 : 1,
               duration: Motion.quick,
               child: CustomPaint(
-                foregroundPainter: const LitEdgePainter(
+                foregroundPainter: const HairlinePainter(
                   borderRadius: BorderRadius.all(Radius.circular(Radii.pill)),
-                  fade: 16,
                 ),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    gradient: Surfaces.raised,
+                    color: AppColors.surfaceRaised,
                     borderRadius: BorderRadius.circular(Radii.pill),
                   ),
                   child: Padding(
@@ -98,7 +97,7 @@ class _ConnectionPillState extends State<ConnectionPill> {
                             style: Theme.of(context).textTheme.labelMedium
                                 ?.copyWith(
                                   fontWeight: FontWeight.w600,
-                                  color: BrandColors.white,
+                                  color: AppColors.ink,
                                 ),
                           ),
                         ),

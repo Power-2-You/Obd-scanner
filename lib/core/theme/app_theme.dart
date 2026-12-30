@@ -1,85 +1,66 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
-import 'lit_edge.dart';
+import 'hairline.dart';
 
-export 'lit_edge.dart';
+export 'hairline.dart';
 
-/// My Garage Hero brand palette.
-class BrandColors {
-  const BrandColors._();
+/// The app's palette: ink on paper, for reading outdoors and in a garage.
+/// Status colours carry the only strong colour on a screen.
+class AppColors {
+  const AppColors._();
 
-  // Brand colours (supplied).
-  static const yellow = Color(0xFFEBC565);
-  static const lightGrey = Color(0xFFF3F3F3);
-  static const white = Color(0xFFFFFFFF);
-  static const charcoal = Color(0xFF17191C);
+  /// Titles, values, primary buttons.
+  static const ink = Color(0xFF14171A);
 
-  // Derived tones for a dark automotive UI. Depth comes from these tonal
-  // steps and a lit top edge, not from borders or shadows.
-  static const surface = Color(0xFF1C1F23);
-  static const surfaceRaised = Color(0xFF23272C);
-  static const surfaceHigh = Color(0xFF2B3036);
-  static const outline = Color(0xFF30353B);
-  static const muted = Color(0xFF9AA1A9);
+  /// Body copy.
+  static const body = Color(0xFF2B3036);
 
-  /// Decorative only (chevrons, track lines, dots). It is below 4.5:1 on every
-  /// surface, so never use it for text – use [muted].
-  static const faint = Color(0xFF6B727A);
-  static const yellowDeep = Color(0xFFC79E3F);
-  static const yellowSoft = Color(0x26EBC565);
+  /// Labels, units, captions. At least 4.5:1 on every surface.
+  static const muted = Color(0xFF59616A);
 
-  /// The bright head of a gauge arc or chart line. Decorative, never text.
-  static const yellowBright = Color(0xFFF8E3A3);
+  /// Decorative only (chevrons, dots). Too light for text: use [muted].
+  static const faint = Color(0xFF9AA2AB);
 
-  // Status colours. They only ever mean status – never decoration.
-  static const success = Color(0xFF4FD08C);
-  static const caution = Color(0xFFFFA24A);
-  static const danger = Color(0xFFFF5E55);
-  static const info = Color(0xFF7DB7FF);
+  /// The page behind the cards.
+  static const canvas = Color(0xFFF1F3F5);
 
-  // Status tints (12 %) for pill and chip backgrounds behind status text.
-  static const successSoft = Color(0x1F4FD08C);
-  static const cautionSoft = Color(0x1FFFA24A);
-  static const dangerSoft = Color(0x1FFF5E55);
-  static const infoSoft = Color(0x1F7DB7FF);
+  /// Cards, sheets, bars.
+  static const surface = Color(0xFFFFFFFF);
 
-  // Light, not lines: the 1-px lit top edge of every surface.
-  /// Cards and raised surfaces (white 7 %).
-  static const litEdge = kLitEdge;
+  /// Panels, chips and fields on a card.
+  static const surfaceRaised = Color(0xFFF4F6F8);
+  static const surfaceHigh = Color(0xFFE6E9ED);
 
-  /// Floating glass chrome, sheets and dialogs (white 12 %).
-  static const litEdgeStrong = Color(0x1FFFFFFF);
+  /// Every outline and divider.
+  static const hairline = kHairline;
 
-  /// The emphasis card (gold 45 %).
-  static const litEdgeGold = Color(0x73EBC565);
+  /// Unfilled part of gauges, rings, range bars and progress.
+  static const track = Color(0xFFE2E6EA);
 
-  // Card fills, top → bottom: a little lighter at the top, as if lit from
-  // above. Every step keeps `muted` text above 4.5:1.
-  static const cardTop = Color(0xFF23262B);
-  static const cardBottom = Color(0xFF1B1D21);
-  static const raisedTop = Color(0xFF2C3036);
-  static const raisedBottom = Color(0xFF25292E);
-  static const emphasisTop = Color(0xFF302E28);
-  static const emphasisBottom = Color(0xFF1E1F21);
+  /// The action colour is ink; text on it is [onAccent].
+  static const accent = ink;
+  static const onAccent = Color(0xFFFFFFFF);
+  static const accentSoft = Color(0x1414171A);
 
-  /// Sheets and dialogs.
-  static const sheet = Color(0xFF202328);
+  /// My Garage Hero gold. Used for one thing: the scanner panel – its lit
+  /// connector pins and its button. Never text on a light surface.
+  static const gold = Color(0xFFEBC565);
 
-  /// Translucent fill for floating glass chrome; always over a blur.
-  static const glass = Color(0xC21E2125);
+  /// Quiet text on the ink scanner panel.
+  static const onInkMuted = Color(0xFFB4BBC3);
 
-  /// Unfilled track of gauges, rings, range bars and progress.
-  static const track = Color(0xFF2A2E34);
+  // Status colours. They only ever mean status, never decoration.
+  static const success = Color(0xFF13743B);
+  static const caution = Color(0xFF9A4B00);
+  static const danger = Color(0xFFBF2418);
+  static const info = Color(0xFF1F5AB8);
 
-  /// Hairline grid in charts (white 6 %).
-  static const grid = Color(0x0FFFFFFF);
-
-  static const yellowGradient = LinearGradient(
-    colors: [Color(0xFFF4D98C), yellow, yellowDeep],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  // Status tints behind status text.
+  static const successSoft = Color(0x1A13743B);
+  static const cautionSoft = Color(0x1A9A4B00);
+  static const dangerSoft = Color(0x1ABF2418);
+  static const infoSoft = Color(0x1A1F5AB8);
 }
 
 /// 4-pt spacing scale. Use these instead of ad-hoc numbers.
@@ -104,65 +85,23 @@ class Radii {
   const Radii._();
 
   /// Cards, tiles, grouped lists.
-  static const card = 22.0;
+  static const card = 12.0;
 
   /// Buttons, inputs, inner panels, snack bars.
-  static const control = 14.0;
+  static const control = 10.0;
 
   /// Chips, badges, small tags.
-  static const chip = 12.0;
+  static const chip = 8.0;
 
   /// Bottom sheets and dialogs.
-  static const sheet = 28.0;
+  static const sheet = 16.0;
 
   /// Fully round (capsules, pills, the nav bar).
   static const pill = 999.0;
 }
 
-/// Tonal elevation, expressed as fills. Level 0 is the canvas
-/// ([BrandColors.charcoal] under `MghBackdrop`); each step up is a little
-/// lighter and carries a lit top edge.
-class Surfaces {
-  const Surfaces._();
-
-  /// Level 1 – a card on the canvas.
-  static const card = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [BrandColors.cardTop, BrandColors.cardBottom],
-  );
-
-  /// Level 2 – a panel, chip or control on a card.
-  static const raised = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [BrandColors.raisedTop, BrandColors.raisedBottom],
-  );
-
-  /// The one card per screen that matters most: a faint warm gold tint.
-  static const emphasis = LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [BrandColors.emphasisTop, BrandColors.emphasisBottom],
-  );
-
-  /// Level 3 – floating glass chrome (nav bar). Translucent; sits on a blur.
-  static const glass = LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xCC272B31), BrandColors.glass],
-  );
-
-  /// Value arcs (gauges, rings): deep gold at the start, bright at the head.
-  static const goldSweep = [
-    BrandColors.yellowDeep,
-    BrandColors.yellow,
-    BrandColors.yellowBright,
-  ];
-}
-
 /// Text roles beyond Material's ramp. Each derives from the theme's
-/// [TextTheme], so the one system font applies everywhere.
+/// [TextTheme], so the display face applies to every number.
 ///
 /// ```dart
 /// final t = Theme.of(context).textTheme;
@@ -179,7 +118,7 @@ extension MghTextTheme on TextTheme {
   }) => (displayMedium ?? const TextStyle()).copyWith(
     fontSize: size,
     fontWeight: weight,
-    letterSpacing: -0.025 * size,
+    letterSpacing: -0.005 * size,
     height: 1.08,
     fontFeatures: AppTheme.tabular,
     color: color,
@@ -191,7 +130,7 @@ extension MghTextTheme on TextTheme {
         fontSize: size,
         fontWeight: FontWeight.w500,
         letterSpacing: 0,
-        color: color ?? BrandColors.muted,
+        color: color ?? AppColors.muted,
       );
 }
 
@@ -205,35 +144,38 @@ class AppTheme {
   static const radiusControl = Radii.control;
   static const tabular = [FontFeature.tabularFigures()];
 
-  static ThemeData dark() {
+  /// Headings, fault codes and readings. Body copy uses the system font.
+  static const displayFont = 'Barlow Semi Condensed';
+
+  static ThemeData light() {
     const scheme = ColorScheme(
-      brightness: Brightness.dark,
-      primary: BrandColors.yellow,
-      onPrimary: BrandColors.charcoal,
-      secondary: BrandColors.lightGrey,
-      onSecondary: BrandColors.charcoal,
-      error: BrandColors.danger,
-      onError: BrandColors.white,
-      surface: BrandColors.charcoal,
-      onSurface: BrandColors.white,
+      brightness: Brightness.light,
+      primary: AppColors.accent,
+      onPrimary: AppColors.onAccent,
+      secondary: AppColors.body,
+      onSecondary: AppColors.onAccent,
+      error: AppColors.danger,
+      onError: AppColors.onAccent,
+      surface: AppColors.canvas,
+      onSurface: AppColors.ink,
       surfaceTint: Colors.transparent,
-      surfaceContainerLowest: BrandColors.charcoal,
-      surfaceContainerLow: BrandColors.surface,
-      surfaceContainer: BrandColors.surface,
-      surfaceContainerHigh: BrandColors.surfaceRaised,
-      surfaceContainerHighest: BrandColors.surfaceHigh,
-      onSurfaceVariant: BrandColors.muted,
-      outline: BrandColors.outline,
-      outlineVariant: BrandColors.outline,
+      surfaceContainerLowest: AppColors.canvas,
+      surfaceContainerLow: AppColors.surface,
+      surfaceContainer: AppColors.surface,
+      surfaceContainerHigh: AppColors.surfaceRaised,
+      surfaceContainerHighest: AppColors.surfaceHigh,
+      onSurfaceVariant: AppColors.muted,
+      outline: AppColors.hairline,
+      outlineVariant: AppColors.hairline,
     );
 
     final base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: BrandColors.charcoal,
+      scaffoldBackgroundColor: AppColors.canvas,
       // iOS idiom: a soft highlight while pressed, no ripples.
       splashFactory: NoSplash.splashFactory,
-      highlightColor: const Color(0x0FFFFFFF),
+      highlightColor: const Color(0x0A14171A),
       // Native iOS push/pop and edge-swipe-back on every platform.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
@@ -247,57 +189,64 @@ class AppTheme {
     // Component styles below derive from this base so every one shares the
     // system font; the app's own ramp is [ramp].
     final text = base.textTheme.apply(
-      bodyColor: BrandColors.lightGrey,
-      displayColor: BrandColors.white,
+      bodyColor: AppColors.body,
+      displayColor: AppColors.ink,
     );
 
     // The type ramp. Hierarchy comes from size and weight; sentence case,
     // no wide tracking. Numbers use the display styles (tabular figures).
     final ramp = text.copyWith(
       displayLarge: text.displayLarge?.copyWith(
+        fontFamily: displayFont,
         fontSize: 40,
         fontWeight: FontWeight.w700,
-        letterSpacing: -1.2,
+        letterSpacing: -0.4,
         height: 1.1,
       ),
       // Hero numerals: gauges, scores.
       displayMedium: text.displayMedium?.copyWith(
-        fontSize: 34,
+        fontFamily: displayFont,
+        fontSize: 38,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.85,
+        letterSpacing: -0.2,
         height: 1.08,
         fontFeatures: tabular,
       ),
       // Tile numerals.
       displaySmall: text.displaySmall?.copyWith(
+        fontFamily: displayFont,
         fontSize: 28,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.7,
+        letterSpacing: -0.1,
         height: 1.08,
         fontFeatures: tabular,
       ),
       headlineLarge: text.headlineLarge?.copyWith(
+        fontFamily: displayFont,
         fontSize: 32,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.9,
+        letterSpacing: 0,
         height: 1.15,
       ),
       headlineMedium: text.headlineMedium?.copyWith(
-        fontSize: 28,
+        fontFamily: displayFont,
+        fontSize: 30,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.8,
+        letterSpacing: -0.2,
         height: 1.15,
       ),
       headlineSmall: text.headlineSmall?.copyWith(
+        fontFamily: displayFont,
         fontSize: 24,
         fontWeight: FontWeight.w700,
-        letterSpacing: -0.6,
+        letterSpacing: -0.1,
         height: 1.2,
       ),
       titleLarge: text.titleLarge?.copyWith(
-        fontSize: 20,
+        fontFamily: displayFont,
+        fontSize: 21,
         fontWeight: FontWeight.w600,
-        letterSpacing: -0.3,
+        letterSpacing: 0,
       ),
       titleMedium: text.titleMedium?.copyWith(
         fontSize: 16,
@@ -319,20 +268,20 @@ class AppTheme {
         fontSize: 13,
         fontWeight: FontWeight.w500,
         letterSpacing: 0,
-        color: BrandColors.muted,
+        color: AppColors.muted,
       ),
       // Badges, chart axes, tick labels.
       labelSmall: text.labelSmall?.copyWith(
         fontSize: 11.5,
         fontWeight: FontWeight.w600,
         letterSpacing: 0.1,
-        color: BrandColors.muted,
+        color: AppColors.muted,
       ),
       bodyLarge: text.bodyLarge?.copyWith(fontSize: 16, height: 1.45),
       bodyMedium: text.bodyMedium?.copyWith(fontSize: 15, height: 1.45),
       bodySmall: text.bodySmall?.copyWith(
         fontSize: 13,
-        color: BrandColors.muted,
+        color: AppColors.muted,
         height: 1.4,
       ),
     );
@@ -344,33 +293,37 @@ class AppTheme {
     return base.copyWith(
       textTheme: ramp,
       appBarTheme: AppBarTheme(
-        backgroundColor: BrandColors.charcoal,
+        backgroundColor: AppColors.canvas,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: text.titleLarge?.copyWith(
+          fontFamily: displayFont,
           fontSize: 20,
           fontWeight: FontWeight.w700,
-          color: BrandColors.white,
-          letterSpacing: -0.3,
+          color: AppColors.ink,
+          letterSpacing: 0,
         ),
       ),
       cardTheme: CardThemeData(
-        color: BrandColors.surface,
+        color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: LitEdgeBorder(borderRadius: BorderRadius.circular(Radii.card)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(Radii.card),
+          side: const BorderSide(color: AppColors.hairline),
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: BrandColors.yellow,
-          foregroundColor: BrandColors.charcoal,
-          disabledBackgroundColor: BrandColors.surfaceHigh,
+          backgroundColor: AppColors.accent,
+          foregroundColor: AppColors.onAccent,
+          disabledBackgroundColor: AppColors.surfaceHigh,
           // `faint` is 2.7:1 on this fill; `muted` is 5.1:1 and still reads as
           // quieter than an enabled label.
-          disabledForegroundColor: BrandColors.muted,
+          disabledForegroundColor: AppColors.muted,
           minimumSize: const Size.fromHeight(54),
           elevation: 0,
           shape: controlShape,
@@ -383,9 +336,9 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: BrandColors.white,
+          foregroundColor: AppColors.ink,
           minimumSize: const Size.fromHeight(50),
-          side: const BorderSide(color: BrandColors.outline),
+          side: const BorderSide(color: AppColors.hairline),
           shape: controlShape,
           textStyle: text.labelLarge?.copyWith(
             fontSize: 15,
@@ -395,14 +348,14 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: BrandColors.yellow,
+          foregroundColor: AppColors.accent,
           textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w600),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: BrandColors.surface,
+        backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: BrandColors.yellowSoft,
+        indicatorColor: AppColors.accentSoft,
         height: 68,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (s) => text.labelSmall?.copyWith(
@@ -411,21 +364,21 @@ class AppTheme {
                 ? FontWeight.w700
                 : FontWeight.w500,
             color: s.contains(WidgetState.selected)
-                ? BrandColors.yellow
-                : BrandColors.muted,
+                ? AppColors.accent
+                : AppColors.muted,
           ),
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (s) => IconThemeData(
             color: s.contains(WidgetState.selected)
-                ? BrandColors.yellow
-                : BrandColors.muted,
+                ? AppColors.accent
+                : AppColors.muted,
           ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: BrandColors.surfaceRaised,
+        fillColor: AppColors.surfaceRaised,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.control),
           borderSide: BorderSide.none,
@@ -436,50 +389,50 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.control),
-          borderSide: const BorderSide(color: BrandColors.yellow, width: 1.2),
+          borderSide: const BorderSide(color: AppColors.accent, width: 1.2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.control),
-          borderSide: const BorderSide(color: BrandColors.danger, width: 1.2),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.2),
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(Radii.control),
-          borderSide: const BorderSide(color: BrandColors.danger, width: 1.6),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.6),
         ),
-        prefixIconColor: BrandColors.muted,
-        suffixIconColor: BrandColors.muted,
-        labelStyle: text.bodyLarge?.copyWith(color: BrandColors.muted),
-        hintStyle: text.bodyLarge?.copyWith(color: BrandColors.muted),
+        prefixIconColor: AppColors.muted,
+        suffixIconColor: AppColors.muted,
+        labelStyle: text.bodyLarge?.copyWith(color: AppColors.muted),
+        hintStyle: text.bodyLarge?.copyWith(color: AppColors.muted),
       ),
       textSelectionTheme: TextSelectionThemeData(
-        cursorColor: BrandColors.yellow,
-        selectionColor: BrandColors.yellow.withValues(alpha: 0.32),
-        selectionHandleColor: BrandColors.yellow,
+        cursorColor: AppColors.accent,
+        selectionColor: AppColors.accent.withValues(alpha: 0.32),
+        selectionHandleColor: AppColors.accent,
       ),
       chipTheme: base.chipTheme.copyWith(
         color: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
-              ? BrandColors.yellow
-              : BrandColors.surfaceRaised,
+              ? AppColors.accent
+              : AppColors.surfaceRaised,
         ),
-        backgroundColor: BrandColors.surfaceRaised,
-        selectedColor: BrandColors.yellow,
-        disabledColor: BrandColors.surface,
+        backgroundColor: AppColors.surfaceRaised,
+        selectedColor: AppColors.accent,
+        disabledColor: AppColors.surface,
         side: BorderSide.none,
         showCheckmark: false,
-        checkmarkColor: BrandColors.charcoal,
+        checkmarkColor: AppColors.onAccent,
         labelStyle: text.labelLarge?.copyWith(
           fontSize: 14,
           fontWeight: FontWeight.w500,
           color: WidgetStateColor.resolveWith(
             (s) => s.contains(WidgetState.selected)
-                ? BrandColors.charcoal
-                : BrandColors.lightGrey,
+                ? AppColors.onAccent
+                : AppColors.body,
           ),
         ),
         secondaryLabelStyle: text.labelLarge?.copyWith(
           fontSize: 14,
-          color: BrandColors.charcoal,
+          color: AppColors.onAccent,
         ),
         padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: 6),
         shape: RoundedRectangleBorder(
@@ -491,16 +444,16 @@ class AppTheme {
           minimumSize: const WidgetStatePropertyAll(Size(44, 44)),
           backgroundColor: WidgetStateProperty.resolveWith(
             (s) => s.contains(WidgetState.selected)
-                ? BrandColors.yellow
-                : BrandColors.surfaceRaised,
+                ? AppColors.accent
+                : AppColors.surfaceRaised,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
             (s) => s.contains(WidgetState.selected)
-                ? BrandColors.charcoal
-                : BrandColors.lightGrey,
+                ? AppColors.onAccent
+                : AppColors.body,
           ),
           side: const WidgetStatePropertyAll(
-            BorderSide(color: BrandColors.outline),
+            BorderSide(color: AppColors.hairline),
           ),
           shape: WidgetStatePropertyAll(controlShape),
           textStyle: WidgetStatePropertyAll(
@@ -511,17 +464,15 @@ class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.disabled)
-              ? BrandColors.faint
-              : s.contains(WidgetState.selected)
-              ? BrandColors.charcoal
-              : BrandColors.lightGrey,
+              ? AppColors.faint
+              : AppColors.surface,
         ),
         trackColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
               ? (s.contains(WidgetState.disabled)
-                    ? BrandColors.yellow.withValues(alpha: 0.4)
-                    : BrandColors.yellow)
-              : BrandColors.surfaceHigh,
+                    ? AppColors.accent.withValues(alpha: 0.4)
+                    : AppColors.accent)
+              : const Color(0xFFC3C9D0),
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
         trackOutlineWidth: const WidgetStatePropertyAll(0),
@@ -529,124 +480,125 @@ class AppTheme {
       checkboxTheme: CheckboxThemeData(
         fillColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
-              ? BrandColors.yellow
+              ? AppColors.accent
               : Colors.transparent,
         ),
-        checkColor: const WidgetStatePropertyAll(BrandColors.charcoal),
-        side: const BorderSide(color: BrandColors.muted, width: 1.5),
+        checkColor: const WidgetStatePropertyAll(AppColors.onAccent),
+        side: const BorderSide(color: AppColors.muted, width: 1.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
       ),
       radioTheme: RadioThemeData(
         fillColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
-              ? BrandColors.yellow
-              : BrandColors.muted,
+              ? AppColors.accent
+              : AppColors.muted,
         ),
       ),
       sliderTheme: SliderThemeData(
-        activeTrackColor: BrandColors.yellow,
-        inactiveTrackColor: BrandColors.track,
-        thumbColor: BrandColors.yellow,
-        overlayColor: BrandColors.yellow.withValues(alpha: 0.12),
-        valueIndicatorColor: BrandColors.surfaceHigh,
+        activeTrackColor: AppColors.accent,
+        inactiveTrackColor: AppColors.track,
+        thumbColor: AppColors.accent,
+        overlayColor: AppColors.accent.withValues(alpha: 0.12),
+        valueIndicatorColor: AppColors.ink,
         valueIndicatorTextStyle: text.labelMedium?.copyWith(
           fontSize: 13,
-          color: BrandColors.white,
+          color: AppColors.onAccent,
         ),
         trackHeight: 4,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: BrandColors.yellow,
-        linearTrackColor: BrandColors.track,
+        color: AppColors.accent,
+        linearTrackColor: AppColors.track,
         circularTrackColor: Colors.transparent,
         linearMinHeight: 4,
         borderRadius: BorderRadius.circular(2),
       ),
       // Colours only, so existing list rows keep their metrics.
       listTileTheme: ListTileThemeData(
-        iconColor: BrandColors.muted,
-        selectedColor: BrandColors.yellow,
+        iconColor: AppColors.muted,
+        selectedColor: AppColors.accent,
         shape: controlShape,
       ),
       dividerTheme: const DividerThemeData(
-        color: BrandColors.outline,
+        color: AppColors.hairline,
         thickness: 0.6,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
-        backgroundColor: BrandColors.sheet,
-        modalBackgroundColor: BrandColors.sheet,
+        backgroundColor: AppColors.surface,
+        modalBackgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
-        dragHandleColor: Color(0x40FFFFFF),
+        dragHandleColor: AppColors.faint,
         dragHandleSize: Size(36, 4),
-        modalBarrierColor: Color(0x9E000000),
+        modalBarrierColor: Color(0x7314171A),
         elevation: 0,
         modalElevation: 0,
         clipBehavior: Clip.antiAlias,
-        shape: LitEdgeBorder(
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(Radii.sheet),
           ),
-          edge: BrandColors.litEdgeStrong,
+          side: const BorderSide(color: AppColors.hairline),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: BrandColors.sheet,
+        backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        barrierColor: const Color(0x9E000000),
-        shape: LitEdgeBorder(
+        barrierColor: const Color(0x7314171A),
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.sheet),
-          edge: BrandColors.litEdgeStrong,
+          side: const BorderSide(color: AppColors.hairline),
         ),
         titleTextStyle: text.titleLarge?.copyWith(
+          fontFamily: displayFont,
           fontSize: 20,
           fontWeight: FontWeight.w600,
-          letterSpacing: -0.3,
-          color: BrandColors.white,
+          letterSpacing: 0,
+          color: AppColors.ink,
         ),
         contentTextStyle: text.bodyMedium?.copyWith(fontSize: 15, height: 1.45),
       ),
       popupMenuTheme: PopupMenuThemeData(
-        color: BrandColors.surfaceHigh,
+        color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        shape: LitEdgeBorder(
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.control),
-          edge: BrandColors.litEdgeStrong,
+          side: const BorderSide(color: AppColors.hairline),
         ),
         textStyle: text.bodyMedium?.copyWith(
           fontSize: 15,
-          color: BrandColors.white,
+          color: AppColors.ink,
         ),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: BrandColors.surfaceHigh,
-        contentTextStyle: text.bodyMedium?.copyWith(color: BrandColors.white),
-        actionTextColor: BrandColors.yellow,
+        backgroundColor: AppColors.ink,
+        contentTextStyle: text.bodyMedium?.copyWith(color: AppColors.onAccent),
+        actionTextColor: AppColors.gold,
         behavior: SnackBarBehavior.floating,
         elevation: 0,
-        shape: LitEdgeBorder(
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(Radii.control),
-          edge: BrandColors.litEdgeStrong,
+          side: const BorderSide(color: AppColors.hairline),
         ),
       ),
       tooltipTheme: TooltipThemeData(
         decoration: BoxDecoration(
-          color: BrandColors.surfaceHigh,
+          color: AppColors.ink,
           borderRadius: BorderRadius.circular(10),
         ),
         textStyle: text.labelMedium?.copyWith(
           fontSize: 13,
-          color: BrandColors.white,
+          color: AppColors.onAccent,
         ),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
         waitDuration: const Duration(milliseconds: 400),
       ),
       tabBarTheme: TabBarThemeData(
-        indicatorColor: BrandColors.yellow,
-        labelColor: BrandColors.white,
-        unselectedLabelColor: BrandColors.muted,
+        indicatorColor: AppColors.accent,
+        labelColor: AppColors.ink,
+        unselectedLabelColor: AppColors.muted,
         dividerColor: Colors.transparent,
         labelStyle: text.titleSmall?.copyWith(
           fontSize: 15,
@@ -658,9 +610,9 @@ class AppTheme {
         ),
       ),
       badgeTheme: BadgeThemeData(
-        backgroundColor: BrandColors.danger,
-        textColor: BrandColors.white,
-        textStyle: text.labelSmall?.copyWith(color: BrandColors.white),
+        backgroundColor: AppColors.danger,
+        textColor: AppColors.onAccent,
+        textStyle: text.labelSmall?.copyWith(color: AppColors.onAccent),
       ),
     );
   }

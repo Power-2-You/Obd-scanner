@@ -21,7 +21,7 @@ void expectNoFaintText(WidgetTester tester) {
   for (final t in tester.widgetList<Text>(find.byType(Text))) {
     expect(
       t.style?.color,
-      isNot(BrandColors.faint),
+      isNot(AppColors.faint),
       reason: '"${t.data}" is text in the decorative colour',
     );
   }
@@ -200,7 +200,7 @@ void main() {
       await show(tester);
 
       final caption = tester.widget<Text>(find.textContaining('You agreed on'));
-      expect(caption.style!.color, BrandColors.muted);
+      expect(caption.style!.color, AppColors.muted);
       expect(caption.style!.fontSize, greaterThanOrEqualTo(13));
       expectNoFaintText(tester);
       await kit.finish(tester);

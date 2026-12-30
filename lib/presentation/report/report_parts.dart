@@ -12,9 +12,9 @@ import 'report_section.dart';
 /// Same colours as the Faults tab: gold to check soon, orange to inspect
 /// promptly, red to stop.
 Color _guidanceColor(GuidanceLevel l) => switch (l) {
-  GuidanceLevel.checkSoon => BrandColors.yellow,
-  GuidanceLevel.inspectPromptly => BrandColors.caution,
-  GuidanceLevel.stopAndInspect => BrandColors.danger,
+  GuidanceLevel.checkSoon => AppColors.accent,
+  GuidanceLevel.inspectPromptly => AppColors.caution,
+  GuidanceLevel.stopAndInspect => AppColors.danger,
 };
 
 /// The check-engine light, every code with its guidance, the permanent
@@ -28,7 +28,7 @@ class FaultCodesCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final r = report;
     final codes = [...r.storedCodes, ...r.pendingCodes];
-    final note = text.bodyMedium?.copyWith(color: BrandColors.muted);
+    final note = text.bodyMedium?.copyWith(color: AppColors.muted);
     return MghCard(
       padding: const EdgeInsets.symmetric(horizontal: Space.l),
       child: Column(
@@ -38,7 +38,7 @@ class FaultCodesCard extends StatelessWidget {
             InfoRow(
               label: 'Check-engine light',
               value: r.milOn! ? 'On' : 'Off',
-              valueColor: r.milOn! ? BrandColors.caution : BrandColors.success,
+              valueColor: r.milOn! ? AppColors.caution : AppColors.success,
             ),
           if (codes.isEmpty)
             Padding(
@@ -55,7 +55,7 @@ class FaultCodesCard extends StatelessWidget {
             InfoRow(
               label: 'Permanent codes',
               value: p,
-              valueColor: r.permanentCodes.isEmpty ? null : BrandColors.caution,
+              valueColor: r.permanentCodes.isEmpty ? null : AppColors.caution,
               detail: r.permanentCodes.isEmpty
                   ? null
                   : ReportContent.permanentNote,
@@ -66,7 +66,7 @@ class FaultCodesCard extends StatelessWidget {
               child: InfoNote(
                 text: n,
                 icon: Icons.warning_amber_rounded,
-                color: BrandColors.caution,
+                color: AppColors.caution,
               ),
             ),
         ]),
@@ -118,8 +118,8 @@ class _CodeRow extends StatelessWidget {
               dtc.description ?? 'Description not available',
               style: text.bodyMedium?.copyWith(
                 color: dtc.description == null
-                    ? BrandColors.muted
-                    : BrandColors.lightGrey,
+                    ? AppColors.muted
+                    : AppColors.body,
               ),
             ),
             const SizedBox(height: 2),
@@ -212,7 +212,7 @@ class ReadingsCard extends StatelessWidget {
                           ? Icons.more_horiz_rounded
                           : categoryIcon(g.category!),
                       size: 16,
-                      color: BrandColors.muted,
+                      color: AppColors.muted,
                     ),
                     const SizedBox(width: Space.s),
                     Expanded(
@@ -258,7 +258,7 @@ class NextStepsCard extends StatelessWidget {
                     child: Text(
                       '${i + 1}',
                       style: text.bodyMedium?.copyWith(
-                        color: BrandColors.muted,
+                        color: AppColors.muted,
                         fontWeight: FontWeight.w600,
                         fontFeatures: AppTheme.tabular,
                       ),

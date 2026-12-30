@@ -97,7 +97,7 @@ class _CommunicationSectionState extends State<CommunicationSection> {
             padding: EdgeInsets.fromLTRB(4, Space.m, 4, 0),
             child: Text(
               'You can unsubscribe any time here or from any message.',
-              style: TextStyle(color: BrandColors.muted, fontSize: 13),
+              style: TextStyle(color: AppColors.muted, fontSize: 13),
             ),
           ),
       ],
@@ -136,7 +136,7 @@ class _CommunicationSectionState extends State<CommunicationSection> {
                   ? 'Add a mobile number in Your details and save it to turn '
                         'this on.'
                   : 'Number: ${CustomerValidation.displayPhone(phone)}',
-              style: const TextStyle(color: BrandColors.muted, fontSize: 13),
+              style: const TextStyle(color: AppColors.muted, fontSize: 13),
             ),
           ],
           onChanged: (v) => _set(repo, sms, v),
@@ -162,7 +162,7 @@ class _CommunicationSectionState extends State<CommunicationSection> {
                 child: TextButton(
                   onPressed: () => consent.set(ConsentKind.cloudBackup, true),
                   style: TextButton.styleFrom(
-                    foregroundColor: BrandColors.lightGrey,
+                    foregroundColor: AppColors.body,
                     minimumSize: const Size(44, 44),
                     padding: const EdgeInsets.symmetric(horizontal: Space.s),
                   ),
@@ -205,7 +205,7 @@ class _CommunicationSectionState extends State<CommunicationSection> {
           Text(
             sentTo,
             style: const TextStyle(
-              color: BrandColors.muted,
+              color: AppColors.muted,
               fontSize: 13,
               height: 1.45,
             ),
@@ -214,13 +214,13 @@ class _CommunicationSectionState extends State<CommunicationSection> {
           if (repo.leadUnsubscribePending)
             const Text(
               'Your request to unsubscribe will finish when you are online.',
-              style: TextStyle(color: BrandColors.muted, fontSize: 13),
+              style: TextStyle(color: AppColors.muted, fontSize: 13),
             )
           else if (lead != null)
             TextButton(
               onPressed: _leaving ? null : () => _unsubscribe(lead),
               style: TextButton.styleFrom(
-                foregroundColor: BrandColors.lightGrey,
+                foregroundColor: AppColors.body,
                 minimumSize: const Size(44, 44),
                 padding: EdgeInsets.zero,
               ),
@@ -240,7 +240,7 @@ class _CommunicationSectionState extends State<CommunicationSection> {
             'These choices are kept with an account, so we can honour them '
             'and you can change them any time.',
             style: TextStyle(
-              color: BrandColors.muted,
+              color: AppColors.muted,
               fontSize: 13,
               height: 1.45,
             ),
@@ -259,7 +259,7 @@ class _CommunicationSectionState extends State<CommunicationSection> {
             'Email and text updates are not offered in this version of the '
             'app.',
             style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: BrandColors.muted),
+                ?.copyWith(color: AppColors.muted),
           ),
       ],
     );
@@ -333,7 +333,7 @@ class _ConsentRow extends StatelessWidget {
                         child: Text(
                           CommunicationConsentCopy.textFor(kind),
                           style: const TextStyle(
-                            color: BrandColors.muted,
+                            color: AppColors.muted,
                             fontSize: 13,
                             height: 1.45,
                           ),
@@ -344,7 +344,7 @@ class _ConsentRow extends StatelessWidget {
                         child: Text(
                           caption,
                           style: const TextStyle(
-                            color: BrandColors.muted,
+                            color: AppColors.muted,
                             fontSize: 13,
                             height: 1.4,
                           ),
@@ -374,7 +374,7 @@ class _ConsentRow extends StatelessWidget {
             child: TextButton(
               onPressed: () => onChanged(true),
               style: TextButton.styleFrom(
-                foregroundColor: BrandColors.lightGrey,
+                foregroundColor: AppColors.body,
                 minimumSize: const Size(44, 44),
                 padding: const EdgeInsets.symmetric(horizontal: Space.s),
               ),
@@ -385,7 +385,7 @@ class _ConsentRow extends StatelessWidget {
         for (final w in extras) ...[const SizedBox(height: Space.s), w],
         if (note != null) ...[
           const SizedBox(height: Space.s),
-          InfoNote(text: note!, color: BrandColors.caution, live: true),
+          InfoNote(text: note!, color: AppColors.caution, live: true),
         ],
       ],
     );
@@ -430,7 +430,7 @@ class _WhatThisMeans extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: BrandColors.lightGrey,
+                      color: AppColors.body,
                     ),
                   ),
                   const SizedBox(width: Space.xs),
@@ -440,7 +440,7 @@ class _WhatThisMeans extends StatelessWidget {
                     child: const Icon(
                       Icons.expand_more_rounded,
                       size: 20,
-                      color: BrandColors.muted,
+                      color: AppColors.muted,
                     ),
                   ),
                 ],
@@ -458,7 +458,7 @@ class _WhatThisMeans extends StatelessWidget {
                       'you turn this on, these can be used to choose which '
                       'tips and offers we send you:',
                       style: TextStyle(
-                        color: BrandColors.muted,
+                        color: AppColors.muted,
                         fontSize: 13,
                         height: 1.45,
                       ),
@@ -472,13 +472,13 @@ class _WhatThisMeans extends StatelessWidget {
                           children: [
                             const Text(
                               '•  ',
-                              style: TextStyle(color: BrandColors.muted),
+                              style: TextStyle(color: AppColors.muted),
                             ),
                             Expanded(
                               child: Text(
                                 item,
                                 style: const TextStyle(
-                                  color: BrandColors.lightGrey,
+                                  color: AppColors.body,
                                   fontSize: 13,
                                   height: 1.45,
                                 ),
@@ -493,7 +493,7 @@ class _WhatThisMeans extends StatelessWidget {
                       'is used. Turn this off at any time and none of the '
                       'above is used.',
                       style: TextStyle(
-                        color: BrandColors.muted,
+                        color: AppColors.muted,
                         fontSize: 13,
                         height: 1.45,
                       ),

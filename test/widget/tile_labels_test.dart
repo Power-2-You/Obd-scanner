@@ -57,7 +57,7 @@ void main() {
     for (final m in MetricCatalog.all) {
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.dark(),
+          theme: AppTheme.light(),
           home: MediaQuery(
             data: MediaQueryData(
               size: Size(width, 900),

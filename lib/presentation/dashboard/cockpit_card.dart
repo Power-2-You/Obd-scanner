@@ -234,8 +234,8 @@ class PollingBar extends StatelessWidget {
           tooltip: paused ? 'Resume live data' : 'Pause live data',
           onPressed: live.toggle,
           style: IconButton.styleFrom(
-            backgroundColor: paused ? BrandColors.yellow : null,
-            foregroundColor: paused ? BrandColors.charcoal : BrandColors.muted,
+            backgroundColor: paused ? AppColors.accent : null,
+            foregroundColor: paused ? AppColors.onAccent : AppColors.muted,
           ),
           icon: Icon(
             paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
@@ -277,7 +277,7 @@ class PollingBar extends StatelessWidget {
                   const Icon(
                     Icons.expand_more_rounded,
                     size: 18,
-                    color: BrandColors.faint,
+                    color: AppColors.faint,
                   ),
                 ],
               ),

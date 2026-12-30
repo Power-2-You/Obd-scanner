@@ -84,7 +84,7 @@ void main() {
     });
     final s = await AppServices.create(store: store, gateway: NoRadioGateway());
     await s.customer.markMomentSeen(CustomerMoments.momentId);
-    await tester.pumpWidget(MghApp(services: s, showSplash: false));
+    await tester.pumpWidget(MghApp(services: s));
     await settle(tester, steps: 4);
     unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));
     await settle(tester, steps: 40);

@@ -33,14 +33,15 @@ class StatusIconWell extends StatelessWidget {
       child: SizedBox.square(
         dimension: size,
         child: CustomPaint(
-          foregroundPainter: LitEdgePainter(borderRadius: r, fade: 20),
+          foregroundPainter: HairlinePainter(borderRadius: r),
           child: DecoratedBox(
             decoration: BoxDecoration(
               borderRadius: r,
-              color: c?.withValues(alpha: 0.14),
-              gradient: c == null ? Surfaces.raised : null,
+              color: c == null
+                  ? AppColors.surfaceRaised
+                  : c.withValues(alpha: 0.12),
             ),
-            child: Icon(icon, size: size * 0.5, color: c ?? BrandColors.muted),
+            child: Icon(icon, size: size * 0.5, color: c ?? AppColors.muted),
           ),
         ),
       ),
@@ -106,7 +107,7 @@ class AlsoPermanentLine extends StatelessWidget {
           child: const Icon(
             Icons.lock_clock_outlined,
             size: 16,
-            color: BrandColors.muted,
+            color: AppColors.muted,
           ),
         ),
         const SizedBox(width: Space.xs + 2),
@@ -114,7 +115,7 @@ class AlsoPermanentLine extends StatelessWidget {
           child: Text(
             'Also a permanent code: it stays until the car’s self-tests '
             'confirm the fix.',
-            style: style?.copyWith(color: BrandColors.lightGrey),
+            style: style?.copyWith(color: AppColors.body),
           ),
         ),
       ],

@@ -255,7 +255,7 @@ void main() {
           ],
           child: MaterialApp(
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.dark(),
+            theme: AppTheme.light(),
             home: const PrivacyScreen(),
           ),
         ),

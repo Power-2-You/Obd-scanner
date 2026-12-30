@@ -70,7 +70,7 @@ void main() {
         name: 'IQ',
       ),
     );
-    await tester.pumpWidget(MghApp(services: s, showSplash: false));
+    await tester.pumpWidget(MghApp(services: s));
     await settle(tester, steps: 6);
     unawaited(ConnectScreen.open(tester.element(find.byType(Scaffold).first)));
     await settle(tester, steps: 12);

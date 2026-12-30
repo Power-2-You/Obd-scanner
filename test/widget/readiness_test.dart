@@ -77,7 +77,7 @@ Future<void> pumpPage(
         ),
         ChangeNotifierProvider<FaultScanController>.value(value: faults),
       ],
-      child: MaterialApp(theme: AppTheme.dark(), home: page),
+      child: MaterialApp(theme: AppTheme.light(), home: page),
     ),
   );
   for (var i = 0; i < 15; i++) {
@@ -91,7 +91,7 @@ Future<void> showFaults(WidgetTester tester, FaultScanController f) =>
 Future<void> showCard(WidgetTester tester, Widget card) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.dark(),
+      theme: AppTheme.light(),
       home: Scaffold(body: SingleChildScrollView(child: card)),
     ),
   );

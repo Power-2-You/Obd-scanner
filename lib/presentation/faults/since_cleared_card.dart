@@ -66,11 +66,11 @@ class SinceClearedCard extends StatelessWidget {
         child: Text(
           'Your car didn’t report how far it’s been driven, or for how '
           'long, since its codes were last cleared.',
-          style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+          style: text.bodyMedium?.copyWith(color: AppColors.muted),
         ),
       );
     }
-    const rule = Divider(height: 1, color: Color(0x14FFFFFF));
+    const rule = Divider(height: 1, color: AppColors.hairline);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

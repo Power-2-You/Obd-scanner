@@ -7,10 +7,10 @@ import '../widgets/design_system.dart';
 
 /// Status colour for a check. Status only – always said in words too.
 Color batteryStatusColor(BatteryStatus s) => switch (s) {
-  BatteryStatus.good => BrandColors.success,
-  BatteryStatus.caution => BrandColors.caution,
-  BatteryStatus.alert => BrandColors.danger,
-  BatteryStatus.unknown => BrandColors.muted,
+  BatteryStatus.good => AppColors.success,
+  BatteryStatus.caution => AppColors.caution,
+  BatteryStatus.alert => AppColors.danger,
+  BatteryStatus.unknown => AppColors.muted,
 };
 
 /// A small status dot (decorative: the text beside it says the status).
@@ -68,10 +68,10 @@ class StepProgressBar extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(Radii.pill),
                   color: i < current
-                      ? BrandColors.yellow.withValues(alpha: 0.5)
+                      ? AppColors.accent.withValues(alpha: 0.5)
                       : i == current
-                      ? BrandColors.yellow
-                      : BrandColors.track,
+                      ? AppColors.accent
+                      : AppColors.track,
                 ),
               ),
             ),
@@ -134,7 +134,7 @@ class NumberedList extends StatelessWidget {
                   child: Text(
                     '${i + 1}',
                     style: text.bodyMedium?.copyWith(
-                      color: BrandColors.yellow,
+                      color: AppColors.accent,
                       fontWeight: FontWeight.w600,
                       fontFeatures: AppTheme.tabular,
                     ),
@@ -143,9 +143,7 @@ class NumberedList extends StatelessWidget {
                 Expanded(
                   child: Text(
                     item,
-                    style: text.bodyMedium?.copyWith(
-                      color: BrandColors.lightGrey,
-                    ),
+                    style: text.bodyMedium?.copyWith(color: AppColors.body),
                   ),
                 ),
               ],
@@ -178,7 +176,7 @@ class QuietButton extends StatelessWidget {
     onPressed: onPressed,
     style: TextButton.styleFrom(
       minimumSize: const Size(44, 48),
-      foregroundColor: BrandColors.lightGrey,
+      foregroundColor: AppColors.body,
     ),
     child: Text(label, textAlign: TextAlign.center),
   );

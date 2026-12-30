@@ -68,7 +68,7 @@ class MechanicGuideView extends StatelessWidget {
           InfoNote(
             text: faults.error!,
             icon: Icons.error_outline,
-            color: BrandColors.danger,
+            color: AppColors.danger,
             live: true,
           ),
         ],
@@ -194,7 +194,7 @@ class _Panel extends StatelessWidget {
         const SizedBox(height: Space.s),
         Text(
           message,
-          style: t.bodyMedium?.copyWith(color: BrandColors.muted, height: 1.45),
+          style: t.bodyMedium?.copyWith(color: AppColors.muted, height: 1.45),
         ),
       ],
     );
@@ -272,9 +272,9 @@ class _ScanFacts extends StatelessWidget {
                 status: worst == null
                     ? null
                     : switch (worst) {
-                        GuidanceLevel.checkSoon => BrandColors.yellow,
-                        GuidanceLevel.inspectPromptly => BrandColors.caution,
-                        GuidanceLevel.stopAndInspect => BrandColors.danger,
+                        GuidanceLevel.checkSoon => AppColors.accent,
+                        GuidanceLevel.inspectPromptly => AppColors.caution,
+                        GuidanceLevel.stopAndInspect => AppColors.danger,
                       },
               ),
               StatChip(
@@ -285,7 +285,7 @@ class _ScanFacts extends StatelessWidget {
                 },
                 label: 'Check-engine light',
                 icon: Icons.lightbulb_outline_rounded,
-                status: f.milOn == true ? BrandColors.danger : null,
+                status: f.milOn == true ? AppColors.danger : null,
               ),
               StatChip(
                 value: m != null && m.hasReadiness && tests.isNotEmpty
@@ -302,7 +302,7 @@ class _ScanFacts extends StatelessWidget {
                 icon: Icons.speed_rounded,
                 status: outside.isEmpty
                     ? null
-                    : (alert ? BrandColors.danger : BrandColors.caution),
+                    : (alert ? AppColors.danger : AppColors.caution),
               ),
             ],
           ),
@@ -313,7 +313,7 @@ class _ScanFacts extends StatelessWidget {
             InfoNote(
               text: f.crossChecks.first,
               icon: Icons.report_gmailerrorred_outlined,
-              color: BrandColors.caution,
+              color: AppColors.caution,
             ),
           ],
           const SizedBox(height: Space.m),
@@ -406,7 +406,7 @@ class _QuestionCard extends StatelessWidget {
                         curve: Motion.glide,
                         child: const Icon(
                           Icons.expand_more_rounded,
-                          color: BrandColors.muted,
+                          color: AppColors.muted,
                         ),
                       ),
                     ],

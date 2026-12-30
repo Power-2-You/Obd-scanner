@@ -91,9 +91,9 @@ void main() {
           .style
           ?.backgroundColor
           ?.resolve({});
-      expect(fill('Add details'), BrandColors.surfaceHigh);
+      expect(fill('Add details'), AppColors.surfaceHigh);
       expect(fill('Maybe later'), fill('Add details'), reason: 'equal weight');
-      expect(fill('Add details'), isNot(BrandColors.yellow));
+      expect(fill('Add details'), isNot(AppColors.accent));
       await kit.finish(tester);
     },
   );
@@ -111,7 +111,7 @@ void main() {
     for (final b in tester.widgetList<FilledButton>(
       find.byType(FilledButton),
     )) {
-      expect(b.style?.backgroundColor?.resolve({}), isNot(BrandColors.yellow));
+      expect(b.style?.backgroundColor?.resolve({}), isNot(AppColors.accent));
     }
     expect(find.byType(FilledButton), findsNWidgets(2));
     await kit.finish(tester);

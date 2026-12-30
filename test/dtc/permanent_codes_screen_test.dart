@@ -69,7 +69,7 @@ void main() {
           ChangeNotifierProvider<FaultScanController>.value(value: f),
         ],
         child: MaterialApp(
-          theme: AppTheme.dark(),
+          theme: AppTheme.light(),
           home: const Scaffold(body: FaultsScreen()),
         ),
       ),

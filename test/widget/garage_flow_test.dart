@@ -229,7 +229,7 @@ Future<AppServices> bootGarage(
     store: store,
     gateway: NoRadioGateway(),
   );
-  await tester.pumpWidget(MghApp(services: services, showSplash: false));
+  await tester.pumpWidget(MghApp(services: services));
   await tester.pump();
   return services;
 }

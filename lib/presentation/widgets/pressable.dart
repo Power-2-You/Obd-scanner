@@ -79,10 +79,10 @@ class _PressableState extends State<Pressable> {
       child = DecoratedBox(
         position: DecorationPosition.foreground,
         decoration: BoxDecoration(
-          color: _down ? const Color(0x0AFFFFFF) : const Color(0x00FFFFFF),
+          color: _down ? const Color(0x0A14171A) : const Color(0x0014171A),
           borderRadius: radius,
           border: _focused
-              ? Border.all(color: BrandColors.yellow, width: 2)
+              ? Border.all(color: AppColors.accent, width: 2)
               : null,
         ),
         child: child,

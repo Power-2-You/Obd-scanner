@@ -6,18 +6,18 @@ import 'common.dart';
 import 'score_ring.dart';
 
 Color healthColor(HealthLevel l) => switch (l) {
-  HealthLevel.good => BrandColors.success,
-  HealthLevel.fair => BrandColors.caution,
-  HealthLevel.attention => BrandColors.danger,
-  HealthLevel.unknown => BrandColors.faint,
+  HealthLevel.good => AppColors.success,
+  HealthLevel.fair => AppColors.caution,
+  HealthLevel.attention => AppColors.danger,
+  HealthLevel.unknown => AppColors.faint,
 };
 
 /// Colour for one health factor's status dot.
 Color factorColor(FactorStatus s) => switch (s) {
-  FactorStatus.ok => BrandColors.success,
-  FactorStatus.warn => BrandColors.caution,
-  FactorStatus.bad => BrandColors.danger,
-  FactorStatus.info => BrandColors.muted,
+  FactorStatus.ok => AppColors.success,
+  FactorStatus.warn => AppColors.caution,
+  FactorStatus.bad => AppColors.danger,
+  FactorStatus.info => AppColors.muted,
 };
 
 /// Headline vehicle-health summary – the emphasis card on the dashboard. The
@@ -62,12 +62,12 @@ class HealthCard extends StatelessWidget {
     final ring = ScoreRing(
       value: score?.toDouble(),
       size: 72,
-      color: score == null ? BrandColors.yellow : color,
+      color: score == null ? AppColors.accent : color,
     );
     const chevron = Icon(
       Icons.chevron_right_rounded,
       size: 22,
-      color: BrandColors.faint,
+      color: AppColors.faint,
     );
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -124,7 +124,7 @@ class HealthCard extends StatelessWidget {
               ),
             if (shown.isNotEmpty) ...[
               const SizedBox(height: Space.l),
-              const Divider(height: 1, color: Color(0x14FFFFFF)),
+              const Divider(height: 1, color: AppColors.hairline),
               const SizedBox(height: Space.m),
               for (final f in shown)
                 Padding(
@@ -160,7 +160,7 @@ class HealthCard extends StatelessWidget {
                     value: health.score?.toDouble(),
                     size: 56,
                     color: health.score == null
-                        ? BrandColors.yellow
+                        ? AppColors.accent
                         : healthColor(health.level),
                   ),
                   const SizedBox(width: Space.l),
@@ -178,7 +178,7 @@ class HealthCard extends StatelessWidget {
                               ? 'We need at least two real readings to score your car.'
                               : 'Score ${health.score}/100 from ${health.checks} checks.',
                           style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: BrandColors.muted),
+                              ?.copyWith(color: AppColors.muted),
                         ),
                       ],
                     ),
@@ -237,12 +237,12 @@ class _FactorLine extends StatelessWidget {
                   text: factor.label,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: BrandColors.lightGrey,
+                    color: AppColors.body,
                   ),
                 ),
                 TextSpan(
                   text: '  ${factor.detail}',
-                  style: const TextStyle(color: BrandColors.muted),
+                  style: const TextStyle(color: AppColors.muted),
                 ),
               ],
             ),
@@ -284,13 +284,13 @@ class _FactorRow extends StatelessWidget {
                   factor.label,
                   style: text.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: BrandColors.white,
+                    color: AppColors.ink,
                   ),
                 ),
                 Text(
                   factor.detail,
                   style: text.bodyMedium?.copyWith(
-                    color: BrandColors.muted,
+                    color: AppColors.muted,
                     height: 1.35,
                   ),
                 ),

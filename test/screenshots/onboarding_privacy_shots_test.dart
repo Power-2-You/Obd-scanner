@@ -36,7 +36,7 @@ void main() {
         store: MemoryDocumentStore(),
         gateway: NoRadioGateway(),
       );
-      await tester.pumpWidget(MghApp(services: s, showSplash: false));
+      await tester.pumpWidget(MghApp(services: s));
       await settle(tester, steps: 4);
       for (var i = 0; i < 2; i++) {
         await tester.tap(find.text('Continue'));

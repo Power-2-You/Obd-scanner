@@ -143,7 +143,7 @@ class _Overview extends StatelessWidget {
                         Text(
                           title,
                           style: text.titleSmall?.copyWith(
-                            color: BrandColors.white,
+                            color: AppColors.ink,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -169,17 +169,16 @@ class _IconWell extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox.square(
     dimension: 52,
     child: CustomPaint(
-      foregroundPainter: const LitEdgePainter(
+      foregroundPainter: const HairlinePainter(
         borderRadius: BorderRadius.all(Radius.circular(26)),
-        color: BrandColors.litEdgeStrong,
-        fade: 24,
+        color: AppColors.hairline,
       ),
       child: DecoratedBox(
         decoration: const BoxDecoration(
           shape: BoxShape.circle,
-          gradient: Surfaces.raised,
+          color: AppColors.surfaceRaised,
         ),
-        child: Icon(icon, color: BrandColors.yellow, size: 26),
+        child: Icon(icon, color: AppColors.accent, size: 26),
       ),
     ),
   );
@@ -198,7 +197,7 @@ class _Number extends StatelessWidget {
       height: d,
       alignment: Alignment.center,
       decoration: const BoxDecoration(
-        color: BrandColors.surfaceHigh,
+        color: AppColors.surfaceHigh,
         shape: BoxShape.circle,
       ),
       child: MediaQuery.withClampedTextScaling(
@@ -206,7 +205,7 @@ class _Number extends StatelessWidget {
         child: Text(
           '$n',
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: BrandColors.lightGrey,
+            color: AppColors.body,
             fontWeight: FontWeight.w600,
             fontFeatures: AppTheme.tabular,
           ),
@@ -248,14 +247,12 @@ class _Safety extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, size: 20, color: BrandColors.muted),
+                Icon(icon, size: 20, color: AppColors.muted),
                 const SizedBox(width: Space.m),
                 Expanded(
                   child: Text(
                     line,
-                    style: text.bodyMedium?.copyWith(
-                      color: BrandColors.lightGrey,
-                    ),
+                    style: text.bodyMedium?.copyWith(color: AppColors.body),
                   ),
                 ),
               ],
@@ -323,7 +320,7 @@ class _LastTest extends StatelessWidget {
                       const SizedBox(width: Space.s),
                       const Icon(
                         Icons.chevron_right_rounded,
-                        color: BrandColors.faint,
+                        color: AppColors.faint,
                       ),
                     ],
                   ),
@@ -407,7 +404,7 @@ class _HistoryRow extends StatelessWidget {
     final when = DateFormat('EEE d MMM yyyy · h:mm\u00a0a')
         .format(result.testedAt);
     final headline = text.bodyMedium?.copyWith(
-      color: BrandColors.white,
+      color: AppColors.ink,
       fontWeight: FontWeight.w600,
     );
     // The dot sits level with the headline's first line at any text size.
@@ -447,7 +444,7 @@ class _HistoryRow extends StatelessWidget {
                   ),
                   child: const Icon(
                     Icons.chevron_right_rounded,
-                    color: BrandColors.faint,
+                    color: AppColors.faint,
                   ),
                 ),
               ],
