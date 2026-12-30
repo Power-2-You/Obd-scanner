@@ -37,7 +37,6 @@ class FaultDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final g = DtcGuidance.forCode(dtc);
     final faults = context.watch<FaultScanController>();
-    final simulated = faults.scannedSimulated == true;
     final frame = faults.freezeFrame;
     // The car reports a second bank's fuel trims: its frame's bank 1 trims
     // are named as bank 1's.
@@ -61,11 +60,6 @@ class FaultDetailScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (simulated)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: Space.m),
-                  child: SimulatedBanner(),
-                ),
               _Header(dtc: dtc, guidance: g),
               _Section(
                 index: 0,

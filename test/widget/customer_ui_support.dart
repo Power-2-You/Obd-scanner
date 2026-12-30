@@ -47,7 +47,7 @@ class FixtureShop implements ShopService {
   }
 }
 
-/// A scanner link the test can switch between "real" and "demo".
+/// A scanner link the test can switch on and off.
 class FakeConnection extends ConnectionController {
   FakeConnection(SettingsRepository settings)
     : super(
@@ -58,17 +58,12 @@ class FakeConnection extends ConnectionController {
       );
 
   bool _ready = false;
-  bool _demo = false;
 
   @override
   bool get isReady => _ready;
 
-  @override
-  bool get isSimulated => _demo;
-
-  void update({bool? ready, bool? demo}) {
+  void update({bool? ready}) {
     _ready = ready ?? _ready;
-    _demo = demo ?? _demo;
     notifyListeners();
   }
 }

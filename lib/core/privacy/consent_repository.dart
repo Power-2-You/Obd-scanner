@@ -15,6 +15,8 @@ import '../../storage/document_store.dart';
 ///    uploaded."
 ///  * 2 – backup now says it includes profile details (name, postcode,
 ///    products and answers); the phone number is kept only for text messages.
+///  * 3 – anonymous fault data no longer says "Demo scans are never sent.":
+///    the app has no practice mode any more, so every scan is of a real car.
 enum ConsentKind {
   /// Anonymous app usage and scanner-compatibility events (no personal data).
   usageAnalytics,
@@ -32,7 +34,7 @@ enum ConsentKind {
 class ConsentRepository extends ChangeNotifier {
   ConsentRepository(this._store);
 
-  static const policyVersion = 2;
+  static const policyVersion = 3;
   static const _key = 'consent';
   static const _uuid = Uuid();
 

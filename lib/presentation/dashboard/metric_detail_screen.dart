@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/settings/settings_repository.dart';
-import '../../device/connection_controller.dart';
 import '../../obd/metric_catalog.dart'
     show MetricCatalog, MetricCategory, MetricInfo;
 import '../widgets/design_system.dart';
@@ -33,9 +32,6 @@ class MetricDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final info = MetricCatalog.forKey(metricKey);
-    final simulated = context.select<ConnectionController, bool>(
-      (c) => c.isSimulated,
-    );
     return Scaffold(
       appBar: AppBar(title: Text(info?.shortTitle ?? 'Reading')),
       body: info == null
@@ -55,11 +51,6 @@ class MetricDetailScreen extends StatelessWidget {
                   MediaQuery.paddingOf(context).bottom + Space.xxl,
                 ),
                 children: [
-                  if (simulated)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: Space.m),
-                      child: SimulatedBanner(),
-                    ),
                   Reveal(child: NowCard(info: info)),
                   if (isTrended(info))
                     Reveal(index: 1, child: SessionChart(info: info)),

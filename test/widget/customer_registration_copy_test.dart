@@ -130,7 +130,7 @@ void main() {
         tester,
         const CustomerMoments(child: Scaffold(body: Text('Home'))),
       );
-      kit.connection.update(ready: true, demo: false);
+      kit.connection.update(ready: true);
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(

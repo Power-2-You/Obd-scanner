@@ -10,7 +10,6 @@ import '../../obd/obd_protocol.dart';
 import '../../obd/pids.dart';
 import '../../vehicle/vehicle_repository.dart';
 import '../account/account_screen.dart';
-import '../developer/developer_screen.dart';
 import '../garage/up_next_card.dart';
 import '../home/home_shell.dart';
 import '../widgets/connection_pill.dart';
@@ -28,13 +27,7 @@ import 'status_row.dart';
 /// grouped and filterable – or, before connecting, an invitation to connect
 /// with the last scan and a preview.
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, this.developerTools});
-
-  /// Whether a long-press on the logo opens the scanner diagnostics with the
-  /// developer tools. Left unset it follows the build
-  /// ([DeveloperScreen.toolsInThisBuild]): never in an App Store build, where
-  /// the diagnostics are offered openly from Account instead.
-  final bool? developerTools;
+  const DashboardScreen({super.key});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -64,9 +57,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final live = context.read<LiveDataController>();
     final vehicle = context.watch<VehicleRepository>().active;
     _maybeAutoStart(c, live);
-    final header = _Header(
-      developerTools: widget.developerTools ?? DeveloperScreen.toolsInThisBuild,
-    );
+    const header = _Header();
 
     return SafeArea(
       bottom: false,
@@ -74,7 +65,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ? _ConnectedDashboard(
               header: header,
               vehicleName: vehicle?.displayName,
-              simulated: c.isSimulated,
             )
           : _NotConnectedDashboard(
               header: header,
@@ -136,15 +126,10 @@ class _NotConnectedDashboard extends StatelessWidget {
 }
 
 class _ConnectedDashboard extends StatefulWidget {
-  const _ConnectedDashboard({
-    required this.header,
-    required this.vehicleName,
-    required this.simulated,
-  });
+  const _ConnectedDashboard({required this.header, required this.vehicleName});
 
   final Widget header;
   final String? vehicleName;
-  final bool simulated;
 
   @override
   State<_ConnectedDashboard> createState() => _ConnectedDashboardState();
@@ -216,11 +201,6 @@ class _ConnectedDashboardState extends State<_ConnectedDashboard> {
             padding: side.copyWith(top: Space.l),
             sliver: SliverList.list(
               children: [
-                if (widget.simulated)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: Space.m),
-                    child: SimulatedBanner(),
-                  ),
                 // Once, the first time live data is on screen.
                 const LiveDataSafetyNotice(),
                 const Reveal(child: CockpitCard()),
@@ -288,12 +268,9 @@ String _greeting() {
   return 'Good evening';
 }
 
-/// Logo on the left; connection and account on the right. In a build with
-/// the developer tools (never an App Store build) a long-press on the logo
-/// opens the scanner diagnostics; otherwise the logo is just the logo.
+/// Logo on the left; connection and account on the right.
 class _Header extends StatelessWidget {
-  const _Header({required this.developerTools});
-  final bool developerTools;
+  const _Header();
 
   // A fixed-height row of chrome: its labels stop growing at 130% so the
   // wordmark, status pill and account button always fit side by side.
@@ -315,26 +292,11 @@ class _Header extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: developerTools
-              ? Semantics(
-                  label: 'My Garage Hero IQ',
-                  excludeSemantics: true,
-                  onLongPress: () => DeveloperScreen.open(context),
-                  onLongPressHint: 'Open scanner diagnostics',
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onLongPress: () {
-                      Haptics.select();
-                      DeveloperScreen.open(context);
-                    },
-                    child: wordmark,
-                  ),
-                )
-              : Semantics(
-                  label: 'My Garage Hero IQ',
-                  excludeSemantics: true,
-                  child: wordmark,
-                ),
+          child: Semantics(
+            label: 'My Garage Hero IQ',
+            excludeSemantics: true,
+            child: wordmark,
+          ),
         ),
         const SizedBox(width: Space.s),
         const ConnectionPill(),

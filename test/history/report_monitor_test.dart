@@ -16,7 +16,9 @@ import 'package:my_garage_hero_iq/obd/live_data_controller.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
 import 'package:my_garage_hero_iq/obd/trip_computer.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
+
 import 'package:my_garage_hero_iq/vehicle/health_score.dart';
 
 import '../obd/test_support.dart';
@@ -137,7 +139,6 @@ void main() {
       final r = DiagnosticReport(
         id: 'r',
         createdAt: DateTime(2026, 1, 1, 9),
-        dataOrigin: 'live',
         scannerName: 'IQ',
         faultScan: FaultScanState.complete,
         scannedAt: DateTime(2026, 1, 1, 8, 59),

@@ -62,10 +62,6 @@ class MechanicGuideView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (facts.simulated) ...[
-          const SimulatedBanner(),
-          const SizedBox(height: Space.m),
-        ],
         _SummaryCard(facts: facts, connection: connection, faults: faults),
         if (faults.error != null) ...[
           const SizedBox(height: Space.m),
@@ -168,11 +164,6 @@ class _SummaryCard extends StatelessWidget {
         onPressed: () => ConnectScreen.open(context),
         child: const Text('Connect My IQ'),
       ),
-      secondary: TextButton(
-        onPressed: () => ConnectScreen.open(context, openDemo: true),
-        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-        child: const Text('Try the demo IQ'),
-      ),
     );
   }
 }
@@ -183,14 +174,12 @@ class _Panel extends StatelessWidget {
     required this.title,
     required this.message,
     this.action,
-    this.secondary,
     this.live = false,
   });
 
   final String title;
   final String message;
   final Widget? action;
-  final Widget? secondary;
 
   /// Announce changes (progress) to a screen reader.
   final bool live;
@@ -218,10 +207,6 @@ class _Panel extends StatelessWidget {
               ? Semantics(liveRegion: true, container: true, child: text)
               : text,
           if (action != null) ...[const SizedBox(height: Space.xl), action!],
-          if (secondary != null) ...[
-            const SizedBox(height: Space.xs),
-            secondary!,
-          ],
         ],
       ),
     );

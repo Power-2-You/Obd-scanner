@@ -14,8 +14,7 @@ class ConnectionPill extends StatefulWidget {
   const ConnectionPill({super.key});
 
   static Color colorFor(ConnectionController c) => switch (c.phase) {
-    ConnectionPhase.ready =>
-      c.isSimulated ? BrandColors.yellow : BrandColors.success,
+    ConnectionPhase.ready => BrandColors.success,
     ConnectionPhase.noVehicle => BrandColors.caution,
     ConnectionPhase.failed => BrandColors.danger,
     ConnectionPhase.idle => BrandColors.faint,
@@ -43,7 +42,7 @@ class _ConnectionPillState extends State<ConnectionPill> {
     final c = context.watch<ConnectionController>();
     final color = ConnectionPill.colorFor(c);
     final label = switch (c.phase) {
-      ConnectionPhase.ready => c.isSimulated ? 'Demo' : 'Connected',
+      ConnectionPhase.ready => 'Connected',
       ConnectionPhase.noVehicle => 'No vehicle',
       ConnectionPhase.failed => 'Retry',
       ConnectionPhase.idle => 'Connect',

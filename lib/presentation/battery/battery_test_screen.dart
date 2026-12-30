@@ -103,7 +103,7 @@ class _BatteryTestScreenState extends State<BatteryTestScreen> {
 
   @override
   void dispose() {
-    // Hands live data back (and the demo car) even mid-measurement.
+    // Hands live data back even mid-measurement.
     _test
       ..removeListener(_feedback)
       ..dispose();
@@ -207,12 +207,6 @@ class _IntroActions extends StatelessWidget {
           FilledButton(
             onPressed: () => ConnectScreen.open(context),
             child: const Text('Connect My IQ'),
-          ),
-          const SizedBox(height: Space.xs),
-          // Anyone without a scanner can still see how the test works.
-          QuietButton(
-            label: 'Try the demo IQ',
-            onPressed: () => ConnectScreen.open(context, openDemo: true),
           ),
         ],
       ],

@@ -71,7 +71,6 @@ class GuideReading {
 class GuideFacts {
   const GuideFacts({
     required this.takenAt,
-    this.simulated = false,
     this.connected = false,
     this.connecting = false,
     this.scanning = false,
@@ -96,9 +95,6 @@ class GuideFacts {
 
   /// When this snapshot was taken.
   final DateTime takenAt;
-
-  /// The scan or the readings came from the built-in demo scanner.
-  final bool simulated;
 
   /// A scanner is connected and the vehicle is answering.
   final bool connected;
@@ -231,10 +227,6 @@ class GuideFacts {
     }
     return GuideFacts(
       takenAt: takenAt,
-      // Only a scan that kept a result can make the answer the demo's.
-      simulated:
-          connection.isSimulated ||
-          (faults.hasResult && faults.scannedSimulated == true),
       connected: connection.isReady,
       connecting: connection.isBusy,
       scanning: faults.scanning,

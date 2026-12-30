@@ -131,11 +131,11 @@ class BatteryStepView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (step, state, simulated, reading) = context
+    final (step, state, reading) = context
         .select<
           BatteryTestController,
-          (BatteryTestStep, BatteryStepState, bool, StepReading?)
-        >((c) => (c.step, c.state, c.isSimulated, _readingOf(c)));
+          (BatteryTestStep, BatteryStepState, StepReading?)
+        >((c) => (c.step, c.state, _readingOf(c)));
     final copy = StepCopy.of(step);
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -145,10 +145,6 @@ class BatteryStepView extends StatelessWidget {
         Space.xxl,
       ),
       children: [
-        if (simulated) ...[
-          const SimulatedBanner(compact: true),
-          const SizedBox(height: Space.l),
-        ],
         _StepHeader(step: step, copy: copy),
         const SizedBox(height: Space.xl),
         AnimatedSwitcher(
@@ -160,7 +156,6 @@ class BatteryStepView extends StatelessWidget {
               key: ValueKey('ready-$step'),
               step: step,
               copy: copy,
-              simulated: simulated,
             ),
             BatteryStepState.measuring => _LiveCard(
               key: ValueKey('live-$step'),
@@ -174,7 +169,6 @@ class BatteryStepView extends StatelessWidget {
               key: ValueKey('ready-$step'),
               step: step,
               copy: copy,
-              simulated: simulated,
             ),
           },
         ),
@@ -225,16 +219,10 @@ class _StepHeader extends StatelessWidget {
 }
 
 class _Instructions extends StatelessWidget {
-  const _Instructions({
-    super.key,
-    required this.step,
-    required this.copy,
-    required this.simulated,
-  });
+  const _Instructions({super.key, required this.step, required this.copy});
 
   final BatteryTestStep step;
   final StepCopy copy;
-  final bool simulated;
 
   @override
   Widget build(BuildContext context) {
@@ -261,15 +249,6 @@ class _Instructions extends StatelessWidget {
         if (copy.note != null) ...[
           const SizedBox(height: Space.l),
           InfoNote(icon: copy.noteIcon, text: copy.note!),
-        ],
-        if (simulated) ...[
-          const SizedBox(height: Space.m),
-          const InfoNote(
-            icon: Icons.science_outlined,
-            text:
-                'In the demo, the simulated car does this for you when you '
-                'tap.',
-          ),
         ],
       ],
     );

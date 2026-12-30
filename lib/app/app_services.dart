@@ -22,7 +22,6 @@ import '../customer/customer_sync.dart';
 import '../customer/lead_service.dart';
 import '../device/connection_controller.dart';
 import '../device/device_discovery.dart';
-import '../device/milestone_runner.dart';
 import '../mechanic/mechanic_guide_controller.dart';
 import '../dtc/fault_scan_controller.dart';
 import '../history/history_repository.dart';
@@ -51,7 +50,6 @@ class AppServices {
     required this.live,
     required this.trip,
     required this.faults,
-    required this.milestone,
     required this.mechanic,
     required this.consent,
     required this.account,
@@ -86,7 +84,6 @@ class AppServices {
   /// Live trip summary (distance, time, fuel) for the current connection.
   final TripComputer trip;
   final FaultScanController faults;
-  final MilestoneRunner milestone;
 
   /// Carries a fault code to the Mechanic tab's built-in guide.
   final MechanicGuideController mechanic;
@@ -298,7 +295,6 @@ class AppServices {
       live: live,
       trip: trip,
       faults: faults,
-      milestone: MilestoneRunner(connection: connection, log: log),
       mechanic: MechanicGuideController(),
       consent: consent,
       account: account,

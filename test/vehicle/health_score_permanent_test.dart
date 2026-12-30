@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/dtc/dtc.dart';
 import 'package:my_garage_hero_iq/history/diagnostic_report.dart';
 import 'package:my_garage_hero_iq/history/report_builder.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
+
 import 'package:my_garage_hero_iq/vehicle/health_score.dart';
 
 import '../history/report_rig.dart';
@@ -265,7 +267,6 @@ void main() {
       final r = DiagnosticReport(
         id: 'r',
         createdAt: DateTime(2026, 10, 27),
-        dataOrigin: 'live',
         scannerName: 'IQ',
         faultScan: FaultScanState.unreadable,
         permanentAnswered: true,

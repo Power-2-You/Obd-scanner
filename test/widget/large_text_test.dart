@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/presentation/connect/connect_screen.dart';
+import 'package:my_garage_hero_iq/presentation/customer/customer_moments.dart';
 import 'package:my_garage_hero_iq/presentation/customer/customer_profile_screen.dart';
 import 'package:my_garage_hero_iq/presentation/customer/register_product_screen.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/cockpit_card.dart';
@@ -15,6 +16,7 @@ import 'package:my_garage_hero_iq/presentation/shop/product_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/shop/shop_screen.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 
+import '../support/simulator/simulated_transport.dart';
 import '../screenshots/screenshot_support.dart' show loadScreenshotFonts;
 import 'app_flow_test.dart' show NoRadioGateway, settle, shutdown;
 import 'shop_ui_test.dart' show FakeShop;
@@ -43,6 +45,7 @@ void main() {
         gateway: NoRadioGateway(),
         shopService: FakeShop(),
       );
+      await s.customer.markMomentSeen(CustomerMoments.momentId);
       await tester.pumpWidget(MghApp(services: s, showSplash: false));
       await tester.pump();
 
@@ -139,20 +142,12 @@ void main() {
       await step('register a product');
       await back();
 
-      // Connect: no radio here, so the demo leads; its scenarios; connected.
+      // Connect: no radio here; then connected.
       unawaited(ConnectScreen.open(shell));
       await step('connect');
-      await scrollToAndTap(find.text('Try the demo IQ'));
-      await step('demo scenarios');
-      // The sheet's list builds lazily, so scroll the scenario into being.
-      await tester.scrollUntilVisible(
-        find.text('Check-engine light on'),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await scrollToAndTap(find.text('Check-engine light on'));
+      unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));
       await settle(tester, steps: 30);
-      await step('demo connected');
+      await step('connected');
       await scrollToAndTap(find.text('Done'));
       await settle(tester, steps: 10);
       await step('dashboard with live data');

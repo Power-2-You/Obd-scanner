@@ -8,7 +8,8 @@ import 'package:my_garage_hero_iq/presentation/dashboard/dashboard_screen.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/trip_card.dart';
 import 'package:my_garage_hero_iq/presentation/developer/developer_screen.dart';
 import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 import '../widget/app_flow_test.dart' show boot, settle, shutdown;
 import 'screenshot_support.dart';
@@ -119,11 +120,9 @@ void main() {
       scenario: SimulationScenario.checkEngine,
     );
     unawaited(
-      Navigator.of(tester.element(find.byType(HomeShell))).push(
-        MaterialPageRoute<void>(
-          builder: (_) => const DeveloperScreen(developerTools: false),
-        ),
-      ),
+      Navigator.of(
+        tester.element(find.byType(HomeShell)),
+      ).push(MaterialPageRoute<void>(builder: (_) => const DeveloperScreen())),
     );
     await settle(tester, steps: 10);
     await captureScreen(tester, 'support-status$suffix');

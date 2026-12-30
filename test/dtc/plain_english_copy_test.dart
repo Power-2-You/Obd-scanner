@@ -4,10 +4,8 @@ import 'package:my_garage_hero_iq/dtc/dtc.dart';
 import 'package:my_garage_hero_iq/dtc/fault_scan_controller.dart';
 import 'package:my_garage_hero_iq/obd/metric_catalog.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
 
-/// Screens that promise plain English never show protocol jargon: not on a
-/// fault's page, and not on the demo sheet App Review is sent to.
+/// Screens that promise plain English never show protocol jargon.
 void main() {
   // Words a person shouldn't need to know to read the app.
   final jargon = RegExp(
@@ -34,21 +32,6 @@ void main() {
       DtcStatus.permanent.description,
       'Stays until the car’s own self-tests show the fault is fixed – '
       'clearing codes doesn’t remove it',
-    );
-  });
-
-  test('the demo scenarios are described in everyday words', () {
-    for (final s in SimulationScenario.values) {
-      expect(s.description, isNot(matches(jargon)), reason: s.name);
-      expect(s.description.trim(), endsWith('.'), reason: s.name);
-    }
-    expect(
-      SimulationScenario.ignitionOff.description,
-      'The scanner is plugged in but the car is switched off.',
-    );
-    expect(
-      SimulationScenario.multiModule.title,
-      'Engine and gearbox computers',
     );
   });
 

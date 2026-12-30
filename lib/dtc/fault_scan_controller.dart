@@ -28,9 +28,6 @@ class FaultScanController extends ChangeNotifier {
   String? error;
   DateTime? scannedAt;
 
-  /// Whether the last scan read the demo scanner. Null until this
-  /// connection has been scanned: a demo scan never labels the next car.
-  bool? scannedSimulated;
   DtcReadResult? stored;
   DtcReadResult? pending;
 
@@ -134,7 +131,6 @@ class FaultScanController extends ChangeNotifier {
     // Settled now, for the link the codes come from: by the time the scan
     // finishes the user may have disconnected or switched scanners.
     final attempt = _attempt;
-    final simulated = connection.isSimulated;
     scanning = true;
     error = null;
     _notify();
@@ -172,13 +168,11 @@ class FaultScanController extends ChangeNotifier {
       sinceCleared = newCleared;
       freezeFrame = newFrame;
       scannedAt = DateTime.now();
-      scannedSimulated = simulated;
       telemetry.count('dtc.scan', {
         'state': state.name,
         // Stored and pending, as before: nothing new is counted or sent.
         if (state.storedKnown)
           'count': newStored.codes.length + newPending.codes.length,
-        'simulated': simulated,
         'mil': monitor?.milOn ?? false,
       });
     } on AppException catch (e) {
@@ -192,7 +186,7 @@ class FaultScanController extends ChangeNotifier {
   void _onConnection() {
     if (connection.phase == ConnectionPhase.connecting) {
       // A new scanner or car: nothing from the last one carries over – not
-      // its codes, and not whether they came from the demo scanner.
+      // its codes.
       _attempt++;
       stored = null;
       pending = null;
@@ -201,7 +195,6 @@ class FaultScanController extends ChangeNotifier {
       sinceCleared = null;
       freezeFrame = null;
       scannedAt = null;
-      scannedSimulated = null;
       error = null;
     }
     _notify();

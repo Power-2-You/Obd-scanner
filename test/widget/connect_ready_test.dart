@@ -7,12 +7,13 @@ import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/presentation/connect/connect_screen.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 import 'package:my_garage_hero_iq/transport/ble/ble_gateway.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_elm327.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_elm327.dart';
+import '../support/simulator/simulated_transport.dart';
 
 import '../transport/connection_harness.dart' show ConnectionHarness;
 import '../transport/fake_ble.dart';
-import 'app_flow_test.dart' show NoRadioGateway, settle;
+import 'app_flow_test.dart' show settle;
 
 /// Once a scanner is connected, the screen points to the dashboard – and,
 /// with a real car that may be about to drive off, says live data is for
@@ -57,7 +58,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(s.connection.isReady, isTrue);
-    expect(s.connection.isSimulated, isFalse);
     await openConnect(tester);
     expect(find.text('Your scanner is connected'), findsOneWidget);
     expect(
@@ -65,23 +65,6 @@ void main() {
         'Head to the dashboard to see live data – check it only when '
         'parked, or let a passenger hold the phone.',
       ),
-      findsOneWidget,
-    );
-    s.live.stop();
-    await tester.runAsync(s.connection.disconnect);
-    await settle(tester, steps: 10);
-  });
-
-  testWidgets('the demo scanner: just the way to the dashboard', (
-    tester,
-  ) async {
-    final s = await start(tester, NoRadioGateway());
-    unawaited(s.connection.connectSimulated(SimulationScenario.healthyDriving));
-    await settle(tester, steps: 40);
-    await openConnect(tester);
-    expect(find.text('Demo scanner connected'), findsOneWidget);
-    expect(
-      find.text('Head to the dashboard to see live data.'),
       findsOneWidget,
     );
     s.live.stop();

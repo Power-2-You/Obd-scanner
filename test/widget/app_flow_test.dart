@@ -6,11 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
+import 'package:my_garage_hero_iq/presentation/customer/customer_moments.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/gauges.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 import 'package:my_garage_hero_iq/transport/ble/ble_gateway.dart';
 import 'package:my_garage_hero_iq/transport/obd_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 class NoRadioGateway implements BleGateway {
   @override
@@ -64,6 +66,9 @@ Future<AppServices> boot(WidgetTester tester) async {
     store: MemoryDocumentStore(),
     gateway: NoRadioGateway(),
   );
+  // The one-time warranty sheet has its own tests; here it would cover the
+  // screen being checked.
+  await services.customer.markMomentSeen(CustomerMoments.momentId);
   await tester.pumpWidget(MghApp(services: services, showSplash: false));
   await tester.pump();
   return services;
@@ -82,7 +87,7 @@ Future<void> shutdown(WidgetTester tester, AppServices s) async {
 }
 
 void main() {
-  testWidgets('onboarding → demo connect → live RPM on the dashboard', (
+  testWidgets('onboarding → connect → live RPM on the dashboard', (
     tester,
   ) async {
     final s = await boot(tester);
@@ -96,10 +101,7 @@ void main() {
 
     // Connect screen opened from onboarding.
     expect(find.text('Connect your IQ'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Try the demo IQ'), 200);
-    await tester.tap(find.text('Try the demo IQ'));
-    await settle(tester, steps: 5);
-    await tester.tap(find.text('Healthy car – short drive'));
+    unawaited(s.connection.connectSimulated(SimulationScenario.healthyDriving));
     await settle(tester, steps: 30);
 
     expect(
@@ -107,25 +109,23 @@ void main() {
       isTrue,
       reason: s.connection.error?.toString(),
     );
-    expect(s.connection.transport!.kind, TransportKind.simulated);
-    expect(find.text('Demo scanner connected'), findsOneWidget);
+    expect(find.text('Your scanner is connected'), findsOneWidget);
 
     await tester.ensureVisible(find.text('Done'));
     await tester.pump();
     await tester.tap(find.text('Done'));
     await settle(tester, steps: 30);
 
-    // Dashboard: simulated banner + live RPM gauge. ("Engine" is also a
+    // Dashboard: live RPM gauge. ("Engine" is also a
     // filter chip and a section further down, so look for the dial itself.)
-    expect(find.textContaining('Simulated data'), findsWidgets);
     expect(
       find.byWidgetPredicate((w) => w is ArcGauge && w.label == 'Engine'),
       findsOneWidget,
     );
     expect(s.live.polling, isTrue);
     expect(s.live.readings[Pids.rpm]?.hasValue, isTrue);
-    // No saved device for simulated connections.
-    expect(s.settings.savedDevice, isNull);
+    // Remembered, so the next connection is one tap.
+    expect(s.settings.savedDevice, isNotNull);
 
     await shutdown(tester, s);
   });

@@ -8,7 +8,9 @@ import 'package:my_garage_hero_iq/dtc/fault_scan_controller.dart';
 import 'package:my_garage_hero_iq/presentation/faults/fault_code_tile.dart';
 import 'package:my_garage_hero_iq/presentation/faults/faults_screen.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/common.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
+
 import 'package:provider/provider.dart';
 
 import '../obd/simulator_data_test.dart' show ready;

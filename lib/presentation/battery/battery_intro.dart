@@ -18,9 +18,9 @@ class BatteryIntroView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (phase, busy, simulated, linked) = context
-        .select<ConnectionController, (ConnectionPhase, bool, bool, bool)>(
-          (c) => (c.phase, c.isBusy, c.isSimulated, c.session != null),
+    final (phase, busy, linked) = context
+        .select<ConnectionController, (ConnectionPhase, bool, bool)>(
+          (c) => (c.phase, c.isBusy, c.session != null),
         );
     final usable =
         linked &&
@@ -33,10 +33,6 @@ class BatteryIntroView extends StatelessWidget {
         Space.xxl,
       ),
       children: [
-        if (simulated && usable) ...[
-          const SimulatedBanner(),
-          const SizedBox(height: Space.l),
-        ],
         const Reveal(child: _Overview()),
         if (_connectionNote(phase, busy, usable) case final note?) ...[
           const SizedBox(height: Space.l),
@@ -333,10 +329,6 @@ class _LastTest extends StatelessWidget {
                   ),
                   const SizedBox(height: Space.xs),
                   Text(when, style: text.bodySmall),
-                  if (r.simulated) ...[
-                    const SizedBox(height: Space.s),
-                    const Pill('Simulated', icon: Icons.science_outlined),
-                  ],
                   const SizedBox(height: Space.l),
                   FactChips([
                     if (r.resting case final rest?)
@@ -445,10 +437,6 @@ class _HistoryRow extends StatelessWidget {
                       Text(summary.headline, style: headline),
                       const SizedBox(height: 2),
                       Text(when, style: text.bodySmall),
-                      if (result.simulated) ...[
-                        const SizedBox(height: Space.xs),
-                        const Pill('Simulated', icon: Icons.science_outlined),
-                      ],
                     ],
                   ),
                 ),

@@ -42,10 +42,6 @@ class ReportBuilder {
   }) {
     final session = connection.session;
     final readings = _readings(live);
-    // Only a scan that kept a result can make the report the demo's.
-    final simulated =
-        connection.isSimulated ||
-        (faults.hasResult && faults.scannedSimulated == true);
     // The light, the code count and readiness by the one rule the Faults tab
     // and the guide use: live data's when it was read after the scan.
     final current = CurrentMonitor.of(faults, live);
@@ -65,7 +61,6 @@ class ReportBuilder {
     return DiagnosticReport(
       id: _uuid.v4(),
       createdAt: DateTime.now(),
-      dataOrigin: simulated ? 'simulated' : 'live',
       scannerName: connection.details?.deviceName ?? 'No scanner',
       scannerFamily: session?.identity?.banner,
       protocol: session?.protocol.label,

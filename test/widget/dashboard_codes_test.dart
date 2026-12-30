@@ -6,7 +6,8 @@ import 'package:my_garage_hero_iq/dtc/dtc.dart';
 import 'package:my_garage_hero_iq/history/diagnostic_report.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/dashboard_screen.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/design_system.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 import 'app_flow_test.dart' show boot, settle, shutdown;
 
@@ -111,8 +112,7 @@ void main() {
       DiagnosticReport(
         id: 'cleared-1',
         createdAt: DateTime(2026, 10, 12, 15, 41),
-        dataOrigin: 'simulated',
-        scannerName: 'Demo IQ (simulated)',
+        scannerName: 'OBDII',
         vehicleId: car.id,
         vehicle: car.toJson(includeVin: false),
         faultScan: FaultScanState.complete,

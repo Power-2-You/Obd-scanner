@@ -166,7 +166,7 @@ void main() {
     useView(tester, height: 1600);
     final kit = _Kit(storeUp: true);
     await kit.shop.start();
-    kit.connection.update(ready: true, demo: false);
+    kit.connection.update(ready: true);
     kit.live
       ..volts = 12.8
       ..rpm = 0;
@@ -203,8 +203,8 @@ void main() {
     await cycles(6);
     expect(rebuilds, 0);
 
-    // The demo scanner never drives a suggestion.
-    kit.connection.update(demo: true);
+    // With no car connected there is nothing to base one on.
+    kit.connection.update(ready: false);
     await tester.pump();
     expect(find.text('For your car'), findsNothing);
     debugOnRebuildDirtyWidget = null;

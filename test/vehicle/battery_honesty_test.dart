@@ -23,7 +23,6 @@ void main() {
   }) => BatteryTestResult(
     id: 'r',
     testedAt: DateTime(2026, 10, 27, 8, 15),
-    simulated: false,
     resting: rest == null
         ? null
         : RestingReading(

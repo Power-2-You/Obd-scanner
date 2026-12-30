@@ -241,7 +241,7 @@ class AccountScreen extends StatelessWidget {
                 // details removed) that the person can choose to share.
                 SettingsTile(
                   icon: Icons.tune_rounded,
-                  title: 'Scanner diagnostics',
+                  title: 'Connection log',
                   subtitle:
                       'Connection status, and a log you can choose '
                       'to share',

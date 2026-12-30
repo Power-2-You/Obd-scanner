@@ -212,7 +212,7 @@ void main() {
         expect(facts.map((f) => f.title), [
           'Your car and scanner',
           'The Shop',
-          'Scanner diagnostics',
+          'Connection log',
           'Removing your data',
         ]);
         final text = all(facts);

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
 
 /// A vehicle whose clock the test sets in seconds from the start.
 (SimulatedVehicle, void Function(double)) vehicleAt(SimulationScenario s) {

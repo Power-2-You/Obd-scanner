@@ -2,14 +2,34 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import '../obd_transport.dart';
+import 'package:my_garage_hero_iq/device/connection_controller.dart';
+import 'package:my_garage_hero_iq/transport/ble/ble_profiles.dart';
+import 'package:my_garage_hero_iq/transport/obd_transport.dart';
+import 'package:my_garage_hero_iq/vehicle/battery/battery_test_controller.dart';
+
 import 'simulated_elm327.dart';
 import 'simulated_vehicle.dart';
+
+export 'simulated_vehicle.dart';
+
+/// Connects the app to a simulated car. It presents itself as an ordinary
+/// Bluetooth scanner, so the app under test behaves as with a real one.
+extension SimulatedConnection on ConnectionController {
+  Future<void> connectSimulated(SimulationScenario scenario) =>
+      // Only tests can reach this file.
+      // ignore: invalid_use_of_visible_for_testing_member
+      connectTransport(
+        TransportTarget(
+          name: SimulatedTransport.scannerName,
+          create: () => SimulatedTransport(scenario: scenario),
+        ),
+      );
+}
 
 /// Transport backed by [SimulatedElm327]. Responses are delivered in 20-byte
 /// chunks with realistic latency, mimicking BLE notifications, so the framer
 /// and command queue are exercised exactly as with real hardware.
-class SimulatedTransport extends BaseTransport {
+class SimulatedTransport extends BaseTransport implements BatteryTestDriving {
   SimulatedTransport({
     required SimulationScenario scenario,
     this.latency = const Duration(milliseconds: 45),
@@ -27,18 +47,24 @@ class SimulatedTransport extends BaseTransport {
   final StringBuffer _line = StringBuffer();
   Future<void> _outbox = Future.value();
 
-  static const String simulatedDeviceId = 'SIMULATED-IQ-0001';
+  static const String simulatedDeviceId =
+      'C1D2E3F4-0000-4000-8000-000000000001';
+  static const String scannerName = 'OBDII';
 
   @override
-  TransportKind get kind => TransportKind.simulated;
+  BatteryTestDriver driveBatteryTest(DateTime Function() clock) =>
+      device.vehicle.beginBatteryTest(clock: clock);
+
+  @override
+  TransportKind get kind => TransportKind.bleElm327;
 
   @override
   TransportDetails get details => TransportDetails(
-    kind: TransportKind.simulated,
+    kind: TransportKind.bleElm327,
     deviceId: simulatedDeviceId,
-    deviceName: 'Demo IQ (simulated)',
-    profileName: 'Simulated ELM327 v1.5 – ${device.vehicle.scenario.title}',
-    profileSource: 'Built-in simulator (no hardware)',
+    deviceName: scannerName,
+    profileName: BleProfiles.documented.first.name,
+    profileSource: BleProfiles.documented.first.source,
   );
 
   @override

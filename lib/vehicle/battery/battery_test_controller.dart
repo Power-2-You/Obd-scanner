@@ -15,8 +15,6 @@ import '../../obd/obd_protocol.dart';
 import '../../obd/parsing/elm_reply.dart';
 import '../../obd/parsing/frame_parser.dart';
 import '../../obd/pids.dart';
-import '../../transport/simulated/simulated_transport.dart';
-import '../../transport/simulated/simulated_vehicle.dart';
 import '../vehicle.dart';
 import 'battery_test_result.dart';
 import 'battery_test_store.dart';
@@ -79,10 +77,6 @@ enum BatteryTestIssue {
 /// paused for the whole test so the scanner is free to sample quickly, and
 /// is always handed back – on results, cancel, a lost link or leaving the
 /// screen. A fault scan in progress is left to finish first.
-///
-/// With the demo scanner the simulated car acts out what a driver would do
-/// (switch off, start, lights on), so its readings follow a believable
-/// sequence produced by the simulator, never by this class.
 class BatteryTestController extends ChangeNotifier {
   BatteryTestController({
     required this.connection,
@@ -123,7 +117,7 @@ class BatteryTestController extends ChangeNotifier {
   /// resting reading soon after reads high from surface charge.
   final DateTime? Function()? engineLastRunning;
 
-  /// Times the measuring windows (and the demo car's timeline). Results are
+  /// Times the measuring windows. Results are
   /// dated by the wall clock.
   final DateTime Function() clock;
 
@@ -210,14 +204,12 @@ class BatteryTestController extends ChangeNotifier {
   bool _disposed = false;
   bool _holdingPolling = false;
   bool _resumePolling = false;
-  bool _simulated = false;
 
   /// Whether the car answered when last asked during this test; null until
   /// it is asked.
   bool? _carAnswered;
   Elm327Session? _session;
-  SimulatedVehicle? _demoCar;
-  SimulatedBatteryTest? _demo;
+  BatteryTestDriver? _driver;
 
   /// The scanner is linked, set up and free, so the test can run. The car
   /// itself need not answer: the scanner reads the battery at the port.
@@ -240,10 +232,6 @@ class BatteryTestController extends ChangeNotifier {
   /// The car may be asked: it answered when the scanner connected, or it
   /// has answered since, during this test.
   bool get _carMayAnswer => vehicleAnswering || _carAnswered == true;
-
-  /// The test is using the demo scanner.
-  bool get isSimulated =>
-      step == BatteryTestStep.intro ? connection.isSimulated : _simulated;
 
   bool get inProgress => step.isMeasuring;
   bool get measuring => state == BatteryStepState.measuring;
@@ -278,13 +266,11 @@ class BatteryTestController extends ChangeNotifier {
     _run++;
     _clearReadings();
     _session = connection.session;
-    _simulated = connection.isSimulated;
     _carAnswered = null;
     _holdPolling();
     final t = connection.transport;
-    if (t is SimulatedTransport) {
-      _demoCar = t.device.vehicle;
-      _demo = _demoCar!.beginBatteryTest(clock: clock);
+    if (t is BatteryTestDriving) {
+      _driver = (t as BatteryTestDriving).driveBatteryTest(clock);
     }
     step = BatteryTestStep.resting;
     state = BatteryStepState.ready;
@@ -362,7 +348,7 @@ class BatteryTestController extends ChangeNotifier {
   Future<BatteryTestResult?> finish() async {
     if (!inProgress || measuring) return null;
     _run++;
-    _endDemo();
+    _endDriver();
     _releasePolling();
     if (!hasReadings) {
       _toIntro();
@@ -372,7 +358,6 @@ class BatteryTestController extends ChangeNotifier {
     final r = BatteryTestResult(
       id: const Uuid().v4(),
       testedAt: DateTime.now(),
-      simulated: _simulated,
       vehicleId: v?.id,
       vehicleName: v?.displayName,
       resting: resting,
@@ -402,7 +387,7 @@ class BatteryTestController extends ChangeNotifier {
   void cancel() {
     if (step == BatteryTestStep.intro) return;
     _run++;
-    _endDemo();
+    _endDriver();
     _releasePolling();
     _toIntro();
   }
@@ -413,8 +398,7 @@ class BatteryTestController extends ChangeNotifier {
   // ------------------------------------------------------------ steps --
 
   Future<void> _measureResting(int run, Elm327Session s) async {
-    // The demo driver does what the screen asked: engine off, rested.
-    _demo?.switchEngineOff();
+    _driver?.switchEngineOff();
     final rpm = await _pid(s, Pids.rpm);
     if (!_current(run)) return;
     if (rpm != null && rpm > MetricCatalog.runningRpm) {
@@ -445,7 +429,7 @@ class BatteryTestController extends ChangeNotifier {
   }
 
   Future<void> _measureCrank(int run, Elm327Session s) async {
-    _demo?.startEngine();
+    _driver?.startEngine();
     // While the car answers, ask it first: a running engine is caught at
     // once, and one it reports off lets a battery resting at 13 V or more
     // (an AGM battery, a recent drive) through. A car that went quiet for
@@ -554,7 +538,7 @@ class BatteryTestController extends ChangeNotifier {
   }
 
   Future<void> _measureCharging(int run, Elm327Session s) async {
-    _demo?.ensureRunning();
+    _driver?.ensureRunning();
     final rpm = await _pid(s, Pids.rpm);
     if (!_current(run)) return;
     if (rpm != null && rpm <= MetricCatalog.runningRpm) {
@@ -576,7 +560,7 @@ class BatteryTestController extends ChangeNotifier {
   }
 
   Future<void> _measureLoad(int run, Elm327Session s) async {
-    _demo
+    _driver
       ?..ensureRunning()
       ..setLoads(true);
     final rpm = await _pid(s, Pids.rpm);
@@ -811,7 +795,7 @@ class BatteryTestController extends ChangeNotifier {
 
   void _lost() {
     _run++;
-    _endDemo();
+    _endDriver();
     _releasePolling();
     issue = BatteryTestIssue.scannerLost;
     state = BatteryStepState.ready;
@@ -863,11 +847,9 @@ class BatteryTestController extends ChangeNotifier {
     later ? scheduleMicrotask(resume) : resume();
   }
 
-  void _endDemo() {
-    final car = _demoCar;
-    if (car != null && identical(car.batteryTest, _demo)) car.endBatteryTest();
-    _demoCar = null;
-    _demo = null;
+  void _endDriver() {
+    _driver?.end();
+    _driver = null;
   }
 
   void _notify() {
@@ -880,10 +862,28 @@ class BatteryTestController extends ChangeNotifier {
     _run++;
     connection.removeListener(_onConnection);
     faults?.removeListener(_notify);
-    _endDemo();
+    _endDriver();
     _releasePolling(later: true);
     super.dispose();
   }
+}
+
+/// Acts on the car when a step asks for it. Normally that is the person at
+/// the wheel; a bench rig on the other end of the link can do it instead.
+abstract interface class BatteryTestDriver {
+  void switchEngineOff();
+  void startEngine();
+  void ensureRunning();
+  void setLoads(bool on);
+
+  /// The test is over.
+  void end();
+}
+
+/// A transport whose far end can act for the driver (see
+/// [BatteryTestDriver]). No scanner does.
+abstract interface class BatteryTestDriving {
+  BatteryTestDriver driveBatteryTest(DateTime Function() clock);
 }
 
 /// The middle value of [values] (not empty).

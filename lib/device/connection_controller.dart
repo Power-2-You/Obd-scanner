@@ -11,8 +11,6 @@ import '../obd/elm327_session.dart';
 import '../transport/ble/ble_elm_transport.dart';
 import '../transport/ble/ble_gateway.dart';
 import '../transport/obd_transport.dart';
-import '../transport/simulated/simulated_transport.dart';
-import '../transport/simulated/simulated_vehicle.dart';
 import '../transport/wifi/wifi_elm_transport.dart';
 import 'bluetooth_status.dart';
 import 'discovered_device.dart';
@@ -85,20 +83,12 @@ final class WifiTarget extends ConnectTarget {
   int get hashCode => Object.hash(host, port);
 }
 
-/// The demo scanner with one simulated car.
-final class DemoTarget extends ConnectTarget {
-  const DemoTarget(this.scenario);
-  final SimulationScenario scenario;
-
+/// A link made elsewhere, opened again by [create].
+final class TransportTarget extends ConnectTarget {
+  const TransportTarget({required this.name, required this.create});
   @override
-  String get name => scenario.title;
-
-  @override
-  bool operator ==(Object other) =>
-      other is DemoTarget && other.scenario == scenario;
-
-  @override
-  int get hashCode => scenario.hashCode;
+  final String name;
+  final ObdTransport Function() create;
 }
 
 /// Orchestrates: connect transport → identify scanner (ATZ) → initialise
@@ -124,7 +114,6 @@ class ConnectionController extends ChangeNotifier {
   Elm327Session? session;
   AppException? error;
   DateTime? connectedAt;
-  SimulationScenario? scenario;
 
   /// The device that was last attempted (kept after failures for the
   /// developer screen – includes any discovered GATT table).
@@ -150,7 +139,6 @@ class ConnectionController extends ChangeNotifier {
     ConnectionPhase.disconnecting,
   }.contains(phase);
   bool get isLinked => transport?.state == LinkState.connected;
-  bool get isSimulated => transport?.kind == TransportKind.simulated;
   TransportDetails? get details => transport?.details ?? lastDetails;
   ElmChannel? get channel => session?.channel;
 
@@ -160,7 +148,7 @@ class ConnectionController extends ChangeNotifier {
     ConnectionPhase.identifying => 'Identifying scanner…',
     ConnectionPhase.initialising => 'Preparing scanner…',
     ConnectionPhase.detectingVehicle => 'Talking to vehicle…',
-    ConnectionPhase.ready => isSimulated ? 'Demo connected' : 'Connected',
+    ConnectionPhase.ready => 'Connected',
     ConnectionPhase.noVehicle => 'Scanner ready · vehicle not responding',
     ConnectionPhase.failed => 'Connection failed',
     ConnectionPhase.disconnecting => 'Disconnecting…',
@@ -168,11 +156,15 @@ class ConnectionController extends ChangeNotifier {
 
   // ------------------------------------------------------------ entry points
 
-  Future<void> connectSimulated(SimulationScenario s) {
-    scenario = s;
+  /// Connects over a link the caller makes, for tests.
+  @visibleForTesting
+  Future<void> connectTransport(TransportTarget target) =>
+      _connectTransport(target);
+
+  Future<void> _connectTransport(TransportTarget target) {
     discoveredByScan = false;
-    lastTarget = DemoTarget(s);
-    return _connect(SimulatedTransport(scenario: s));
+    lastTarget = target;
+    return _connect(target.create());
   }
 
   Future<void> connectBle(DiscoveredDevice device) => _connectBle(
@@ -188,7 +180,6 @@ class ConnectionController extends ChangeNotifier {
   );
 
   Future<void> connectWifi(String host, int port) {
-    scenario = null;
     discoveredByScan = false;
     lastTarget = WifiTarget(host: host, port: port);
     return _connect(WifiElmTransport(host: host, port: port, log: log));
@@ -200,7 +191,7 @@ class ConnectionController extends ChangeNotifier {
   /// the first attempt.
   Future<void> retryLast() => switch (lastTarget) {
     null => Future<void>.value(),
-    final DemoTarget t => connectSimulated(t.scenario),
+    final TransportTarget t => _connectTransport(t),
     final WifiTarget t => connectWifi(t.host, t.port),
     final BleTarget t => _connectBle(t, checkBluetooth: true),
   };
@@ -210,7 +201,6 @@ class ConnectionController extends ChangeNotifier {
     bool discovered = false,
     bool checkBluetooth = false,
   }) {
-    scenario = null;
     discoveredByScan = discovered;
     lastTarget = target;
     return _connect(
@@ -222,23 +212,6 @@ class ConnectionController extends ChangeNotifier {
       ),
       checkBluetooth: checkBluetooth,
     );
-  }
-
-  /// Read-only GATT capture of an unknown device for verification.
-  Future<List<GattServiceInfo>> inspectDevice(DiscoveredDevice device) async {
-    final t = BleElmTransport(
-      gateway: gateway,
-      deviceId: device.id,
-      deviceName: device.name,
-      log: log,
-    );
-    try {
-      final services = await t.inspectOnly();
-      lastDetails = t.details;
-      return services;
-    } finally {
-      _notify();
-    }
   }
 
   // --------------------------------------------------------------- pipeline
@@ -347,21 +320,19 @@ class ConnectionController extends ChangeNotifier {
           : '${s.warnings.length} warning(s)',
     );
 
-    // Remember only real scanners that proved they are ELM327-compatible.
+    // Remember only scanners that proved they are ELM327-compatible.
     // Best effort: failing to save the shortcut must not tear down a link
     // that has just been verified.
-    if (t.kind != TransportKind.simulated) {
-      try {
-        await settings.rememberDevice(
-          SavedDevice(
-            kind: t.kind,
-            id: t.details.deviceId,
-            name: t.details.deviceName,
-          ),
-        );
-      } catch (e) {
-        log.warn(LogCategory.connection, 'Could not remember the scanner: $e');
-      }
+    try {
+      await settings.rememberDevice(
+        SavedDevice(
+          kind: t.kind,
+          id: t.details.deviceId,
+          name: t.details.deviceName,
+        ),
+      );
+    } catch (e) {
+      log.warn(LogCategory.connection, 'Could not remember the scanner: $e');
     }
 
     await _detectVehicle(attempt);

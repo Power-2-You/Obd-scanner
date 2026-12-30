@@ -5,7 +5,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/history/diagnostic_report.dart';
 import 'package:my_garage_hero_iq/history/report_pdf.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
 
 import 'report_rig.dart';
 
@@ -45,8 +46,6 @@ void main() {
         final plain = pdfText(
           await ReportPdf.build(report, brand: brand, compress: false),
         );
-        // Simulated data says so on the first page and in every footer.
-        expect(plain, contains('SIMULATED DATA'));
         expect(plain, isNot(contains('JTFST22P800012345')));
       });
     }
@@ -76,12 +75,11 @@ void main() {
   });
 
   test(
-    'a live report has no simulated label; an old one still builds',
+    'without a logo the name is spelled out; an old report still builds',
     () async {
       final live = pdfText(
-        await ReportPdf.build(richReport(dataOrigin: 'live'), compress: false),
+        await ReportPdf.build(richReport(), compress: false),
       );
-      expect(live, isNot(contains('SIMULATED')));
       // Without logo images the masthead spells the name out.
       expect(live, contains('MY GARAGE HERO'));
 

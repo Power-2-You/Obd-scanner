@@ -2,7 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/core/privacy/consent_repository.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 import '../widget/app_flow_test.dart' show NoRadioGateway;
 import 'fakes.dart';
@@ -29,24 +30,10 @@ void main() {
     return (s, cloud);
   }
 
-  test('demo-scanner scans are never contributed, even with consent', () async {
-    final (s, cloud) = await boot();
-    await s.consent.set(ConsentKind.diagnosticContributions, true);
-    await s.connection.connectSimulated(SimulationScenario.checkEngine);
-    await s.faults.scan();
-    await Future<void>.delayed(const Duration(milliseconds: 50));
-    expect(cloud.contributions, isEmpty);
-    expect(s.contributor.buildRow(), isNull);
-    await s.connection.disconnect();
-  });
-
   test('payload (when built) has no VIN, nickname or ids', () async {
     final (s, _) = await boot();
-    // Force the "real scan" branch by checking the shape via a live-looking
-    // scan: simulate then flip the flag the contributor reads.
     await s.connection.connectSimulated(SimulationScenario.checkEngine);
     await s.faults.scan();
-    s.faults.scannedSimulated = false; // pretend it was a real scanner
     final row = s.contributor.buildRow()!;
     final text = row.toString();
     expect(text, isNot(contains('JTFHX')));
@@ -62,7 +49,6 @@ void main() {
     final (s, cloud) = await boot();
     await s.connection.connectSimulated(SimulationScenario.checkEngine);
     await s.faults.scan();
-    s.faults.scannedSimulated = false;
 
     s.faults.notifyListeners(); // no consent -> nothing
     await Future<void>.delayed(const Duration(milliseconds: 30));

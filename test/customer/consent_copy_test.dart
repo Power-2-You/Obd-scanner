@@ -94,8 +94,8 @@ void main() {
       // screen or onboarding. Bump ConsentRepository.policyVersion (so people
       // are asked again), keep the old wording as a comment there, then update
       // both numbers here.
-      const pinnedVersion = 2;
-      const pinnedFingerprint = 0x328dde19;
+      const pinnedVersion = 3;
+      const pinnedFingerprint = 0xe1720ccc;
       final now = fingerprint(ConsentCopy.allText.join('\n'));
       expect(
         (ConsentRepository.policyVersion, now),

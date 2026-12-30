@@ -12,7 +12,9 @@ import 'package:my_garage_hero_iq/obd/elm327_session.dart';
 import 'package:my_garage_hero_iq/obd/live_data_controller.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
+
 import 'package:my_garage_hero_iq/vehicle/health_score.dart';
 
 import 'report_rig.dart';
@@ -26,7 +28,6 @@ void main() {
 
       expect(r.schema, DiagnosticReport.currentSchema);
       expect(r.recordsDetails, isTrue);
-      expect(r.isSimulated, isTrue);
 
       // Freeze frame: the frame the engine module stored with P0301.
       expect(r.freezeFrame!.triggerCode, 'P0301');
@@ -159,7 +160,6 @@ void main() {
       final asked = DiagnosticReport(
         id: 'a',
         createdAt: DateTime(2026),
-        dataOrigin: 'live',
         scannerName: 'IQ',
         milOn: false,
         faultScan: FaultScanState.complete,
@@ -177,7 +177,6 @@ void main() {
       final never = DiagnosticReport(
         id: 'b',
         createdAt: DateTime(2026),
-        dataOrigin: 'live',
         scannerName: 'IQ',
       );
       expect(
@@ -276,7 +275,6 @@ void main() {
         DiagnosticReport(
           id: 'x',
           createdAt: DateTime(2026),
-          dataOrigin: 'live',
           scannerName: 'IQ',
           sinceCleared: const ClearedHistory(
             warmUps: 255,
@@ -477,7 +475,6 @@ void main() {
       final text = ReportBuilder.toText(richReport());
       final order = [
         'MY GARAGE HERO IQ – DIAGNOSTIC REPORT',
-        '*** SIMULATED DATA',
         'VEHICLE',
         'Odometer (from the car): 87,412 km',
         'SUMMARY',
@@ -520,11 +517,6 @@ void main() {
       // The why-not-ready help stays on screen; the shared list is short.
       expect(text, isNot(contains('Needs steady driving')));
     });
-
-    test('a live report has no simulated banner', () {
-      final text = ReportBuilder.toText(richReport(dataOrigin: 'live'));
-      expect(text, isNot(contains('SIMULATED')));
-    });
   });
 
   group('Cloud backup', () {
@@ -540,7 +532,7 @@ void main() {
         'data',
       });
       expect(row['code_count'], 3);
-      expect(row['is_simulated'], isTrue);
+      expect(row['is_simulated'], isFalse);
       final data = jsonEncode(row['data']);
       expect(data, contains('"readiness"'));
       expect(data, contains('"freezeFrame"'));

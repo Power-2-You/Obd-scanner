@@ -1,4 +1,5 @@
-import '../../obd/obd_protocol.dart';
+import 'package:my_garage_hero_iq/obd/obd_protocol.dart';
+
 import 'simulated_vehicle.dart';
 
 /// Byte-accurate emulation of an ELM327 v1.5 interpreter connected to a

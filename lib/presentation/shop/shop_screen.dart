@@ -52,7 +52,7 @@ class _ShopScreenState extends State<ShopScreen> {
     // shows: whether a real car is connected, and the suggestion itself –
     // not every reading, which arrive twice per polling cycle.
     final realCar = context.select<ConnectionController, bool>(
-      (c) => c.isReady && !c.isSimulated,
+      (c) => c.isReady,
     );
     final pick = context.select<LiveDataController, ShopPick?>(
       (live) => realCar ? _pickFor(shop, live) : null,

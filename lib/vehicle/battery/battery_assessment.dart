@@ -541,12 +541,6 @@ class BatteryAssessment {
     );
     // A no-break space keeps "AM"/"PM" with its time if a message wraps.
     b.writeln(DateFormat('EEEE d MMMM yyyy, h:mm\u00a0a').format(r.testedAt));
-    if (r.simulated) {
-      b.writeln(
-        'SIMULATED – from the app’s built-in demo scanner, not a real '
-        'vehicle.',
-      );
-    }
     b
       ..writeln()
       ..writeln(s.headline)

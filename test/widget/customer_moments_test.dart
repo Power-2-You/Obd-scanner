@@ -27,7 +27,7 @@ void main() {
 
   /// A real scanner finishes connecting, then the app has a moment to settle.
   Future<void> connectReal(WidgetTester tester) async {
-    kit.connection.update(ready: true, demo: false);
+    kit.connection.update(ready: true);
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
   }
@@ -81,19 +81,6 @@ void main() {
     kit.connection.update(ready: false);
     await connectReal(tester);
     expect(find.text('Your IQ is connected'), findsNothing);
-    await kit.finish(tester);
-  });
-
-  testWidgets('never for the demo scanner', (tester) async {
-    await start(tester);
-    await showShell(tester);
-
-    kit.connection.update(ready: true, demo: true);
-    await tester.pump(const Duration(seconds: 3));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Your IQ is connected'), findsNothing);
-    expect(kit.repo.hasSeenMoment(momentId), isFalse);
     await kit.finish(tester);
   });
 

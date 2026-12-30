@@ -5,8 +5,9 @@ import 'package:my_garage_hero_iq/device/connection_controller.dart';
 import 'package:my_garage_hero_iq/device/discovered_device.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 import 'package:my_garage_hero_iq/transport/obd_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_elm327.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_elm327.dart';
+import '../support/simulator/simulated_vehicle.dart';
 
 import 'fake_ble.dart';
 

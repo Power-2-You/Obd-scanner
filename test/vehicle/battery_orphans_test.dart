@@ -20,7 +20,6 @@ class _Store extends MemoryDocumentStore {
 BatteryTestResult _result(String id, String? vehicleId) => BatteryTestResult(
   id: id,
   testedAt: DateTime(2026, 10, 20),
-  simulated: false,
   vehicleId: vehicleId,
   resting: const RestingReading(
     volts: 12.6,

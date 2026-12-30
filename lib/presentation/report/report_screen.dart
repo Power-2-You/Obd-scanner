@@ -98,10 +98,7 @@ class _ReportScreenState extends State<ReportScreen> {
       );
       return;
     }
-    telemetry.count('report.saved', {
-      'codes': _current.codeCount,
-      'simulated': _current.isSimulated,
-    });
+    telemetry.count('report.saved', {'codes': _current.codeCount});
     Haptics.success();
     setState(() => _saved = true);
     messenger.showSnackBar(
@@ -325,11 +322,6 @@ class _ReportScreenState extends State<ReportScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (r.isSimulated)
-              const Padding(
-                padding: EdgeInsets.only(bottom: Space.m),
-                child: SimulatedBanner(),
-              ),
             Reveal(
               index: n++,
               offset: const Offset(0, 10),

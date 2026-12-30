@@ -118,11 +118,19 @@ class HistoryRepository extends ChangeNotifier {
     }
     final good = <DiagnosticReport>[];
     final bad = <Object?>[];
+    // Practice reports older versions could save: never shown as a car's.
+    var dropped = false;
     // One unreadable record must not cost the user the others.
     for (final item in raw) {
       try {
         if (item is! Map) throw const FormatException('not an object');
-        good.add(DiagnosticReport.fromJson(Map<String, dynamic>.from(item)));
+        final j = Map<String, dynamic>.from(item);
+        final report = DiagnosticReport.fromJson(j);
+        if (DiagnosticReport.isFromCar(j)) {
+          good.add(report);
+        } else {
+          dropped = true;
+        }
       } catch (_) {
         bad.add(item);
       }
@@ -132,7 +140,7 @@ class HistoryRepository extends ChangeNotifier {
       ..addAll(good);
     quarantinedCount = bad.length;
     // Saved again without them, so they are set aside only once.
-    if (bad.isNotEmpty && await _quarantine(bad)) {
+    if (bad.isEmpty ? dropped : await _quarantine(bad)) {
       try {
         await _persist();
       } catch (_) {}

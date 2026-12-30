@@ -10,7 +10,8 @@ import 'package:my_garage_hero_iq/history/report_builder.dart';
 import 'package:my_garage_hero_iq/history/report_pdf.dart';
 import 'package:my_garage_hero_iq/obd/trip_computer.dart';
 import 'package:my_garage_hero_iq/presentation/report/report_screen.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 import '../history/report_rig.dart' show sampleTrip;
 import '../widget/app_flow_test.dart' show boot, settle, shutdown;

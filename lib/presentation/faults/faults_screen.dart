@@ -70,12 +70,6 @@ class FaultsScreen extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Labels a scan of the demo scanner's codes.
-        if (f.hasResult && f.scannedSimulated == true)
-          const Padding(
-            padding: EdgeInsets.only(bottom: Space.m),
-            child: SimulatedBanner(),
-          ),
         FaultSummaryCard(connection: c, faults: f),
         if (f.error case final error?)
           Padding(

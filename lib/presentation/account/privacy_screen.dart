@@ -93,11 +93,11 @@ class PrivacyScreen extends StatefulWidget {
     ),
     (
       icon: Icons.receipt_long_outlined,
-      title: 'Scanner diagnostics',
+      title: 'Connection log',
       body:
           'While the app is open it keeps a log of the scanner connection, '
           'with personal information removed. It leaves your phone only if '
-          'you share it from Account › Scanner diagnostics.',
+          'you share it from Account › Connection log.',
     ),
     if (cloud) ...[
       (
@@ -462,8 +462,8 @@ class _ExampleRecord extends StatelessWidget {
           const SizedBox(height: Space.m),
           const InfoNote(
             text:
-                'No VIN, no account, no device ID, no location, no live '
-                'readings and nothing from the demo scanner.',
+                'No VIN, no account, no device ID, no location and no live '
+                'readings.',
           ),
         ],
       ),

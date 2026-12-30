@@ -221,7 +221,6 @@ void main() {
         DiagnosticReport(
           id: 'r1',
           createdAt: DateTime(2026, 1, 1, 9),
-          dataOrigin: 'live',
           scannerName: 'IQ',
           faultScan: s,
           scannedAt: DateTime(2026, 1, 1, 8, 59),
@@ -301,7 +300,6 @@ void main() {
       final r = DiagnosticReport(
         id: 'x',
         createdAt: DateTime(2026),
-        dataOrigin: 'live',
         scannerName: 'IQ',
       );
       expect(r.faultScan, FaultScanState.notScanned);

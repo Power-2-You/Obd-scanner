@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
@@ -7,6 +9,7 @@ import 'package:my_garage_hero_iq/presentation/onboarding/onboarding_pages.dart'
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 
 import '../cloud/fakes.dart';
+import '../support/simulator/simulated_transport.dart';
 import 'app_flow_test.dart' show NoRadioGateway;
 
 void main() {
@@ -83,7 +86,7 @@ void main() {
     expect(note, isNot(contains('keeps everything')));
   });
 
-  testWidgets('with Reduce Motion the pages change at once, and the demo '
+  testWidgets('with Reduce Motion the pages change at once, and a scanner '
       'still connects', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
@@ -96,13 +99,11 @@ void main() {
     expect(find.text('Allow Bluetooth'), findsOneWidget);
     await tester.tap(find.text('Connect My IQ'));
     await settle(tester);
-    await tester.tap(find.text('Try the demo IQ'));
-    await settle(tester);
-    await tester.tap(find.text('Healthy car – short drive'));
+    unawaited(s.connection.connectSimulated(SimulationScenario.healthyDriving));
     for (var i = 0; i < 5; i++) {
       await settle(tester);
     }
-    expect(find.text('Demo scanner connected'), findsOneWidget);
+    expect(find.text('Your scanner is connected'), findsOneWidget);
     s.live.stop();
     await tester.runAsync(s.connection.disconnect);
     await settle(tester);

@@ -2,17 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/app_services.dart';
-import '../../app/preview_harness.dart';
 import '../../core/settings/settings_repository.dart';
 import '../../dtc/fault_scan_controller.dart';
-import '../../vehicle/vehicle_repository.dart';
-import '../battery/battery_test_screen.dart';
-import '../dashboard/metric_detail_screen.dart';
-import '../garage/vehicle_detail_screen.dart';
-import '../developer/developer_screen.dart';
-import '../account/account_screen.dart';
-import '../faults/fault_detail_screen.dart';
-import '../report/report_screen.dart';
 import '../mechanic/mechanic_screen.dart';
 import '../connect/connect_screen.dart';
 import '../dashboard/dashboard_screen.dart';
@@ -58,7 +49,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  int _index = PreviewHarness.initialTab;
+  int _index = HomeTabs.dashboard;
 
   @override
   void initState() {
@@ -69,7 +60,6 @@ class _HomeShellState extends State<HomeShell> {
         settings.openConnectOnHome = false;
         ConnectScreen.open(context);
       }
-      if (PreviewHarness.enabled && mounted) _openPreviewRoute();
       // If the phone's storage could not be opened the app still runs, but
       // nothing saved this session will be kept: say so once, calmly.
       if (mounted && context.read<AppServices>().takeStorageNotice()) {
@@ -83,34 +73,6 @@ class _HomeShellState extends State<HomeShell> {
         );
       }
     });
-  }
-
-  void _openPreviewRoute() {
-    final faults = context.read<FaultScanController>();
-    switch (PreviewHarness.screen) {
-      case 'connect':
-        ConnectScreen.open(context);
-      case 'developer':
-        DeveloperScreen.open(context);
-      case 'account':
-        AccountScreen.open(context);
-      case 'report':
-        ReportScreen.openDraft(context);
-      case 'battery':
-        BatteryTestScreen.open(context);
-      case 'metric':
-        MetricDetailScreen.open(
-          context,
-          PreviewHarness.params['metric'] ?? 'coolant_temp',
-        );
-      case 'vehicle':
-        final active = context.read<VehicleRepository>().active;
-        if (active != null) VehicleDetailScreen.open(context, active.id);
-      case 'fault':
-        if (faults.allCodes.isNotEmpty) {
-          FaultDetailScreen.open(context, faults.allCodes.first);
-        }
-    }
   }
 
   static const _names = ['dashboard', 'faults', 'mechanic', 'shop', 'garage'];

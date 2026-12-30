@@ -24,8 +24,8 @@ class ConsentCopy {
   static const contributeTitle = 'Share anonymous fault data';
   static const contributeBody =
       'After a scan on a real car, send the fault codes plus make, model and '
-      'year – nothing that identifies you or your car. Demo scans are never '
-      'sent. This helps us make better guidance for your model.';
+      'year – nothing that identifies you or your car. This helps us make '
+      'better guidance for your model.';
 
   static const backupTitle = 'Back up to my account';
   static const backupBody =

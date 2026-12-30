@@ -3,7 +3,8 @@ import 'package:my_garage_hero_iq/mechanic/current_monitor.dart';
 import 'package:my_garage_hero_iq/mechanic/mechanic_guide.dart';
 import 'package:my_garage_hero_iq/dtc/dtc.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
 
 import '../history/report_rig.dart';
 

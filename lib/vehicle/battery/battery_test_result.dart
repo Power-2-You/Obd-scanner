@@ -283,7 +283,6 @@ class BatteryTestResult {
   const BatteryTestResult({
     required this.id,
     required this.testedAt,
-    required this.simulated,
     this.vehicleId,
     this.vehicleName,
     this.resting,
@@ -294,9 +293,6 @@ class BatteryTestResult {
 
   final String id;
   final DateTime testedAt;
-
-  /// From the built-in demo scanner, not a real vehicle.
-  final bool simulated;
 
   /// The garage vehicle it was taken on, if any, and its name at the time.
   final String? vehicleId;
@@ -313,7 +309,7 @@ class BatteryTestResult {
   Map<String, Object?> toJson() => {
     'id': id,
     'testedAt': testedAt.toIso8601String(),
-    'simulated': simulated,
+    'simulated': false,
     'vehicleId': ?vehicleId,
     'vehicleName': ?vehicleName,
     'resting': ?resting?.toJson(),
@@ -321,6 +317,10 @@ class BatteryTestResult {
     'charging': ?charging?.toJson(),
     'load': ?load?.toJson(),
   };
+
+  /// Whether saved result [j] was measured on a car. Older versions could
+  /// also save practice results; anything not clearly from a car is left out.
+  static bool isFromCar(Map<String, dynamic> j) => j['simulated'] == false;
 
   /// Throws [FormatException] when the essentials are missing.
   factory BatteryTestResult.fromJson(Map<String, dynamic> j) {
@@ -332,8 +332,6 @@ class BatteryTestResult {
     return BatteryTestResult(
       id: id,
       testedAt: at,
-      // Anything not clearly from a real car is treated as simulated.
-      simulated: j['simulated'] != false,
       vehicleId: j['vehicleId'] as String?,
       vehicleName: j['vehicleName'] as String?,
       resting: RestingReading.fromJson(j['resting']),

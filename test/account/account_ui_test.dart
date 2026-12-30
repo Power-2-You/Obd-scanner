@@ -255,11 +255,11 @@ void main() {
     account.dispose();
   });
 
-  testWidgets('scanner diagnostics is one plainly named row', (tester) async {
+  testWidgets('the connection log is one plainly named row', (tester) async {
     final kit = await start(tester);
     await tester.pumpWidget(kit.app(const AccountScreen()));
     await tester.pump();
-    expect(find.text('Scanner diagnostics'), findsOneWidget);
+    expect(find.text('Connection log'), findsOneWidget);
     expect(
       find.text('Connection status, and a log you can choose to share'),
       findsOneWidget,

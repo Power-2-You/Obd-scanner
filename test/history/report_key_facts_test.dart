@@ -18,7 +18,6 @@ void main() {
   }) => DiagnosticReport(
     id: 'r',
     createdAt: DateTime(2026, 10, 27, 15),
-    dataOrigin: 'live',
     scannerName: 'IQ',
     faultScan: FaultScanState.complete,
     scannedAt: DateTime(2026, 10, 27, 14, 31),

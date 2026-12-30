@@ -38,7 +38,6 @@ class MghApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: s.live),
         ChangeNotifierProvider.value(value: s.trip),
         ChangeNotifierProvider.value(value: s.faults),
-        ChangeNotifierProvider.value(value: s.milestone),
         ChangeNotifierProvider.value(value: s.mechanic),
         ChangeNotifierProvider.value(value: s.consent),
         ChangeNotifierProvider<AccountController>.value(value: s.account),

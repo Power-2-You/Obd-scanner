@@ -12,14 +12,15 @@ import 'package:my_garage_hero_iq/obd/live_data_controller.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
 import 'package:my_garage_hero_iq/obd/trip_computer.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
+
 import 'package:my_garage_hero_iq/vehicle/health_score.dart';
 import 'package:my_garage_hero_iq/vehicle/vehicle.dart';
 
 import '../obd/test_support.dart';
 
-/// A connected demo scanner on one simulator scenario: the real session,
+/// A connected scanner on one simulator scenario: the real session,
 /// fault scan and live-data controllers, with no Bluetooth and no delays.
 class ScenarioRig {
   ScenarioRig(this.connection, this.faults, this.live);
@@ -113,14 +114,10 @@ Vehicle sampleVehicle({String? vin = 'JTFST22P800012345'}) => Vehicle(
 );
 
 /// A hand-built schema-2 report with every part filled in, for screens.
-DiagnosticReport richReport({
-  String dataOrigin = 'simulated',
-  TripSummary? trip,
-}) => DiagnosticReport(
+DiagnosticReport richReport({TripSummary? trip}) => DiagnosticReport(
   id: 'rich-1',
   createdAt: DateTime(2026, 10, 26, 14, 30),
-  dataOrigin: dataOrigin,
-  scannerName: 'Demo IQ (simulated)',
+  scannerName: 'OBDII',
   scannerFamily: 'ELM327 v1.5',
   protocol: 'ISO 15765-4 CAN (11 bit, 500 kbaud)',
   vehicleId: 'v-hilux',

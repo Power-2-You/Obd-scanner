@@ -13,7 +13,8 @@ import 'package:my_garage_hero_iq/presentation/dashboard/reading_tile.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/readings.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/design_system.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 import 'app_flow_test.dart' show boot, settle, shutdown;
 
@@ -66,12 +67,11 @@ void main() {
     dashboard(find.byWidgetPredicate((w) => w is StatChip && w.label == label)),
   );
 
-  group('dashboard with each demo car', () {
+  group('dashboard with each car', () {
     testWidgets('healthy drive: dials, health, pins and every category', (
       tester,
     ) async {
       final s = await connect(tester, SimulationScenario.healthyDriving);
-      expect(dashboard(find.byType(SimulatedBanner)), findsOneWidget);
       expect(dashboard(find.byType(ArcGauge)), findsNWidgets(2));
       expect(dashboard(find.byType(HealthCard)), findsOneWidget);
       // The facts line: odometer from the car, its fuel and the bus.
@@ -209,9 +209,7 @@ void main() {
       await shutdown(tester, s);
     });
 
-    testWidgets('ignition off: asks for the ignition, keeps the demo', (
-      tester,
-    ) async {
+    testWidgets('ignition off: asks for the ignition', (tester) async {
       final s = await boot(tester);
       await s.settings.completeOnboarding();
       await settle(tester, steps: 4);
@@ -222,7 +220,6 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Connect My IQ'), findsOneWidget);
-      expect(find.text('Try the demo IQ'), findsOneWidget);
       await shutdown(tester, s);
     });
   });
@@ -377,8 +374,7 @@ void main() {
       DiagnosticReport(
         id: 'saved-1',
         createdAt: DateTime(2026, 10, 12, 15, 41),
-        dataOrigin: 'simulated',
-        scannerName: 'Demo IQ (simulated)',
+        scannerName: 'OBDII',
         vehicleId: car.id,
         vehicle: car.toJson(includeVin: false),
         storedCodes: const [
@@ -416,14 +412,12 @@ void main() {
 
     expect(find.text('Connect your IQ to see live data'), findsOneWidget);
     expect(find.text('Connect My IQ'), findsOneWidget);
-    expect(find.text('Try the demo IQ'), findsOneWidget);
     await scrollTo(tester, header('Last scan'));
     // A no-break space keeps "PM" with its time.
     final meta = find.text(
       '12 Oct, 3:41\u00a0PM · 1 code · check-engine light on',
     );
     expect(meta, findsOneWidget);
-    expect(dashboard(find.text('Simulated')), findsOneWidget);
     // The health those saved readings gave: the light (−25) and one code
     // (−10), the same checks as the live card.
     final ring = tester.widget<ScoreRing>(dashboard(find.byType(ScoreRing)));

@@ -637,16 +637,6 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('simulated banner is slim but says so in full', (tester) async {
-      final handle = tester.ensureSemantics();
-      // Wide enough for the square test font to fit one line.
-      await show(tester, const SimulatedBanner(), size: const Size(900, 600));
-      expect(find.textContaining('Simulated data'), findsOneWidget);
-      expect(find.bySemanticsLabel(SimulatedBanner.spokenText), findsOne);
-      expect(tester.getSize(find.byType(SimulatedBanner)).height, lessThan(48));
-      handle.dispose();
-    });
-
     testWidgets('empty state has a heading and its action', (tester) async {
       final handle = tester.ensureSemantics();
       await show(
@@ -1164,7 +1154,6 @@ void main() {
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SimulatedBanner(),
             const SectionHeader(
               title: 'Engine & electrical',
               icon: Icons.bolt_rounded,

@@ -9,7 +9,8 @@ import 'package:my_garage_hero_iq/presentation/dashboard/dashboard_screen.dart';
 import 'package:my_garage_hero_iq/obd/metric_catalog.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/metric_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/filter_chips.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 import '../widget/app_flow_test.dart' show boot, settle, shutdown;
 import 'screenshot_support.dart';
@@ -142,8 +143,7 @@ void main() {
       DiagnosticReport(
         id: 'saved-1',
         createdAt: DateTime(2026, 10, 12, 15, 41),
-        dataOrigin: 'simulated',
-        scannerName: 'Demo IQ (simulated)',
+        scannerName: 'OBDII',
         vehicleId: car.id,
         vehicle: car.toJson(includeVin: false),
         storedCodes: const [

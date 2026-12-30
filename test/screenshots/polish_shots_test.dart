@@ -19,7 +19,9 @@ import 'package:my_garage_hero_iq/shop/product.dart';
 import 'package:my_garage_hero_iq/shop/shop_service.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 import 'package:my_garage_hero_iq/transport/ble/ble_gateway.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
+
 import 'package:provider/provider.dart';
 
 import '../widget/app_flow_test.dart' show NoRadioGateway, settle, shutdown;
@@ -182,18 +184,15 @@ void main() {
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 
-  testWidgets('connect: no radio, then the demo', (tester) async {
+  testWidgets('connect: no radio, then connected', (tester) async {
     phone(tester);
     final s = await start(tester);
     await s.settings.completeOnboarding();
     await settle(tester, steps: 6);
     unawaited(ConnectScreen.open(tester.element(find.byType(Scaffold).first)));
     await settle(tester, steps: 12);
-    await captureScreen(tester, 'polish-connect-demo-hero');
-    await tester.tap(find.text('Try the demo IQ'));
-    await settle(tester, steps: 8);
-    await captureScreen(tester, 'polish-connect-demo-sheet');
-    await tester.tap(find.text('Healthy car – short drive'));
+    await captureScreen(tester, 'polish-connect-no-radio');
+    unawaited(s.connection.connectSimulated(SimulationScenario.healthyDriving));
     await settle(tester, steps: 30);
     await captureScreen(tester, 'polish-connect-ready');
     await shutdown(tester, s);

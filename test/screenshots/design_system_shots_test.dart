@@ -11,7 +11,9 @@ import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/connection_pill.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/design_system.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
+
 import 'package:my_garage_hero_iq/vehicle/health_score.dart';
 import 'package:provider/provider.dart';
 
@@ -270,7 +272,6 @@ String? _rpmLabel(double v) {
 String? _speedLabel(double v) => '${v.round()}';
 
 const _instruments = <Widget>[
-  SimulatedBanner(),
   SizedBox(height: Space.m),
   _Gauges(),
   SectionHeader(
@@ -837,7 +838,6 @@ const _chrome = <Widget>[
     ),
   ),
   SizedBox(height: Space.m),
-  SimulatedBanner(compact: true),
   SizedBox(height: Space.m),
   Wrap(
     spacing: Space.s,

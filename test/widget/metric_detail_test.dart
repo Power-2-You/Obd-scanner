@@ -6,7 +6,8 @@ import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/dashboard_screen.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/metric_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/design_system.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 import 'app_flow_test.dart' show boot, settle, shutdown;
 

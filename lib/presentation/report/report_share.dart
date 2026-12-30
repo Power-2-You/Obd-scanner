@@ -25,9 +25,9 @@ class ReportShare {
     await SharePlus.instance.share(p);
   }
 
-  /// "Diagnostic report – Work ute", marked when simulated.
+  /// "Diagnostic report – Work ute".
   static String subjectFor(DiagnosticReport r) =>
-      'Diagnostic report${r.isSimulated ? ' (simulated)' : ''} – '
+      'Diagnostic report – '
       '${r.vehicleName}';
 
   /// A plain file name: "Diagnostic report - Work ute - 26 Oct 2026.pdf".
@@ -37,11 +37,7 @@ class ReportShare {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     final date = DateFormat('d MMM yyyy').format(r.createdAt);
-    final parts = [
-      'Diagnostic report',
-      if (vehicle.isNotEmpty) vehicle,
-      '$date${r.isSimulated ? ' (simulated)' : ''}',
-    ];
+    final parts = ['Diagnostic report', if (vehicle.isNotEmpty) vehicle, date];
     return '${parts.join(' - ')}.pdf';
   }
 

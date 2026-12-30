@@ -10,18 +10,17 @@ import 'package:my_garage_hero_iq/presentation/garage/up_next_card.dart';
 import 'package:my_garage_hero_iq/presentation/garage/vehicle_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/garage/vehicle_editor_screen.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/design_system.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
 import 'package:my_garage_hero_iq/vehicle/care/vehicle_care_repository.dart';
 
 import '../vehicle/care_car_support.dart';
-import '../widget/app_flow_test.dart' show settle, shutdown;
+import '../widget/app_flow_test.dart' show settle;
 import '../widget/garage_flow_test.dart'
     show bootGarage, openTab, seededGarageStore;
 import 'screenshot_support.dart';
 
 /// Renders the garage's questions about the car plugged in, the notice about
-/// saved data that could not be read, and the vehicle editor with the demo
-/// connected, to build/screenshots/garage-check-*.png (see
+/// and saved data that could not be read.
 /// screenshot_support.dart). Skipped unless --dart-define=SCREENSHOTS=true.
 void main() {
   setUpAll(loadScreenshotFonts);
@@ -223,34 +222,6 @@ void main() {
         await settle(tester, steps: 6);
       }
       await captureScreen(tester, 'garage-check-odometer-sheet$suffix');
-    }, skip: skipScreenshots);
-
-    testWidgets('editor with the demo connected$suffix', (tester) async {
-      final s = await bootGarage(tester, await seededGarageStore());
-      phone(tester, points: points, text: text);
-      await settle(tester, steps: 4);
-      unawaited(
-        s.connection.connectSimulated(SimulationScenario.healthyDriving),
-      );
-      await settle(tester, steps: 40);
-      unawaited(VehicleEditorScreen.open(home(tester)));
-      await settle(tester, steps: 10);
-      await tester.scrollUntilVisible(
-        find.text(VehicleEditorScreen.demoVinNote),
-        300,
-        // The form's list, not a text field's own scrollable.
-        scrollable: find
-            .descendant(
-              of: find.byType(VehicleEditorScreen),
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await settle(tester, steps: 4);
-      await captureScreen(tester, 'garage-check-editor-demo$suffix');
-      Navigator.of(tester.element(find.byType(VehicleEditorScreen))).pop();
-      await settle(tester, steps: 6);
-      await shutdown(tester, s);
     }, skip: skipScreenshots);
   }
 }

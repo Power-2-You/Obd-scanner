@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:my_garage_hero_iq/vehicle/battery/battery_test_controller.dart';
 
 /// How a demo car's 12-volt battery and alternator behave in the app's guided
 /// battery test.
@@ -75,12 +76,13 @@ class SimulatedBatteryProfile {
 /// app.
 ///
 /// Values are smooth functions of time (no randomness), so tests are exact.
-class SimulatedBatteryTest {
+class SimulatedBatteryTest implements BatteryTestDriver {
   SimulatedBatteryTest({
     required this.profile,
     required DateTime Function() clock,
     required bool engineRunning,
     this.ignitionOn = false,
+    this.onEnd,
   }) : _clock = clock,
        _wasRunning = engineRunning,
        _since = clock();
@@ -94,6 +96,12 @@ class SimulatedBatteryTest {
   /// real car does. False for a car that is switched off: then only the
   /// moment before starting draws that current.
   final bool ignitionOn;
+
+  /// Hands the car back when the test is over.
+  final void Function(SimulatedBatteryTest test)? onEnd;
+
+  @override
+  void end() => onEnd?.call(this);
 
   /// Between the app's "starting the engine now" and the driver turning the
   /// key.
@@ -109,21 +117,25 @@ class SimulatedBatteryTest {
   final DateTime _since;
 
   /// The driver switches the engine off; the demo battery has rested.
+  @override
   void switchEngineOff() {
     _keyAt = null;
     _wasRunning = false;
   }
 
   /// The driver starts the engine a moment from now ([keyDelay]).
+  @override
   void startEngine() => _keyAt = _clock();
 
   /// The driver makes sure the engine is idling (it starts at once if not).
+  @override
   void ensureRunning() {
     if (engineRunning) return;
     _keyAt = _clock().subtract(keyDelay + profile.crankTime * 4);
   }
 
   /// Headlights, heater fan and rear demister on or off.
+  @override
   void setLoads(bool on) {
     _loads = on;
     _loadsAt = on ? _clock() : null;

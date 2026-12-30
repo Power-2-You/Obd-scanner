@@ -29,7 +29,7 @@ enum GuideQuestion {
 enum GuideTone { good, neutral, notice, caution, alert }
 
 /// Something the person can do next from an answer.
-enum GuideAction { connect, demo, scan, report, batteryTest }
+enum GuideAction { connect, scan, report, batteryTest }
 
 /// Who a suggested check is for.
 enum GuideWho {
@@ -145,7 +145,7 @@ class GuideAnswer {
   final List<GuideAction> actions;
   final String? footnote;
 
-  /// Where the answer came from, e.g. "Scan at 11:03 PM", "Simulated data".
+  /// Where the answer came from, e.g. "Scan at 11:03 PM".
   final List<String> basedOn;
   final GuideScore? score;
 }
@@ -486,7 +486,7 @@ abstract final class MechanicGuide {
         notes: f.crossChecks,
         actions: f.connected
             ? const [GuideAction.scan]
-            : const [GuideAction.connect, GuideAction.demo],
+            : const [GuideAction.connect],
         basedOn: _basis(f, scan: rescan, readings: readingSteps.isNotEmpty),
       );
     }
@@ -696,9 +696,7 @@ abstract final class MechanicGuide {
     // it came on after the scan: read the codes (again).
     final lightUnread = f.milOn == true && (codes.isEmpty || f.lightCameOn);
     final List<GuideAction> actions = !f.codesKnown
-        ? (f.connected
-              ? const [GuideAction.scan]
-              : const [GuideAction.connect, GuideAction.demo])
+        ? (f.connected ? const [GuideAction.scan] : const [GuideAction.connect])
         : f.changedSinceScan || lightUnread
         ? (f.connected ? const [GuideAction.scan] : const [GuideAction.connect])
         : const [];
@@ -966,7 +964,7 @@ abstract final class MechanicGuide {
         sections: const [about],
         actions: f.connected
             ? const [GuideAction.scan]
-            : const [GuideAction.connect, GuideAction.demo],
+            : const [GuideAction.connect],
         footnote: inspections,
         basedOn: _basis(f),
       );
@@ -1103,9 +1101,7 @@ abstract final class MechanicGuide {
                   'plugged in and the ignition is on.'
             : 'Live readings appear once the scanner starts reading them – '
                   'the Dashboard shows them as they arrive.',
-        actions: f.connected
-            ? const []
-            : const [GuideAction.connect, GuideAction.demo],
+        actions: f.connected ? const [] : const [GuideAction.connect],
         footnote: parked,
         basedOn: _basis(f),
       );
@@ -1207,7 +1203,7 @@ abstract final class MechanicGuide {
     sections: sections,
     actions: f.connected
         ? const [GuideAction.scan]
-        : const [GuideAction.connect, GuideAction.demo],
+        : const [GuideAction.connect],
     basedOn: _basis(f),
   );
 
@@ -1290,7 +1286,6 @@ abstract final class MechanicGuide {
       'Scan at ${_time(f.scannedAt!, f.takenAt)}',
     if (readings && f.readings.isNotEmpty)
       'Readings at ${_time(f.takenAt, f.takenAt)}',
-    if (f.simulated) 'Simulated data',
   ];
 
   /// "2:31 PM", or "2:31 PM, 26 Oct" on another day; a no-break space keeps

@@ -322,7 +322,6 @@ class _VehicleCard extends StatelessWidget {
               children: [
                 if (active) const Pill('Active', color: BrandColors.yellow),
                 Text(reportLine, style: text.bodySmall),
-                if (latest?.isSimulated ?? false) const Pill('Simulated'),
               ],
             ),
           ],
@@ -507,10 +506,7 @@ class ReportTile extends StatelessWidget {
                       spacing: Space.s,
                       runSpacing: Space.xs,
                       crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(meta, style: text.bodySmall),
-                        if (r.isSimulated) const Pill('Simulated'),
-                      ],
+                      children: [Text(meta, style: text.bodySmall)],
                     ),
                   ],
                 ),

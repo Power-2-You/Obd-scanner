@@ -77,6 +77,8 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Privacy policy'));
+    await tester.pump();
     await tester.tap(find.text('Privacy policy'));
     await tester.pump();
     expect(opened.single, LegalLinks.privacy);

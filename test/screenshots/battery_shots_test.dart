@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/presentation/battery/battery_test_screen.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
+
 import 'package:my_garage_hero_iq/vehicle/battery/battery_test_result.dart';
 import 'package:my_garage_hero_iq/vehicle/battery/battery_test_store.dart';
 
@@ -90,7 +92,6 @@ void main() {
       BatteryTestResult(
         id: 'earlier',
         testedAt: DateTime.now().subtract(const Duration(days: 23)),
-        simulated: true,
         vehicleId: s.vehicles.active!.id,
         vehicleName: 'Work ute',
         resting: const RestingReading(

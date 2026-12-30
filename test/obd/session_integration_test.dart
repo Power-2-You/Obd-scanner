@@ -11,8 +11,8 @@ import 'package:my_garage_hero_iq/obd/elm327_session.dart';
 import 'package:my_garage_hero_iq/obd/obd_protocol.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
 import 'package:my_garage_hero_iq/transport/obd_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 DateTime fixedClock() => DateTime(2026, 1, 1, 9);
 

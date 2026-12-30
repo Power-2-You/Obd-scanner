@@ -11,28 +11,21 @@ import '../../device/device_discovery.dart';
 import '../../device/discovered_device.dart';
 import '../../transport/ble/ble_gateway.dart';
 import '../../transport/obd_transport.dart';
-import '../../transport/simulated/simulated_vehicle.dart';
 import '../widgets/design_system.dart';
 import 'connect_parts.dart';
 
 /// Pairing the IQ, the way you would pair earbuds: what to do first, a
 /// search with the IQ calling out, nearby scanners with their signal and
-/// type, then each connection step until it is ready. The demo IQ is always
-/// one tap away (and leads when this device has no Bluetooth).
+/// type, then each connection step until it is ready.
 class ConnectScreen extends StatefulWidget {
-  const ConnectScreen({super.key, this.openDemo = false});
+  const ConnectScreen({super.key});
 
-  /// Opens the demo-scenario sheet straight away (the "Try the demo IQ"
-  /// shortcut for people without a scanner).
-  final bool openDemo;
-
-  static Future<void> open(BuildContext context, {bool openDemo = false}) =>
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          fullscreenDialog: true,
-          builder: (_) => ConnectScreen(openDemo: openDemo),
-        ),
-      );
+  static Future<void> open(BuildContext context) => Navigator.of(context).push(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => const ConnectScreen(),
+    ),
+  );
 
   @override
   State<ConnectScreen> createState() => _ConnectScreenState();
@@ -52,7 +45,6 @@ class _ConnectScreenState extends State<ConnectScreen> {
       final c = context.read<ConnectionController>();
       if (!c.isReady && !c.isBusy) {
         context.read<DeviceDiscovery>().refreshAvailability();
-        if (widget.openDemo) _pickDemo();
       }
     });
   }
@@ -165,16 +157,6 @@ class _ConnectScreenState extends State<ConnectScreen> {
     ),
   );
 
-  Future<void> _pickDemo() async {
-    final c = context.read<ConnectionController>();
-    final s = await showModalBottomSheet<SimulationScenario>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => const _DemoSheet(),
-    );
-    if (s != null) await c.connectSimulated(s);
-  }
-
   Future<void> _wifi() async {
     final settings = context.read<SettingsRepository>();
     final c = context.read<ConnectionController>();
@@ -195,8 +177,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
     final d = context.watch<DeviceDiscovery>();
     final settings = context.watch<SettingsRepository>();
     _followPhase(c.phase);
-    // No Bluetooth radio (browser, simulator): real scanners cannot connect, so
-    // the demo IQ becomes the whole experience instead of a footnote.
+    // No Bluetooth radio: only a Wi-Fi scanner can connect.
     final noRadio = d.availability == BleAvailability.unsupported;
     final inProgress =
         c.isBusy ||
@@ -246,7 +227,7 @@ class _ConnectScreenState extends State<ConnectScreen> {
             ),
             children: [
               if (noRadio && idle)
-                Reveal(child: _DemoHero(onStart: _pickDemo))
+                Reveal(child: const _NoBluetooth())
               else
                 Reveal(child: _header(c, d.scanning, tips: !noRadio)),
               Reveal(
@@ -270,12 +251,9 @@ class _ConnectScreenState extends State<ConnectScreen> {
   Widget _header(ConnectionController c, bool scanning, {required bool tips}) {
     final (title, subtitle) = switch (c) {
       _ when c.isReady => (
-        c.isSimulated ? 'Demo scanner connected' : 'Your scanner is connected',
-        c.isSimulated
-            ? 'Head to the dashboard to see live data.'
-            // As under the dials: a real car may be about to drive off.
-            : 'Head to the dashboard to see live data – check it only when '
-                  'parked, or let a passenger hold the phone.',
+        'Your scanner is connected',
+        'Head to the dashboard to see live data – check it only when '
+            'parked, or let a passenger hold the phone.',
       ),
       _ when c.isBusy => (
         c.statusLabel,
@@ -312,10 +290,6 @@ class _ConnectScreenState extends State<ConnectScreen> {
 
   List<Widget> _ready(ConnectionController c) => [
     const SizedBox(height: Space.xl),
-    if (c.isSimulated) ...[
-      const SimulatedBanner(),
-      const SizedBox(height: Space.m),
-    ],
     _ConnectedSummary(connection: c),
   ];
 
@@ -334,38 +308,11 @@ class _ConnectScreenState extends State<ConnectScreen> {
   /// Repeats the attempt that failed – the same scanner, not the one last
   /// remembered – or null when it can't be repeated from here.
   VoidCallback? _retry(ConnectionController c) {
-    final d = c.details;
-    if (d == null) return null;
-    final Future<void> Function()? connect;
-    switch (d.kind) {
-      case TransportKind.bleElm327:
-        // Checks Bluetooth and its permission again on the way.
-        final device = SavedDevice(
-          kind: d.kind,
-          id: d.deviceId,
-          name: d.deviceName,
-        );
-        connect = () => c.connectSavedBle(device);
-      case TransportKind.wifiElm327:
-        final endpoint = d.endpoint ?? '';
-        final colon = endpoint.lastIndexOf(':');
-        final port = colon > 0
-            ? int.tryParse(endpoint.substring(colon + 1))
-            : null;
-        final host = colon > 0 ? endpoint.substring(0, colon) : '';
-        connect = port == null ? null : () => c.connectWifi(host, port);
-      case TransportKind.simulated:
-        final scenario = c.scenario;
-        connect = scenario == null ? null : () => c.connectSimulated(scenario);
-      case TransportKind.iq:
-        connect = null;
-    }
-    final again = connect;
-    if (again == null) return null;
+    if (c.lastTarget == null) return null;
     final discovery = context.read<DeviceDiscovery>();
     return () async {
       await discovery.stop();
-      await again();
+      await c.retryLast();
     };
   }
 
@@ -561,25 +508,18 @@ class _ConnectScreenState extends State<ConnectScreen> {
           ],
         ),
       ],
-      const SectionHeader(title: 'Other ways to connect'),
-      RowGroup(
-        children: [
-          ActionRow(
-            leading: const RowIcon(Icons.science_outlined),
-            title: 'Try the demo IQ',
-            subtitle: const Text(
-              'Simulated scanner and vehicle – clearly labelled.',
-            ),
-            onTap: _pickDemo,
-          ),
-          if (wifi)
+      if (wifi) ...[
+        const SectionHeader(title: 'Other ways to connect'),
+        RowGroup(
+          children: [
             ActionRow(
               leading: const RowIcon(Icons.wifi_rounded),
               title: 'Wi-Fi scanner (advanced)',
               onTap: _wifi,
             ),
-        ],
-      ),
+          ],
+        ),
+      ],
       const SizedBox(height: Space.l),
       const Disclosure(
         key: ValueKey('help'),
@@ -592,43 +532,22 @@ class _ConnectScreenState extends State<ConnectScreen> {
 }
 
 /// Shown instead of the scanner list when this device has no Bluetooth radio.
-/// The primary button is the first thing under the title.
-class _DemoHero extends StatelessWidget {
-  const _DemoHero({required this.onStart});
-  final VoidCallback onStart;
+class _NoBluetooth extends StatelessWidget {
+  const _NoBluetooth();
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.s),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const ConnectHero(title: 'Explore with the demo IQ'),
-          const SizedBox(height: Space.xl),
-          FilledButton.icon(
-            onPressed: onStart,
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: const Text('Try the demo IQ'),
-          ),
-          const SizedBox(height: Space.l),
-          Text(
-            kIsWeb
-                ? 'This browser can\'t use Bluetooth (Safari and all iPhone '
-                      'browsers can\'t). Open this link in Chrome or Edge on a '
-                      'computer or Android phone to connect a real scanner, or '
-                      'try everything with the demo.'
-                : 'Bluetooth isn\'t available on this device, so a real '
-                      'scanner can\'t connect here. Try everything with a '
-                      'simulated IQ and car.',
-            textAlign: TextAlign.center,
-            style: text.bodyMedium?.copyWith(color: BrandColors.muted),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.only(top: Space.s),
+    child: ConnectHero(
+      title: 'Bluetooth isn\'t available',
+      subtitle: kIsWeb
+          ? 'This browser can\'t use Bluetooth (Safari and all iPhone '
+                'browsers can\'t). Open this link in Chrome or Edge on a '
+                'computer or Android phone to connect a scanner.'
+          : 'This device has no Bluetooth, so a Bluetooth scanner can\'t '
+                'connect here. A Wi-Fi scanner still can.',
+    ),
+  );
 }
 
 /// A finished search that found no scanners: what to check, calmly.
@@ -659,60 +578,6 @@ class _NothingFound extends StatelessWidget {
   );
 }
 
-/// The demo scenarios, each a simulated car to explore the app with.
-class _DemoSheet extends StatelessWidget {
-  const _DemoSheet();
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(
-          Space.screen,
-          0,
-          Space.screen,
-          Space.l,
-        ),
-        children: [
-          Semantics(
-            header: true,
-            child: Text('Demo scenarios', style: text.titleLarge),
-          ),
-          const SizedBox(height: Space.s),
-          Text(
-            'Simulated data for exploring the app. Every screen will be '
-            'clearly marked as simulated.',
-            style: text.bodyMedium?.copyWith(color: BrandColors.muted),
-          ),
-          const SizedBox(height: Space.l),
-          RowGroup(
-            tone: CardTone.raised,
-            children: [
-              for (final sc in SimulationScenario.values)
-                ActionRow(
-                  leading: ExcludeSemantics(
-                    child: RowWell(
-                      child: Icon(
-                        scenarioIcon(sc),
-                        size: 20,
-                        color: BrandColors.lightGrey,
-                      ),
-                    ),
-                  ),
-                  title: sc.title,
-                  subtitle: Text(sc.description),
-                  onTap: () => Navigator.pop(context, sc),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 // -------------------------------------------------------------- connected
 
 class _ConnectedSummary extends StatelessWidget {
@@ -724,7 +589,6 @@ class _ConnectedSummary extends StatelessWidget {
     final c = connection;
     final d = c.details!;
     final s = c.session!;
-    final simulated = d.kind == TransportKind.simulated;
     final text = Theme.of(context).textTheme;
     final rows = [
       ('Scanner', s.identity?.banner ?? '—'),
@@ -740,17 +604,7 @@ class _ConnectedSummary extends StatelessWidget {
         children: [
           Row(
             children: [
-              ExcludeSemantics(
-                child: RowWell(
-                  child: simulated
-                      ? const Icon(
-                          Icons.science_outlined,
-                          size: 20,
-                          color: BrandColors.lightGrey,
-                        )
-                      : const MghMark(size: 22),
-                ),
-              ),
+              ExcludeSemantics(child: RowWell(child: MghMark(size: 22))),
               const SizedBox(width: Space.l),
               Expanded(
                 child: Column(
@@ -764,14 +618,10 @@ class _ConnectedSummary extends StatelessWidget {
                     ),
                     const SizedBox(height: Space.xs),
                     Pill(
-                      simulated
-                          ? 'Simulated'
-                          : (s.identity?.verifiedByBehaviour ?? false)
+                      (s.identity?.verifiedByBehaviour ?? false)
                           ? 'ELM327-compatible'
                           : 'Verified ELM327',
-                      color: simulated
-                          ? BrandColors.yellow
-                          : BrandColors.success,
+                      color: BrandColors.success,
                     ),
                   ],
                 ),

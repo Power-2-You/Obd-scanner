@@ -9,7 +9,7 @@ enum OdometerSource {
   /// Typed in, or taken from a logged service.
   manual,
 
-  /// Reported by the car through a real (never a simulated) scanner.
+  /// Reported by the car through the scanner.
   readFromCar,
 }
 

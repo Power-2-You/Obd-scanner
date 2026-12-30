@@ -8,8 +8,9 @@ import 'package:my_garage_hero_iq/device/discovered_device.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 import 'package:my_garage_hero_iq/transport/ble/ble_gateway.dart';
 import 'package:my_garage_hero_iq/transport/obd_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_elm327.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_elm327.dart';
+import '../support/simulator/simulated_transport.dart';
 
 import 'fake_ble.dart';
 
@@ -36,7 +37,7 @@ class _Radio extends FakeBleGateway {
   }
 }
 
-/// Records Wi-Fi and demo connects instead of opening them.
+/// Records Wi-Fi connects instead of opening them.
 class _Recorder extends ConnectionController {
   _Recorder(SettingsRepository settings)
     : super(
@@ -52,12 +53,6 @@ class _Recorder extends ConnectionController {
   Future<void> connectWifi(String host, int port) async {
     lastTarget = WifiTarget(host: host, port: port);
     made.add('wifi $host:$port');
-  }
-
-  @override
-  Future<void> connectSimulated(SimulationScenario s) async {
-    lastTarget = DemoTarget(s);
-    made.add('demo ${s.name}');
   }
 }
 
@@ -172,19 +167,11 @@ void main() {
     expect(c.isReady, isTrue);
   });
 
-  test('Wi-Fi and the demo are tried again on the same target', () async {
+  test('Wi-Fi is tried again on the same target', () async {
     final r = _Recorder(SettingsRepository(MemoryDocumentStore()));
     await r.connectWifi('192.168.0.10', 35000);
     expect(r.lastTarget!.name, '192.168.0.10:35000');
     await r.retryLast();
-    await r.connectSimulated(SimulationScenario.checkEngine);
-    expect(r.lastTarget!.name, 'Check-engine light on');
-    await r.retryLast();
-    expect(r.made, [
-      'wifi 192.168.0.10:35000',
-      'wifi 192.168.0.10:35000',
-      'demo checkEngine',
-      'demo checkEngine',
-    ]);
+    expect(r.made, ['wifi 192.168.0.10:35000', 'wifi 192.168.0.10:35000']);
   });
 }

@@ -15,11 +15,6 @@ class VehicleEditorScreen extends StatefulWidget {
   const VehicleEditorScreen({super.key, this.vehicle});
   final Vehicle? vehicle;
 
-  /// Shown instead of "Read VIN from vehicle" while the demo is connected.
-  static const demoVinNote =
-      'The demo scanner has no real VIN – type yours in from the windscreen '
-      'or registration papers.';
-
   static Future<void> open(BuildContext context, {Vehicle? vehicle}) =>
       Navigator.of(context).push(
         MaterialPageRoute(
@@ -57,8 +52,6 @@ class _VehicleEditorScreenState extends State<VehicleEditorScreen> {
 
   Future<void> _readVin() async {
     final connection = context.read<ConnectionController>();
-    // The demo's VIN belongs to no real car, so it never fills in one.
-    if (connection.isSimulated) return;
     final session = connection.session;
     if (session == null) return;
     setState(() {
@@ -137,8 +130,7 @@ class _VehicleEditorScreenState extends State<VehicleEditorScreen> {
   @override
   Widget build(BuildContext context) {
     final connection = context.watch<ConnectionController>();
-    final demo = connection.isReady && connection.isSimulated;
-    final canReadVin = connection.isReady && !connection.isSimulated;
+    final canReadVin = connection.isReady;
     final isNew = widget.vehicle == null;
     return Scaffold(
       appBar: AppBar(
@@ -227,10 +219,7 @@ class _VehicleEditorScreenState extends State<VehicleEditorScreen> {
                     'Your VIN is stored only on this phone and is hidden in '
                     'shared reports and logs.',
               ),
-              if (demo) ...[
-                const SizedBox(height: Space.s),
-                const InfoNote(text: VehicleEditorScreen.demoVinNote),
-              ] else if (canReadVin) ...[
+              if (canReadVin) ...[
                 const SizedBox(height: Space.s),
                 Align(
                   alignment: Alignment.centerLeft,

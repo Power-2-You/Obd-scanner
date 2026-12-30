@@ -63,10 +63,6 @@ class LatestBatteryTestSection extends StatelessWidget {
                       Text(summary.headline, style: text.titleMedium),
                       const SizedBox(height: Space.xs),
                       Text('Last test · $when', style: text.bodySmall),
-                      if (latest.simulated) ...[
-                        const SizedBox(height: Space.s),
-                        const Pill('Simulated', icon: Icons.science_outlined),
-                      ],
                     ],
                   ),
                 ),

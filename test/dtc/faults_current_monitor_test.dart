@@ -15,7 +15,9 @@ import 'package:my_garage_hero_iq/presentation/faults/fault_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/faults/faults_screen.dart';
 import 'package:my_garage_hero_iq/presentation/report/report_parts.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
+
 import 'package:my_garage_hero_iq/vehicle/vehicle_repository.dart';
 import 'package:provider/provider.dart';
 
@@ -207,7 +209,6 @@ void main() {
         DiagnosticReport(
           id: 'r',
           createdAt: DateTime(2026, 10, 27, 9),
-          dataOrigin: 'live',
           scannerName: 'IQ',
           faultScan: FaultScanState.complete,
           scannedAt: DateTime(2026, 10, 27, 9),

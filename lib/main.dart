@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 
 import 'app/app.dart';
 import 'app/app_services.dart';
-import 'app/preview_harness.dart';
 import 'core/telemetry/telemetry.dart';
 
 Future<void> main() async {
@@ -32,7 +31,6 @@ Future<void> main() async {
 
   final services = await AppServices.create();
   telemetry = services.telemetry;
-  await PreviewHarness.apply(services); // no-op outside web preview builds
 
   // Warm the shop (cached catalogue first, then a quiet refresh) once
   // onboarding is done – never before the person has seen the app.

@@ -38,7 +38,6 @@ class _Store extends MemoryDocumentStore {
 DiagnosticReport _report(String id, {int minute = 0}) => DiagnosticReport(
   id: id,
   createdAt: DateTime(2026, 10, 27, 9, minute),
-  dataOrigin: 'live',
   scannerName: 'IQ',
   storedCodes: const [
     DiagnosticTroubleCode(code: 'P0301', status: DtcStatus.stored),

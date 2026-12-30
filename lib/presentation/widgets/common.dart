@@ -167,58 +167,6 @@ class Pill extends StatelessWidget {
   }
 }
 
-/// Unmissable, but slim: one line saying the numbers on screen come from the
-/// built-in demo scanner. VoiceOver reads the full sentence.
-class SimulatedBanner extends StatelessWidget {
-  const SimulatedBanner({super.key, this.compact = false});
-  final bool compact;
-
-  /// What a screen reader announces, at any size.
-  static const spokenText =
-      'Simulated data from the built-in demo scanner, not a real vehicle.';
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      container: true,
-      excludeSemantics: true,
-      label: spokenText,
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsets.symmetric(
-          horizontal: Space.m,
-          vertical: compact ? 6 : 8,
-        ),
-        decoration: BoxDecoration(
-          color: BrandColors.yellow.withValues(alpha: 0.09),
-          borderRadius: BorderRadius.circular(Radii.chip),
-        ),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.science_outlined,
-              size: 15,
-              color: BrandColors.yellow,
-            ),
-            const SizedBox(width: Space.s),
-            Expanded(
-              child: Text(
-                compact
-                    ? 'Simulated data · demo scanner'
-                    : 'Simulated data · not from a real vehicle',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: BrandColors.yellow,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class InfoNote extends StatelessWidget {
   const InfoNote({
     super.key,

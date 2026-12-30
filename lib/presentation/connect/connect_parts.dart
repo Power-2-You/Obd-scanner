@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/telemetry/redactor.dart';
 import '../../device/connection_controller.dart';
 import '../../device/discovered_device.dart';
-import '../../transport/simulated/simulated_vehicle.dart';
 import '../account/legal_links.dart';
 import '../widgets/design_system.dart';
 
@@ -995,15 +994,3 @@ class QuietButton extends StatelessWidget {
     );
   }
 }
-
-/// A symbol for each demo scenario, so the list scans at a glance. Muted:
-/// the scenarios are choices, not statuses.
-IconData scenarioIcon(SimulationScenario s) => switch (s) {
-  SimulationScenario.healthyDriving => Icons.directions_car_rounded,
-  SimulationScenario.checkEngine => Icons.warning_amber_rounded,
-  SimulationScenario.multiModule => Icons.account_tree_rounded,
-  SimulationScenario.legacyIso9141 => Icons.history_rounded,
-  SimulationScenario.ignitionOff => Icons.key_off_rounded,
-  SimulationScenario.recentlyCleared => Icons.restart_alt_rounded,
-  SimulationScenario.turboDiesel => Icons.local_shipping_rounded,
-};

@@ -6,8 +6,9 @@ import 'package:my_garage_hero_iq/dtc/dtc.dart';
 import 'package:my_garage_hero_iq/dtc/fault_scan_controller.dart';
 import 'package:my_garage_hero_iq/obd/readiness.dart';
 import 'package:my_garage_hero_iq/presentation/faults/used_car_check.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_elm327.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_elm327.dart';
+import '../support/simulator/simulated_vehicle.dart';
 
 import '../obd/simulator_data_test.dart' show ready;
 import '../obd/test_support.dart';

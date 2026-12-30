@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/core/errors/app_exception.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
+
 import 'package:my_garage_hero_iq/vehicle/battery/battery_test_controller.dart';
 import 'package:my_garage_hero_iq/vehicle/battery/battery_test_store.dart';
 
@@ -37,7 +39,6 @@ BatteryTestResult _result(String id, String? vehicle, DateTime at) =>
     BatteryTestResult(
       id: id,
       testedAt: at,
-      simulated: false,
       vehicleId: vehicle,
       resting: const RestingReading(
         volts: 12.6,

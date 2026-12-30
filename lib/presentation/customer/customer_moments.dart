@@ -18,20 +18,20 @@ import 'register_product_screen.dart';
 ///
 /// There is one moment: the first time a real scanner connects, the app offers
 /// to register it (to save its details on this phone, when they would not
-/// reach My Garage Hero). It is never shown for the demo scanner, never during
+/// reach My Garage Hero). It is never shown during
 /// onboarding, never to someone who has already registered something, never
 /// twice, and not within three days of another prompt.
 class CustomerMoments extends StatefulWidget {
   const CustomerMoments({super.key, required this.child});
   final Widget child;
 
+  static const momentId = 'register_after_first_real_connect';
+
   @override
   State<CustomerMoments> createState() => _CustomerMomentsState();
 }
 
 class _CustomerMomentsState extends State<CustomerMoments> {
-  static const momentId = 'register_after_first_real_connect';
-
   ConnectionController? _connection;
   bool _routeIsCurrent = true;
 
@@ -66,7 +66,7 @@ class _CustomerMomentsState extends State<CustomerMoments> {
 
   void _onConnection() {
     final c = _connection;
-    if (c == null || !c.isReady || c.isSimulated) return;
+    if (c == null || !c.isReady) return;
     _pending = true;
     _consider();
   }
@@ -84,7 +84,7 @@ class _CustomerMomentsState extends State<CustomerMoments> {
       _pending = false;
       return;
     }
-    if (repo.hasSeenMoment(momentId) ||
+    if (repo.hasSeenMoment(CustomerMoments.momentId) ||
         repo.profile.hasProduct ||
         !repo.promptAllowed()) {
       _pending = false;
@@ -102,7 +102,7 @@ class _CustomerMomentsState extends State<CustomerMoments> {
     _beat = null;
     if (!mounted || _showing) return;
     final repo = readOptional<CustomerRepository>(context);
-    if (repo == null || repo.hasSeenMoment(momentId)) {
+    if (repo == null || repo.hasSeenMoment(CustomerMoments.momentId)) {
       _pending = false;
       return;
     }
@@ -111,7 +111,7 @@ class _CustomerMomentsState extends State<CustomerMoments> {
     _pending = false;
     _showing = true;
     // Recorded before it appears, so it can never be shown twice.
-    await repo.markMomentSeen(momentId);
+    await repo.markMomentSeen(CustomerMoments.momentId);
     if (!mounted) return;
     final register = await showModalBottomSheet<bool>(
       context: context,

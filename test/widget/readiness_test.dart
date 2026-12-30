@@ -14,7 +14,9 @@ import 'package:my_garage_hero_iq/presentation/faults/faults_screen.dart';
 import 'package:my_garage_hero_iq/presentation/faults/freeze_frame_card.dart';
 import 'package:my_garage_hero_iq/presentation/faults/readiness_card.dart';
 import 'package:my_garage_hero_iq/presentation/faults/used_car_check.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
+
 import 'package:provider/provider.dart';
 
 import '../obd/simulator_data_test.dart' show ready;

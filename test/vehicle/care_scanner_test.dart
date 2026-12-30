@@ -7,8 +7,7 @@ import 'package:my_garage_hero_iq/obd/live_data_controller.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 import 'package:my_garage_hero_iq/transport/obd_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
 import 'package:my_garage_hero_iq/vehicle/care/vehicle_care_repository.dart';
 import 'package:my_garage_hero_iq/vehicle/vehicle_repository.dart';
 
@@ -114,17 +113,6 @@ void main() {
       expect(p.source, OdometerSource.readFromCar);
       expect(p.odometerAt, now);
       expect(care.carCheck, isNull);
-    });
-
-    test('demo (simulated) data never touches the record', () async {
-      connection.set(
-        ConnectionPhase.ready,
-        link: SimulatedTransport(scenario: SimulationScenario.healthyDriving),
-      );
-      live.tick(48213.4);
-      await Future<void>.delayed(const Duration(milliseconds: 80));
-      expect(care.profileFor(active).odometerKm, isNull);
-      expect(store.careWrites, 0);
     });
 
     test(
@@ -244,7 +232,6 @@ void main() {
 
       await h.controller.connectBle(h.device);
       expect(h.controller.isReady, isTrue);
-      expect(h.controller.isSimulated, isFalse);
       live.start();
       final end = DateTime.now().add(const Duration(seconds: 30));
       while (care.profileFor(v.id).odometerKm == null &&

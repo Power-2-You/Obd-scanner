@@ -54,7 +54,6 @@ void main() {
   final checkEngine = GuideFacts(
     takenAt: now,
     connected: true,
-    simulated: true,
     scanState: FaultScanState.complete,
     scannedAt: scannedAt,
     stored: [code('P0420'), code('P0301')],
@@ -140,10 +139,10 @@ void main() {
       }
     });
 
-    test('code questions lead to connecting, or the demo', () {
+    test('code questions lead to connecting', () {
       final a = ask(GuideQuestion.codes, noScan);
       expect(a.headline, 'Codes not read yet');
-      expect(a.actions, [GuideAction.connect, GuideAction.demo]);
+      expect(a.actions, [GuideAction.connect]);
       final connected = GuideFacts(takenAt: now, connected: true);
       expect(ask(GuideQuestion.codes, connected).actions, [GuideAction.scan]);
     });
@@ -241,11 +240,7 @@ void main() {
       expect(a.headline, 'Inspect promptly');
       expect(a.tone, GuideTone.caution);
       expect(words(a), contains('P0301, P0302 · Inspect promptly'));
-      expect(a.basedOn, [
-        'Scan at 2:25\u00a0PM',
-        'Readings at 2:30\u00a0PM',
-        'Simulated data',
-      ]);
+      expect(a.basedOn, ['Scan at 2:25\u00a0PM', 'Readings at 2:30\u00a0PM']);
     });
 
     test('cost: explains what drives it and never invents a price', () {
@@ -397,15 +392,6 @@ void main() {
     final a = ask(GuideQuestion.readiness, f);
     expect(a.headline, 'Not reported');
     expect(a.tone, GuideTone.neutral);
-  });
-
-  test('simulated data is always labelled', () {
-    for (final a in MechanicGuide.answerAll(checkEngine)) {
-      expect(a.basedOn, contains('Simulated data'), reason: a.question.text);
-    }
-    for (final a in MechanicGuide.answerAll(healthy)) {
-      expect(a.basedOn, isNot(contains('Simulated data')));
-    }
   });
 
   test('a code in a question passed from another screen is found', () {

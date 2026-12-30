@@ -238,7 +238,6 @@ Future<AppServices> bootGarage(
 DiagnosticReport uteReport(DateTime now, {int daysAgo = 2}) => DiagnosticReport(
   id: 'report-ute-$daysAgo',
   createdAt: now.subtract(Duration(days: daysAgo)),
-  dataOrigin: 'live',
   scannerName: 'Boost N’ Inflate IQ',
   vehicleId: 'ute',
   vehicle: const {

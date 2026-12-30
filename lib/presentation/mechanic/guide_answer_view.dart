@@ -461,11 +461,6 @@ class _ActionButton extends StatelessWidget {
         'Connect My IQ',
         () => ConnectScreen.open(context),
       ),
-      GuideAction.demo => (
-        Icons.science_outlined,
-        'Try the demo IQ',
-        () => ConnectScreen.open(context, openDemo: true),
-      ),
       GuideAction.scan => (Icons.search_rounded, 'Scan for codes', faults.scan),
       GuideAction.report => (
         Icons.description_outlined,

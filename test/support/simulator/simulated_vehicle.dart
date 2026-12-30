@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
-import '../../obd/obd_protocol.dart';
+import 'package:my_garage_hero_iq/obd/obd_protocol.dart';
+
 import 'simulated_battery.dart';
 
 export 'simulated_battery.dart';
@@ -391,6 +392,9 @@ class SimulatedVehicle {
         clock: clock ?? _clock,
         engineRunning: reachable,
         ignitionOn: reachable,
+        onEnd: (t) {
+          if (identical(batteryTest, t)) endBatteryTest();
+        },
       );
 
   void endBatteryTest() => batteryTest = null;

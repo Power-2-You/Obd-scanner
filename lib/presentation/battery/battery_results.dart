@@ -38,10 +38,6 @@ class BatteryResultView extends StatelessWidget {
         Space.xxl,
       ),
       children: [
-        if (r.simulated) ...[
-          const SimulatedBanner(),
-          const SizedBox(height: Space.l),
-        ],
         Reveal(
           child: _Hero(result: r, summary: summary),
         ),
@@ -122,10 +118,6 @@ class _Hero extends StatelessWidget {
           car == null || car.isEmpty ? when : '$car · $when',
           style: text.bodySmall,
         ),
-        if (r.simulated) ...[
-          const SizedBox(height: Space.s),
-          const Pill('Simulated', icon: Icons.science_outlined),
-        ],
       ],
     );
     // Large text: the ring sits above the words rather than squeeze them.

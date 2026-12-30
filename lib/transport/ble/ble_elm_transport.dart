@@ -157,26 +157,6 @@ class BleElmTransport extends BaseTransport {
     setState(LinkState.connected);
   }
 
-  /// Connects, enumerates the GATT table and disconnects. Never writes.
-  /// Used by the developer screen to capture details of unknown hardware.
-  Future<List<GattServiceInfo>> inspectOnly({
-    Duration timeout = const Duration(seconds: 15),
-  }) async {
-    setState(LinkState.connecting);
-    try {
-      await gateway.connect(deviceId, timeout: timeout);
-      final services = await gateway.discoverServices(deviceId);
-      _details = _details.copyWith(gattServices: services);
-      final match = BleProfiles.match(services);
-      if (match.matched) {
-        _details = _details.copyWith(profileName: match.profile!.name);
-      }
-      return services;
-    } finally {
-      await _abort();
-    }
-  }
-
   @override
   Future<void> write(Uint8List data) async {
     final m = _match;

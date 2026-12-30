@@ -11,7 +11,9 @@ import 'package:my_garage_hero_iq/presentation/mechanic/mechanic_screen.dart';
 import 'package:my_garage_hero_iq/presentation/faults/fault_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/floating_nav.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
+
 import 'package:provider/provider.dart';
 
 import 'app_flow_test.dart' show boot, settle, shutdown;
@@ -75,7 +77,6 @@ void main() {
     expect(find.text('Mechanic guide'), findsOneWidget);
     expect(find.text('Get answers about your car'), findsOneWidget);
     expect(find.text('Connect My IQ'), findsOneWidget);
-    expect(find.text('Try the demo IQ'), findsOneWidget);
     for (final q in GuideQuestion.values) {
       await tester.ensureVisible(find.text(q.text));
       expect(find.text(q.text), findsOneWidget, reason: q.text);
@@ -94,22 +95,16 @@ void main() {
       findsOneWidget,
     );
 
-    // The demo is one tap away, for anyone without a scanner.
-    await tester.ensureVisible(find.text('Try the demo IQ').first);
-    await tester.pump();
-    await tester.tap(find.text('Try the demo IQ').first);
-    await settle(tester, steps: 10);
-    expect(find.text('Demo scenarios'), findsOneWidget);
     await shutdown(tester, s);
   });
 
-  testWidgets('a check-engine scan: plain answers from the codes, labelled '
-      'simulated', (tester) async {
+  testWidgets('a check-engine scan: plain answers from the codes', (
+    tester,
+  ) async {
     final s = await start(tester);
     await scanWith(tester, s, SimulationScenario.checkEngine);
     await openTab(tester);
 
-    expect(find.textContaining('Simulated data'), findsWidgets);
     expect(find.text('Your scan'), findsOneWidget);
     expect(find.text('Check-engine light'), findsOneWidget);
     expect(find.text('4 codes found'), findsOneWidget);
@@ -123,7 +118,6 @@ void main() {
     expect(find.text('P0420'), findsOneWidget);
     expect(find.text('When P0301 was stored'), findsOneWidget);
     expect(find.text(MechanicGuide.label), findsOneWidget);
-    expect(find.textContaining('Simulated data'), findsWidgets);
 
     await open(tester, 'Could this be expensive?');
     expect(find.textContaining('can’t price a repair'), findsOneWidget);

@@ -84,7 +84,7 @@ void main() {
 
     expect(find.text('Help & support'), findsOneWidget);
     expect(find.text('Opens our contact page in your browser'), findsOneWidget);
-    expect(find.text('Scanner diagnostics'), findsOneWidget);
+    expect(find.text('Connection log'), findsOneWidget);
     final row = find.ancestor(
       of: find.text('Help & support'),
       matching: find.byType(ListTile),
@@ -148,7 +148,7 @@ void main() {
       'Your profile',
       'Data & privacy',
       'Help & support',
-      'Scanner diagnostics',
+      'Connection log',
       'Shop My Garage Hero',
     ]) {
       final row = find.text(title);
@@ -180,7 +180,7 @@ void main() {
     account.dispose();
   });
 
-  testWidgets('Account › Scanner diagnostics opens the diagnostics screen', (
+  testWidgets('Account › Connection log opens the connection log', (
     tester,
   ) async {
     useView(tester, height: 2000);
@@ -196,7 +196,7 @@ void main() {
     AccountScreen.open(tester.element(find.byType(Scaffold).first));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
-    await tester.tap(find.text('Scanner diagnostics'));
+    await tester.tap(find.text('Connection log'));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(DeveloperScreen), findsOneWidget);

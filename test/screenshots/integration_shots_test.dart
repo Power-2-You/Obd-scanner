@@ -7,7 +7,9 @@ import 'package:my_garage_hero_iq/core/theme/app_theme.dart';
 import 'package:my_garage_hero_iq/presentation/account/privacy_screen.dart';
 import 'package:my_garage_hero_iq/presentation/garage/vehicle_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/garage/vehicle_editor_screen.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
+
 import 'package:my_garage_hero_iq/vehicle/battery/battery_test_result.dart';
 import 'package:my_garage_hero_iq/vehicle/care/vehicle_care_repository.dart';
 import 'package:provider/provider.dart';
@@ -75,30 +77,28 @@ void main() {
     return s;
   }
 
-  BatteryTestResult result(String vehicleId, {bool simulated = true}) =>
-      BatteryTestResult(
-        id: 'latest',
-        testedAt: DateTime.now().subtract(const Duration(days: 2)),
-        simulated: simulated,
-        vehicleId: vehicleId,
-        vehicleName: 'Work ute',
-        resting: const RestingReading(
-          volts: 12.6,
-          source: VoltageSource.port,
-          samples: 12,
-        ),
-        crank: const CrankReading(
-          lowest: 10.3,
-          dipSeen: true,
-          started: true,
-          samples: 60,
-        ),
-        charging: const ChargingReading(
-          volts: 14.1,
-          source: VoltageSource.port,
-          samples: 40,
-        ),
-      );
+  BatteryTestResult result(String vehicleId) => BatteryTestResult(
+    id: 'latest',
+    testedAt: DateTime.now().subtract(const Duration(days: 2)),
+    vehicleId: vehicleId,
+    vehicleName: 'Work ute',
+    resting: const RestingReading(
+      volts: 12.6,
+      source: VoltageSource.port,
+      samples: 12,
+    ),
+    crank: const CrankReading(
+      lowest: 10.3,
+      dipSeen: true,
+      started: true,
+      samples: 60,
+    ),
+    charging: const ChargingReading(
+      volts: 14.1,
+      source: VoltageSource.port,
+      samples: 40,
+    ),
+  );
 
   testWidgets('permanent codes: recently cleared car', (tester) async {
     final s = await scanned(tester, SimulationScenario.recentlyCleared);

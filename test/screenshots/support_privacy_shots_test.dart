@@ -231,7 +231,7 @@ void main() {
         const CustomerMoments(child: Scaffold(body: SizedBox.expand())),
         textScale: scale,
       );
-      first.connection.update(ready: true, demo: false);
+      first.connection.update(ready: true);
       await settle(tester, steps: 16);
       await captureScreen(tester, 'support-moment$suffix');
       await first.finish(tester);

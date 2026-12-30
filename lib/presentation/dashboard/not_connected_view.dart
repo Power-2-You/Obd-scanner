@@ -14,7 +14,7 @@ import '../report/report_screen.dart';
 import '../widgets/design_system.dart';
 
 /// The dashboard before a scanner is connected: one calm invitation to
-/// connect (or try the demo), the last saved scan, what is coming up for the
+/// connect, the last saved scan, what is coming up for the
 /// car, and a short preview of what live data will show.
 class NotConnectedView extends StatelessWidget {
   const NotConnectedView({super.key, required this.connection});
@@ -110,15 +110,6 @@ class _Hero extends StatelessWidget {
             onPressed: () => ConnectScreen.open(context),
             child: Text(busy ? 'View progress' : 'Connect My IQ'),
           ),
-          if (!busy) ...[
-            const SizedBox(height: Space.s),
-            // Anyone without a scanner (or a reviewer) can still look around.
-            TextButton(
-              onPressed: () => ConnectScreen.open(context, openDemo: true),
-              style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-              child: const Text('Try the demo IQ'),
-            ),
-          ],
         ],
       ),
     );
@@ -178,7 +169,6 @@ class _LastScan extends StatelessWidget {
             'Last scan, ${r.vehicleName}, $when',
             '$codes$light',
             if (score != null) 'health $score out of 100 at the time',
-            if (r.isSimulated) 'simulated',
           ].join(', '),
           hint: 'Opens the saved report',
           onTap: () => ReportScreen.openSaved(context, r),
@@ -211,10 +201,6 @@ class _LastScan extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text('$when · $codes$light', style: text.bodySmall),
-                      if (r.isSimulated) ...[
-                        const SizedBox(height: Space.xs),
-                        const Pill('Simulated'),
-                      ],
                     ],
                   ),
                 ),
