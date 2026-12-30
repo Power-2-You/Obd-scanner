@@ -1,75 +1,57 @@
 import 'package:flutter/material.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/telemetry/redactor.dart';
 import '../../device/connection_controller.dart';
 import '../../device/discovered_device.dart';
 import '../account/legal_links.dart';
 import '../widgets/design_system.dart';
 
-// The pieces of the connect flow: the IQ at the top, the checklist before
-// searching, device rows with signal and type, the connection steps, and the
-// help list. The screen itself (connect_screen.dart) decides which to show.
+// The pieces of the connect flow: the car's socket at the top, the three steps
+// before searching, device rows, the connection steps and the help list. The
+// screen itself (connect_screen.dart) decides which to show.
 
-/// The IQ calling out at the top of the screen. Its rings move while the app
-/// searches or connects (still under Reduce Motion); once connected it glows
-/// and carries a tick.
-class ConnectHero extends StatelessWidget {
-  const ConnectHero({
+/// What is happening now, under the car's OBD2 socket. The socket's pins
+/// sweep while the app searches and light up as the scanner connects.
+class ConnectHeader extends StatelessWidget {
+  const ConnectHeader({
     super.key,
-    required this.title,
+    this.title,
     this.subtitle,
-    this.moving = false,
-    this.connected = false,
-    this.size = 128,
+    this.lit = 0,
+    this.busy = false,
+    this.portWidth = 280,
   });
 
-  final String title;
+  final String? title;
   final String? subtitle;
-  final bool moving;
-  final bool connected;
-  final double size;
+  final double lit;
+  final bool busy;
+  final double portWidth;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ExcludeSemantics(
-          child: SizedBox.square(
-            dimension: size,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                ObdPort(width: size, lit: connected ? 1 : 0, busy: moving),
-                Positioned(
-                  right: size * 0.2,
-                  bottom: size * 0.17,
-                  child: AnimatedScale(
-                    scale: connected ? 1 : 0,
-                    duration: Motion.of(context, Motion.base),
-                    curve: Motion.pop,
-                    child: const _ConnectedBadge(),
-                  ),
-                ),
-              ],
-            ),
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: Space.m),
+            child: ObdPort(width: portWidth, lit: lit, busy: busy),
           ),
         ),
-        const SizedBox(height: Space.l),
-        Semantics(
-          header: true,
-          liveRegion: true,
-          child: Text(
-            title,
-            textAlign: TextAlign.center,
-            style: text.headlineSmall,
+        const SizedBox(height: Space.m),
+        if (title != null)
+          Semantics(
+            header: true,
+            liveRegion: true,
+            child: Text(title!, style: text.headlineSmall),
           ),
-        ),
         if (subtitle != null) ...[
-          const SizedBox(height: Space.s),
+          const SizedBox(height: Space.xs),
           Text(
             subtitle!,
-            textAlign: TextAlign.center,
             style: text.bodyMedium?.copyWith(color: AppColors.muted),
           ),
         ],
@@ -78,100 +60,68 @@ class ConnectHero extends StatelessWidget {
   }
 }
 
-class _ConnectedBadge extends StatelessWidget {
-  const _ConnectedBadge();
+/// What to do, in order: a plain numbered list. Read as one sentence by
+/// VoiceOver.
+class ConnectSteps extends StatelessWidget {
+  const ConnectSteps({super.key, this.wifiOnly = false});
 
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 30,
-    height: 30,
-    decoration: BoxDecoration(
-      color: AppColors.success,
-      shape: BoxShape.circle,
-      border: Border.all(color: AppColors.onAccent, width: 3),
-    ),
-    child: const Icon(Icons.check_rounded, size: 17, color: AppColors.onAccent),
+  /// No Bluetooth here, so the last step is to join a Wi-Fi scanner.
+  final bool wifiOnly;
+
+  static const _plugIn = (
+    'Plug the scanner in',
+    'Park first. Push it in until it sits firmly.',
   );
-}
-
-/// What to do before searching: three numbered steps joined by a thin line,
-/// like a pairing guide. With large text or on a narrow phone they become a
-/// list.
-class BeforeYouStart extends StatelessWidget {
-  const BeforeYouStart({super.key});
-
-  static const steps = [
-    'Park, handbrake on',
-    'Plug in the scanner',
-    'Turn the ignition on',
-  ];
+  static const _ignition = ('Turn the ignition on', 'The engine can stay off.');
+  static const _choose = (
+    'Choose your scanner',
+    'Search below, then tap it in the list.',
+  );
+  static const _join = (
+    'Join the scanner’s Wi-Fi',
+    'In your phone’s Settings, then come back here.',
+  );
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final label = text.bodySmall?.copyWith(color: AppColors.body);
+    final steps = [_plugIn, _ignition, wifiOnly ? _join : _choose];
     return Semantics(
       container: true,
-      label:
-          'Before you search: '
-          '${steps.indexed.map((e) => '${e.$1 + 1}. ${e.$2}').join('. ')}.',
+      label: steps.indexed
+          .map((e) => 'Step ${e.$1 + 1}. ${e.$2.$1}. ${e.$2.$2}')
+          .join(' '),
       excludeSemantics: true,
-      child: MghCard(
-        padding: const EdgeInsets.fromLTRB(Space.m, Space.l, Space.m, Space.l),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final across =
-                box.maxWidth >= 280 &&
-                MediaQuery.textScalerOf(context).scale(1) <= 1.3;
-            if (!across) {
-              return Column(
+      child: Column(
+        children: [
+          for (final (i, (title, detail)) in steps.indexed) ...[
+            if (i > 0) const Divider(height: 1, indent: 40),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: Space.m),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final (i, step) in steps.indexed) ...[
-                    if (i > 0) const SizedBox(height: Space.m),
-                    Row(
+                  _StepNumber(i + 1),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _StepNumber(i + 1),
-                        const SizedBox(width: Space.m),
-                        Expanded(child: Text(step, style: label)),
+                        Text(
+                          title,
+                          style: text.titleMedium?.copyWith(
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(detail, style: text.bodySmall),
                       ],
                     ),
-                  ],
+                  ),
                 ],
-              );
-            }
-            return Stack(
-              children: [
-                // The line that joins the numbers, behind them.
-                Positioned(
-                  left: box.maxWidth / 6,
-                  right: box.maxWidth / 6,
-                  top: _StepNumber.size / 2,
-                  child: Container(height: 1, color: AppColors.track),
-                ),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final (i, step) in steps.indexed)
-                      Expanded(
-                        child: Column(
-                          children: [
-                            _StepNumber(i + 1),
-                            const SizedBox(height: Space.s),
-                            Text(
-                              step,
-                              textAlign: TextAlign.center,
-                              style: label,
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            );
-          },
-        ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -181,106 +131,42 @@ class _StepNumber extends StatelessWidget {
   const _StepNumber(this.number);
   final int number;
 
-  static const size = 26.0;
-
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: DecoratedBox(
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColors.surfaceRaised,
-      ),
-      child: Center(
-        child: MediaQuery.withNoTextScaling(
-          child: Text(
-            '$number',
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              color: AppColors.ink,
-              fontWeight: FontWeight.w600,
-              fontFeatures: AppTheme.tabular,
-            ),
-          ),
-        ),
+  Widget build(BuildContext context) => SizedBox(
+    width: 40,
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.4,
+      child: Text(
+        '$number',
+        style: Theme.of(context).textTheme
+            .numeral(26, color: AppColors.ink)
+            .copyWith(height: 1),
       ),
     ),
   );
 }
 
-/// "Searching" with a breathing dot, beside the nearby-scanners heading.
-class SearchingLabel extends StatelessWidget {
-  const SearchingLabel({super.key});
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const LiveDot(),
-      const SizedBox(width: Space.s),
-      Text('Searching', style: Theme.of(context).textTheme.labelMedium),
-    ],
-  );
-}
-
-/// A round raised well for a row's symbol.
-class RowWell extends StatelessWidget {
-  const RowWell({super.key, required this.child, this.size = 40});
-  final Widget child;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: size,
-    child: CustomPaint(
-      foregroundPainter: HairlinePainter(
-        borderRadius: BorderRadius.circular(size / 2),
-      ),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          color: AppColors.surfaceRaised,
-        ),
-        child: Center(child: child),
-      ),
-    ),
-  );
-}
-
-/// A row's symbol: a muted icon in a [RowWell].
-class RowIcon extends StatelessWidget {
-  const RowIcon(this.icon, {super.key});
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) =>
-      RowWell(child: Icon(icon, size: 20, color: AppColors.body));
-}
-
-/// Rows on one card, separated by hairlines that start after the symbol.
+/// Rows on one white sheet, separated by hairlines.
 class RowGroup extends StatelessWidget {
-  const RowGroup({super.key, required this.children, this.tone});
+  const RowGroup({super.key, required this.children});
   final List<Widget> children;
-  final CardTone? tone;
 
   @override
-  Widget build(BuildContext context) {
-    return MghCard(
-      tone: tone ?? CardTone.base,
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) const Divider(height: 1, indent: 72, endIndent: Space.l),
-            children[i],
-          ],
+  Widget build(BuildContext context) => MghCard(
+    padding: EdgeInsets.zero,
+    child: Column(
+      children: [
+        for (final (i, child) in children.indexed) ...[
+          if (i > 0) const Divider(height: 1, indent: 52),
+          child,
         ],
-      ),
-    );
-  }
+      ],
+    ),
+  );
 }
 
-/// One tappable row: symbol, title, optional second line, and something on
-/// the right (signal, a chevron). At least 64 pt tall.
+/// One tappable row: icon, title, optional second line, and something on the
+/// right (signal, a chevron). At least 56 pt tall.
 class ActionRow extends StatelessWidget {
   const ActionRow({
     super.key,
@@ -293,6 +179,7 @@ class ActionRow extends StatelessWidget {
       horizontal: Space.l,
       vertical: Space.m,
     ),
+    this.titleStyle,
   });
 
   final String title;
@@ -301,6 +188,7 @@ class ActionRow extends StatelessWidget {
   final Widget? leading;
   final Widget? trailing;
   final EdgeInsetsGeometry padding;
+  final TextStyle? titleStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -314,14 +202,14 @@ class ActionRow extends StatelessWidget {
             onTap();
           },
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 64),
+            constraints: const BoxConstraints(minHeight: 56),
             child: Padding(
               padding: padding,
               child: Row(
                 children: [
                   if (leading != null) ...[
-                    leading!,
-                    const SizedBox(width: Space.l),
+                    ExcludeSemantics(child: leading!),
+                    const SizedBox(width: Space.m),
                   ],
                   Expanded(
                     child: Column(
@@ -330,9 +218,9 @@ class ActionRow extends StatelessWidget {
                       children: [
                         Text(
                           title,
-                          style: text.titleMedium?.copyWith(
-                            color: AppColors.ink,
-                          ),
+                          style:
+                              titleStyle ??
+                              text.titleMedium?.copyWith(color: AppColors.ink),
                         ),
                         if (subtitle != null) ...[
                           const SizedBox(height: 2),
@@ -366,66 +254,47 @@ class RowChevron extends StatelessWidget {
       const Icon(Icons.chevron_right_rounded, color: AppColors.faint);
 }
 
-/// A nearby Bluetooth device: what kind it is, how strong its signal is, and
-/// its shortened ID.
+/// A nearby Bluetooth device: its name, whether it looks like a scanner, and
+/// how strong its signal is. Every scanner looks the same here, whoever
+/// made it.
 class DeviceRow extends StatelessWidget {
-  const DeviceRow({super.key, required this.device, required this.onTap});
+  const DeviceRow({
+    super.key,
+    required this.device,
+    required this.onTap,
+    this.showId = false,
+  });
   final DiscoveredDevice device;
   final VoidCallback onTap;
+
+  /// Adds the shortened ID, to tell two devices with the same name apart.
+  final bool showId;
 
   @override
   Widget build(BuildContext context) {
     final kind = device.compatibility;
-    final (Widget symbol, Color? dot) = switch (kind) {
-      DeviceCompatibility.iq => (const MghMark(size: 22), AppColors.success),
-      DeviceCompatibility.documentedProfile => (
-        const Icon(
-          Icons.electrical_services_rounded,
-          size: 20,
-          color: AppColors.body,
-        ),
-        AppColors.success,
-      ),
-      DeviceCompatibility.likelyScanner => (
-        const Icon(
-          Icons.electrical_services_rounded,
-          size: 20,
-          color: AppColors.body,
-        ),
-        null,
-      ),
-      DeviceCompatibility.unknown => (
-        const Icon(Icons.bluetooth_rounded, size: 20, color: AppColors.muted),
-        null,
-      ),
-    };
     // With large text the signal moves under the name, so the name keeps
     // the width it needs.
     final roomy = MediaQuery.textScalerOf(context).scale(1) <= 1.5;
     final signal = SignalBars(bars: device.signalBars, rssi: device.rssi);
     return ActionRow(
-      leading: ExcludeSemantics(child: RowWell(child: symbol)),
+      leading: kind == DeviceCompatibility.unknown
+          ? const Icon(
+              Icons.bluetooth_rounded,
+              size: 22,
+              color: AppColors.muted,
+            )
+          : const Icon(
+              Icons.electrical_services_rounded,
+              size: 22,
+              color: AppColors.ink,
+            ),
       title: device.name,
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (dot != null) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 5),
-                  child: StatusDot(color: dot),
-                ),
-                const SizedBox(width: 6),
-              ],
-              Expanded(
-                child: Text(
-                  '${kind.label} · ID ${Redactor.deviceId(device.id)}',
-                ),
-              ),
-            ],
-          ),
+          Text(kind.label),
+          if (showId) Text('ID ${Redactor.deviceId(device.id)}'),
           if (!roomy) ...[const SizedBox(height: Space.xs), signal],
         ],
       ),
@@ -496,14 +365,14 @@ class ScanSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Looking for your IQ',
+      label: 'Looking for scanners',
       child: const ExcludeSemantics(
         child: Padding(
           padding: EdgeInsets.all(Space.l),
           child: Row(
             children: [
-              Shimmer(width: 40, height: 40, radius: 20),
-              SizedBox(width: Space.l),
+              Shimmer(width: 22, height: 22, radius: 6),
+              SizedBox(width: Space.m),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -522,8 +391,8 @@ class ScanSkeleton extends StatelessWidget {
 
 // ----------------------------------------------------------------- progress
 
-/// The connection's progress: which scanner, a bar for how far along it is,
-/// and each step with its state.
+/// The connection's progress in words: what is happening, with which scanner,
+/// what went wrong if it stopped, and each step with its state.
 class ConnectionProgress extends StatelessWidget {
   const ConnectionProgress({
     super.key,
@@ -537,64 +406,29 @@ class ConnectionProgress extends StatelessWidget {
   final String status;
   final List<ConnectionStep> steps;
 
-  /// The error, under the steps.
+  /// What went wrong, above the steps.
   final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final done = steps.where((s) => s.state == ProgressState.done).length;
-    final failed = steps.any((s) => s.state == ProgressState.failed);
-    final running = steps.any((s) => s.state == ProgressState.running);
-    // The step under way (or the one that failed) counts as half done.
-    final fraction = steps.isEmpty
-        ? 0.0
-        : (done + (running || failed ? 0.5 : 0)) / steps.length;
-    return MghCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const ExcludeSemantics(
-                child: RowIcon(Icons.electrical_services_rounded),
-              ),
-              const SizedBox(width: Space.l),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      deviceName ?? 'Scanner',
-                      style: text.titleMedium?.copyWith(color: AppColors.ink),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '$status · step ${(done + (running || failed ? 1 : 0)).clamp(1, steps.isEmpty ? 1 : steps.length)} of ${steps.length}',
-                      style: text.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: Space.l),
-          ExcludeSemantics(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: fraction),
-              duration: Motion.of(context, Motion.base),
-              curve: Motion.enter,
-              builder: (_, v, _) => LinearProgressIndicator(
-                value: v,
-                color: failed ? AppColors.danger : AppColors.accent,
-              ),
-            ),
-          ),
-          const SizedBox(height: Space.xl),
-          StepList(steps: steps),
-          if (footer != null) ...[const SizedBox(height: Space.l), footer!],
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          liveRegion: true,
+          child: Text(status, style: text.headlineSmall),
+        ),
+        const SizedBox(height: Space.xs),
+        Text(
+          deviceName ?? 'Scanner',
+          style: text.bodyMedium?.copyWith(color: AppColors.muted),
+        ),
+        if (footer != null) ...[const SizedBox(height: Space.m), footer!],
+        const SizedBox(height: Space.xl),
+        StepList(steps: steps),
+      ],
     );
   }
 }
@@ -679,8 +513,6 @@ class _StepRow extends StatelessWidget {
                         color: pending ? AppColors.muted : AppColors.ink,
                       ),
                     ),
-                    if (step.detail != null && step.state == ProgressState.done)
-                      Text(step.detail!, style: text.bodySmall),
                   ],
                 ),
               ),
@@ -763,92 +595,75 @@ class _Mark extends StatelessWidget {
 
 const _tips = [
   (
-    Icons.key_rounded,
-    'Ignition on',
-    'Most cars only answer diagnostic requests with the ignition on or the '
-        'engine running. Stay parked with the handbrake on.',
+    'Check the ignition is on',
+    'Most cars only answer a scanner with the ignition on or the engine '
+        'running. Stay parked with the handbrake on.',
   ),
   (
-    Icons.power_rounded,
-    'Firmly connected',
-    'The OBD⁠-⁠II port is usually under the dashboard near the '
-        'steering column. Make sure the scanner\'s connector is pushed fully '
-        'in.',
+    'Push the scanner all the way in',
+    'The socket is usually under the dash, near the steering column. A loose '
+        'plug can still light up.',
   ),
   (
-    Icons.apps_rounded,
-    'Close other apps',
-    'Bluetooth scanners accept one connection at a time. Fully close Mini '
-        'OBDII or any other OBD app.',
+    'Close other scanner apps',
+    'A scanner talks to one app at a time. Fully close any other OBD2 app.',
   ),
   (
-    Icons.bluetooth_disabled_rounded,
-    'Don\'t pair in Settings',
-    'Bluetooth LE scanners connect from inside the app – they do not need '
-        'pairing in iOS Settings.',
+    'Don’t pair it in Settings',
+    'Bluetooth LE scanners connect here in the app, not in your phone’s '
+        'Bluetooth settings.',
   ),
   (
-    Icons.lock_open_rounded,
-    'Bluetooth permission',
-    'If nothing appears, check Settings › Garage Hero IQ › Bluetooth is '
-        'allowed.',
+    'Check Bluetooth is allowed',
+    'If nothing appears, check Settings › ${AppConfig.displayName} › '
+        'Bluetooth is turned on.',
   ),
   (
-    Icons.restart_alt_rounded,
-    'Power cycle',
-    'Unplug the scanner for 10 seconds, plug it back in, then search again.',
+    'Restart the scanner',
+    'Unplug it for 10 seconds, plug it back in, then search again.',
   ),
 ];
 
-/// What to try when the scanner will not connect, one card of short tips,
-/// ending with a way to reach a person.
+/// What to try when the scanner will not connect, ending with a way to reach
+/// a person.
 class ConnectTips extends StatelessWidget {
   const ConnectTips({super.key});
 
   @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (title, body) in _tips) _Tip(title, body),
+      const _StillStuck(),
+    ],
+  );
+}
+
+class _Tip extends StatelessWidget {
+  const _Tip(this.title, this.body);
+  final String title;
+  final String body;
+
+  @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return MghCard(
-      padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.s),
-      child: Column(
-        children: [
-          for (final (i, (icon, title, body)) in _tips.indexed) ...[
-            if (i > 0) const Divider(height: 1, indent: 36),
-            MergeSemantics(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: Space.m),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 1),
-                      child: Icon(icon, size: 20, color: AppColors.muted),
-                    ),
-                    const SizedBox(width: Space.l),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: text.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(body, style: text.bodySmall),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.s),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: text.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
               ),
             ),
+            const SizedBox(height: 2),
+            Text(body, style: text.bodySmall),
           ],
-          const Divider(height: 1, indent: 36),
-          const _StillStuck(),
-        ],
+        ),
       ),
     );
   }
@@ -860,113 +675,84 @@ class _StillStuck extends StatelessWidget {
   const _StillStuck();
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return MergeSemantics(
-      child: Semantics(
-        link: true,
-        hint: 'Opens in your browser',
-        child: InkWell(
-          onTap: () {
-            Haptics.tap();
-            LegalLinks.open(LegalLinks.support);
-          },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 44),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.m),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 1),
-                    child: Icon(
-                      Icons.support_agent_outlined,
-                      size: 20,
-                      color: AppColors.muted,
-                    ),
-                  ),
-                  const SizedBox(width: Space.l),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Still stuck? Contact us',
-                          style: text.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          'Our contact page opens in your browser.',
-                          style: text.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: Space.s),
-                  const Padding(
-                    padding: EdgeInsets.only(top: 2),
-                    child: Icon(
-                      Icons.north_east_rounded,
-                      size: 16,
-                      color: AppColors.muted,
-                    ),
-                  ),
-                ],
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Semantics(
+      link: true,
+      hint: 'Opens in your browser',
+      child: InkWell(
+        onTap: () {
+          Haptics.tap();
+          LegalLinks.open(LegalLinks.support);
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: const Row(
+            children: [
+              Expanded(
+                child: _Tip(
+                  'Still stuck? Contact us',
+                  'Our contact page opens in your browser.',
+                ),
               ),
-            ),
+              SizedBox(width: Space.s),
+              Icon(Icons.north_east_rounded, size: 18, color: AppColors.muted),
+            ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
-/// A collapsed section: one quiet heading that opens to reveal its content.
+/// A collapsed section: one quiet row that opens to reveal its content.
 class Disclosure extends StatelessWidget {
   const Disclosure({
     super.key,
     required this.title,
     required this.children,
-    this.icon,
     this.initiallyExpanded = false,
   });
   final String title;
-  final IconData? icon;
   final List<Widget> children;
 
   /// Starts open, when what it holds is what the person needs next.
   final bool initiallyExpanded;
 
   @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        tilePadding: const EdgeInsets.symmetric(horizontal: 4),
-        childrenPadding: const EdgeInsets.only(bottom: Space.s),
-        shape: const Border(),
-        collapsedShape: const Border(),
-        iconColor: AppColors.muted,
-        collapsedIconColor: AppColors.muted,
-        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-        initiallyExpanded: initiallyExpanded,
-        leading: icon == null
-            ? null
-            : Icon(icon, size: 20, color: AppColors.muted),
-        minTileHeight: 48,
-        title: Text(
-          title,
-          style: text.titleSmall?.copyWith(color: AppColors.muted),
-        ),
-        children: children,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ExpansionTile(
+    tilePadding: EdgeInsets.zero,
+    childrenPadding: const EdgeInsets.only(bottom: Space.m),
+    shape: const Border(),
+    collapsedShape: const Border(),
+    iconColor: AppColors.muted,
+    collapsedIconColor: AppColors.muted,
+    expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
+    initiallyExpanded: initiallyExpanded,
+    minTileHeight: 52,
+    title: Text(title, style: quietRowStyle(context)),
+    children: children,
+  );
+}
+
+/// How the quiet rows at the foot of the screen are written.
+TextStyle? quietRowStyle(BuildContext context) =>
+    Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: AppColors.body, fontWeight: FontWeight.w500);
+
+/// A quiet row at the foot of the screen that does something.
+class QuietRow extends StatelessWidget {
+  const QuietRow({super.key, required this.title, required this.onTap});
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ActionRow(
+    title: title,
+    titleStyle: quietRowStyle(context),
+    trailing: null,
+    padding: const EdgeInsets.symmetric(vertical: Space.m),
+    onTap: onTap,
+  );
 }
 
 /// A full-width, low-emphasis text action.

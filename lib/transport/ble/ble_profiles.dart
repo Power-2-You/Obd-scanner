@@ -62,7 +62,7 @@ class BleProfiles {
 
   /// Profiles documented in the open-source SwiftOBD2 library that the
   /// referenced SwiftOBD2App uses on iOS. None of these has been confirmed on
-  /// the Boost N' Inflate IQ yet.
+  /// our own scanner yet.
   static const List<BleSerialProfile> documented = [
     BleSerialProfile(
       id: 'fff0',

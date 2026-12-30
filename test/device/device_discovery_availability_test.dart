@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:my_garage_hero_iq/core/config/app_config.dart';
 import 'package:my_garage_hero_iq/core/telemetry/diagnostic_log.dart';
 import 'package:my_garage_hero_iq/device/bluetooth_status.dart';
 import 'package:my_garage_hero_iq/device/device_discovery.dart';
@@ -124,11 +125,12 @@ void main() {
   );
 
   test('Settings paths use the home-screen name iOS lists', () {
-    expect(bluetoothPermissionMessage, contains('Settings › Garage Hero IQ'));
+    expect(bluetoothPermissionMessage, contains('Settings › OBD2 Scanner'));
     expect(
       bluetoothBlockedMessage(BleAvailability.unauthorized),
-      contains('Settings › Garage Hero IQ'),
+      contains('Settings › OBD2 Scanner'),
     );
-    expect(bluetoothPermissionMessage, isNot(contains('My Garage Hero IQ')));
+    expect(AppConfig.displayName, 'OBD2 Scanner');
+    expect(bluetoothPermissionMessage, isNot(contains('Garage Hero')));
   });
 }

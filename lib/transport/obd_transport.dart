@@ -10,8 +10,8 @@ enum TransportKind {
   /// ELM327-compatible adapter over Wi-Fi TCP.
   wifiElm327('Wi-Fi TCP (ELM327)'),
 
-  /// Boost N' Inflate IQ specific adapter – pending protocol verification.
-  iq('Boost N\' Inflate IQ adapter');
+  /// Our own scanner's adapter – pending protocol verification.
+  iq('OBD2 scanner adapter');
 
   const TransportKind(this.label);
   final String label;

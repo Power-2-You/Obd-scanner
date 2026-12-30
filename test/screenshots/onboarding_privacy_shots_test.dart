@@ -38,10 +38,8 @@ void main() {
       );
       await tester.pumpWidget(MghApp(services: s));
       await settle(tester, steps: 4);
-      for (var i = 0; i < 2; i++) {
-        await tester.tap(find.text('Continue'));
-        await settle(tester, steps: 8);
-      }
+      await tester.tap(find.text('Continue'));
+      await settle(tester, steps: 8);
       await tester.drag(find.byType(Scrollable).last, const Offset(0, -900));
       await settle(tester, steps: 8);
       await captureScreen(tester, 'onboarding-privacy-offline$suffix');

@@ -7,6 +7,7 @@ import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
 import 'package:my_garage_hero_iq/presentation/customer/customer_moments.dart';
+import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/gauges.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 import 'package:my_garage_hero_iq/transport/ble/ble_gateway.dart';
@@ -87,20 +88,20 @@ Future<void> shutdown(WidgetTester tester, AppServices s) async {
 }
 
 void main() {
-  testWidgets('onboarding → connect → live RPM on the dashboard', (
+  testWidgets('onboarding → connect → live RPM on the Live data tab', (
     tester,
   ) async {
     final s = await boot(tester);
-    expect(find.text('Your IQ just got smarter.'), findsOneWidget);
+    expect(find.text('Read, diagnose and clear fault codes'), findsOneWidget);
 
-    await tester.tap(find.text('Skip intro'));
+    await tester.tap(find.text('Continue'));
     await settle(tester, steps: 5);
     expect(find.text('Allow Bluetooth'), findsOneWidget);
-    await tester.tap(find.text('Connect My IQ'));
+    await tester.tap(find.text('Connect scanner'));
     await settle(tester, steps: 8);
 
     // Connect screen opened from onboarding.
-    expect(find.text('Connect your IQ'), findsOneWidget);
+    expect(find.text('Connect your OBD2 scanner'), findsOneWidget);
     unawaited(s.connection.connectSimulated(SimulationScenario.healthyDriving));
     await settle(tester, steps: 30);
 
@@ -114,9 +115,11 @@ void main() {
     await tester.ensureVisible(find.text('Done'));
     await tester.pump();
     await tester.tap(find.text('Done'));
+    await settle(tester, steps: 10);
+    await tester.tap(find.text(HomeTabs.labels[HomeTabs.live]).last);
     await settle(tester, steps: 30);
 
-    // Dashboard: live RPM gauge. ("Engine" is also a
+    // Live data: the RPM gauge. ("Engine" is also a
     // filter chip and a section further down, so look for the dial itself.)
     expect(
       find.byWidgetPredicate((w) => w is ArcGauge && w.label == 'Engine'),

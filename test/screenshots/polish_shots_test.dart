@@ -10,25 +10,30 @@ import 'package:my_garage_hero_iq/account/auth_service.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/core/errors/app_exception.dart';
+import 'package:my_garage_hero_iq/core/settings/settings_repository.dart';
+import 'package:my_garage_hero_iq/device/connection_controller.dart';
 import 'package:my_garage_hero_iq/presentation/connect/connect_screen.dart';
 import 'package:my_garage_hero_iq/presentation/customer/customer_profile_screen.dart';
 import 'package:my_garage_hero_iq/presentation/customer/profile_nudge.dart';
 import 'package:my_garage_hero_iq/presentation/customer/register_product_screen.dart';
 import 'package:my_garage_hero_iq/presentation/developer/developer_screen.dart';
+import 'package:my_garage_hero_iq/presentation/shop/shop_screen.dart';
 import 'package:my_garage_hero_iq/shop/product.dart';
 import 'package:my_garage_hero_iq/shop/shop_service.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 import 'package:my_garage_hero_iq/transport/ble/ble_gateway.dart';
+import 'package:my_garage_hero_iq/transport/obd_transport.dart';
 
 import '../support/simulator/simulated_transport.dart';
 
 import 'package:provider/provider.dart';
 
+import '../transport/fake_ble.dart';
 import '../widget/app_flow_test.dart' show NoRadioGateway, settle, shutdown;
 import '../widget/customer_ui_support.dart';
 import 'screenshot_support.dart';
 
-/// Renders onboarding, connect, shop, the customer screens and the splash to
+/// Renders onboarding, connect, shop, and the customer screens to
 /// build/screenshots/polish-*.png (see screenshot_support.dart). Skipped
 /// unless --dart-define=SCREENSHOTS=true.
 void main() {
@@ -51,14 +56,13 @@ void main() {
     WidgetTester tester, {
     BleGateway? gateway,
     ShopService? shop,
-    bool splash = false,
   }) async {
     final s = await AppServices.create(
       store: MemoryDocumentStore(),
       gateway: gateway ?? NoRadioGateway(),
       shopService: shop ?? _FixtureShop(),
     );
-    await tester.pumpWidget(MghApp(services: s, showSplash: splash));
+    await tester.pumpWidget(MghApp(services: s));
     await tester.pump();
     return s;
   }
@@ -86,12 +90,9 @@ void main() {
     await settle(tester, steps: 12);
     await letImagesLoad(tester);
     await captureScreen(tester, '$prefix-1');
-    for (var page = 2; page <= 4; page++) {
-      await tester.tap(find.text('Continue'));
-      await settle(tester, steps: 12);
-      await letImagesLoad(tester);
-      await captureScreen(tester, '$prefix-$page');
-    }
+    await tester.tap(find.text('Continue'));
+    await settle(tester, steps: 12);
+    await captureScreen(tester, '$prefix-2');
   }
 
   testWidgets('onboarding', (tester) async {
@@ -116,17 +117,6 @@ void main() {
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 
-  testWidgets('splash', (tester) async {
-    phone(tester);
-    final s = await start(tester, splash: true);
-    await tester.pump(const Duration(milliseconds: 700));
-    await captureScreen(tester, 'polish-splash-mid');
-    await tester.pump(const Duration(milliseconds: 1250));
-    await captureScreen(tester, 'polish-splash-end');
-    await settle(tester, steps: 12);
-    await shutdown(tester, s);
-  }, skip: skipScreenshots);
-
   testWidgets('connect: search, devices, progress, help', (tester) async {
     phone(tester);
     final radio = _ShotRadio();
@@ -139,7 +129,7 @@ void main() {
     await captureScreen(tester, 'polish-connect-idle');
 
     await tester.tap(find.text('Search for scanners'));
-    await tester.pump(const Duration(milliseconds: 600));
+    await settle(tester, steps: 6);
     await captureScreen(tester, 'polish-connect-scanning');
     radio.announce();
     await settle(tester, steps: 6);
@@ -174,13 +164,84 @@ void main() {
     await realTick(tester);
     await settle(tester, steps: 20);
     await captureScreen(tester, 'polish-connect-failed');
-    final help = find.text('Can\'t connect?');
+    final help = find.text('Can’t connect?');
     if (help.evaluate().isNotEmpty) {
       await tester.ensureVisible(help);
       await tester.tap(help);
       await settle(tester, steps: 8);
       await captureScreen(tester, 'polish-connect-help');
     }
+    await shutdown(tester, s);
+  }, skip: skipScreenshots);
+
+  testWidgets('connect: nothing found, Bluetooth off, a known scanner', (
+    tester,
+  ) async {
+    phone(tester);
+    final radio = _ShotRadio();
+    final s = await start(tester, gateway: radio);
+    await s.settings.completeOnboarding();
+    await s.settings.rememberDevice(
+      const SavedDevice(
+        kind: TransportKind.bleElm327,
+        id: 'C1D2E3F4-0001',
+        name: 'OBDII',
+      ),
+    );
+    await settle(tester, steps: 6);
+    unawaited(ConnectScreen.open(tester.element(find.byType(Scaffold).first)));
+    await settle(tester, steps: 12);
+    await captureScreen(tester, 'polish-connect-known');
+    await tester.tap(find.text('Search for scanners'));
+    await settle(tester, steps: 6);
+    await tester.tap(find.text('Stop searching'));
+    await realTick(tester);
+    await settle(tester, steps: 8);
+    await captureScreen(tester, 'polish-connect-nothing-found');
+    radio.state = BleAvailability.poweredOff;
+    await tester.tap(find.text('Search again'));
+    await realTick(tester);
+    await settle(tester, steps: 8);
+    await captureScreen(tester, 'polish-connect-bluetooth-off');
+    await shutdown(tester, s);
+  }, skip: skipScreenshots);
+
+  testWidgets('connect: checking the scanner, then ignition off', (
+    tester,
+  ) async {
+    phone(tester);
+    // Connects, but never answers: held at the second step.
+    final radio = FakeBleGateway(services: elmProfileServices());
+    final s = await start(tester, gateway: radio);
+    await s.settings.completeOnboarding();
+    await settle(tester, steps: 6);
+    unawaited(ConnectScreen.open(tester.element(find.byType(Scaffold).first)));
+    await settle(tester, steps: 12);
+    unawaited(
+      s.connection.connectSavedBle(
+        const SavedDevice(
+          kind: TransportKind.bleElm327,
+          id: 'C1D2E3F4-0001',
+          name: 'OBDII',
+        ),
+      ),
+    );
+    await realTick(tester);
+    await settle(tester, steps: 5);
+    await captureScreen(tester, 'polish-connect-checking');
+    await shutdown(tester, s);
+
+    // The state a car with its ignition off leaves the connection in.
+    s.connection
+      ..phase = ConnectionPhase.noVehicle
+      ..steps = [
+        for (final (i, step) in s.connection.steps.indexed)
+          ConnectionStep(step.title)
+            ..state = i < 3 ? ProgressState.done : ProgressState.failed,
+      ];
+    s.connection.notifyListeners();
+    await settle(tester, steps: 8);
+    await captureScreen(tester, 'polish-connect-ignition-off');
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 
@@ -225,12 +286,24 @@ void main() {
     debugNetworkImageHttpClientProvider = _PictureClient.new;
     final s = await start(tester);
     await s.settings.completeOnboarding();
+    unawaited(s.shop.refresh(force: true));
     await settle(tester, steps: 6);
-    await tester.tap(find.text('Shop').last);
+    unawaited(
+      Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: ShopScreen()),
+        ),
+      ),
+    );
     await settle(tester, steps: 16);
     await letImagesLoad(tester);
     await captureScreen(tester, 'polish-shop');
-    await tester.drag(find.byType(Scrollable).at(1), const Offset(0, -640));
+    await tester.drag(
+      find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+      ),
+      const Offset(0, -640),
+    );
     await settle(tester, steps: 10);
     await letImagesLoad(tester);
     await captureScreen(tester, 'polish-shop-grid');
@@ -251,8 +324,15 @@ void main() {
     debugNetworkImageHttpClientProvider = _PictureClient.new;
     final s = await start(tester);
     await s.settings.completeOnboarding();
+    unawaited(s.shop.refresh(force: true));
     await settle(tester, steps: 6);
-    await tester.tap(find.text('Shop').last);
+    unawaited(
+      Navigator.of(tester.element(find.byType(Scaffold).first)).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: ShopScreen()),
+        ),
+      ),
+    );
     await settle(tester, steps: 16);
     await letImagesLoad(tester);
     await captureScreen(tester, 'polish-shop-200');
@@ -374,6 +454,7 @@ class _ShotRadio extends NoRadioGateway {
   final _hits = StreamController<BleScanHit>.broadcast();
   Completer<void>? gate;
   bool fail = false;
+  BleAvailability state = BleAvailability.poweredOn;
 
   void announce() {
     for (final h in const [
@@ -404,7 +485,7 @@ class _ShotRadio extends NoRadioGateway {
   }
 
   @override
-  Future<BleAvailability> availability() async => BleAvailability.poweredOn;
+  Future<BleAvailability> availability() async => state;
 
   @override
   Stream<BleScanHit> get scanResults => _hits.stream;

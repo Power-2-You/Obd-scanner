@@ -6,14 +6,15 @@ import '../transport/iq/iq_adapter.dart';
 
 enum DeviceCompatibility {
   /// Advertises a documented ELM327 BLE service UUID.
-  documentedProfile('Standard OBD Bluetooth profile'),
+  documentedProfile('OBD2 scanner'),
 
   /// Name suggests an OBD scanner, but no documented service is advertised.
   /// Many adapters only reveal their services after connecting.
-  likelyScanner('Possible OBD scanner'),
+  likelyScanner('Probably an OBD2 scanner'),
 
-  /// Positively identified as a Boost N' Inflate IQ (requires verified spec).
-  iq('Boost N\' Inflate IQ'),
+  /// Positively identified by its verified name (see [IqAdapterSpec]). Shown
+  /// like any other scanner.
+  knownScanner('OBD2 scanner'),
 
   unknown('Other Bluetooth device');
 
@@ -69,7 +70,7 @@ class DiscoveredDevice {
     final documented = BleProfiles.serviceUuids.toSet();
     final DeviceCompatibility c;
     if (IqAdapterSpec.isIq(hit)) {
-      c = DeviceCompatibility.iq;
+      c = DeviceCompatibility.knownScanner;
     } else if (hit.serviceUuids.any(
       (u) => documented.contains(u.toLowerCase()),
     )) {

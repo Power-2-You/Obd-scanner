@@ -73,8 +73,8 @@ class IqAdapterSpec {
     if (!verified) {
       throw const TransportException(
         TransportFailure.notVerified,
-        'The Boost N\' Inflate IQ connection details have not been verified '
-        'yet. Use the Developer screen to capture its Bluetooth details.',
+        'This scanner\'s connection details have not been verified yet. The '
+        'Connection log shows what it reports over Bluetooth.',
       );
     }
   }
