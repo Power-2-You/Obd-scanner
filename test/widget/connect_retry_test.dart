@@ -62,12 +62,12 @@ void main() {
       gateway: radio,
     );
     await s.settings.completeOnboarding();
-    // An IQ that connected before, and is not the one about to fail.
+    // A scanner that connected before, and is not the one about to fail.
     await s.settings.rememberDevice(
       const SavedDevice(
         kind: TransportKind.bleElm327,
-        id: 'REMEMBERED-IQ',
-        name: 'IQ',
+        id: 'REMEMBERED',
+        name: 'Vgate',
       ),
     );
     await tester.pumpWidget(MghApp(services: s));

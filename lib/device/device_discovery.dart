@@ -139,8 +139,8 @@ class DeviceDiscovery extends ChangeNotifier {
     } catch (e) {
       log.warn(LogCategory.connection, 'BLE scan failed to start: $e');
       error =
-          'Could not start searching. Turn Bluetooth off and on in '
-          'Control Centre, then try again.';
+          'Could not start searching. Turn Bluetooth off and on, '
+          'then try again.';
       await stop();
       return;
     }
@@ -160,7 +160,7 @@ class DeviceDiscovery extends ChangeNotifier {
       log.debug(
         LogCategory.connection,
         'Found ${d.name} [${Redactor.deviceId(d.id)}] ${d.rssi ?? '?'} dBm – '
-        '${d.compatibility.label}',
+        '${d.compatibility.name}',
       );
     }
     _notify();

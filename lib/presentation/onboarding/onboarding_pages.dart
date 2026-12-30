@@ -2,426 +2,318 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/app_services.dart';
+import '../../dtc/dtc_database.dart';
+import '../../dtc/dtc_guidance.dart';
 import '../account/consent_tiles.dart';
 import '../widgets/design_system.dart';
-import 'onboarding_glimpses.dart';
 
-// The four first-run pages: what the app is (with the live dashboard), what
-// it does for you, your data, and Bluetooth. Each plays its entrance when it
-// comes into view (`play`).
+// The two first-run pages: what the app does, shown with a real code, and
+// Bluetooth with what stays on the phone.
 
-/// Phones as short as an iPhone SE need tighter gaps for each page to fit
-/// without scrolling.
-double _gap(BuildContext context, double normal, double short) =>
-    MediaQuery.sizeOf(context).height < 700 ? short : normal;
-
-/// Shared page frame: airy side margins, scrolls when text is large or the
-/// screen is short, and can centre its content vertically. When more content
-/// sits below the fold the bottom edge fades, so a cut-off line reads as
-/// "keep scrolling" rather than as a mistake.
+/// Shared page frame: scrolls when text is large or the screen is short. When
+/// more content sits below the fold a line marks the edge, so a cut-off
+/// sentence reads as "keep scrolling" rather than as a mistake.
 class OnboardingPageFrame extends StatefulWidget {
-  const OnboardingPageFrame({
-    super.key,
-    required this.children,
-    this.centered = false,
-  });
+  const OnboardingPageFrame({super.key, required this.children});
   final List<Widget> children;
-  final bool centered;
 
   @override
   State<OnboardingPageFrame> createState() => _OnboardingPageFrameState();
 }
 
 class _OnboardingPageFrameState extends State<OnboardingPageFrame> {
-  static const _fade = 32.0;
   bool _more = false;
 
   bool _track(ScrollMetrics m) {
-    // The page ends in Space.l of padding; scrolling past only that is not
-    // "more content", and must not fade the last real line.
-    final more = m.extentAfter > Space.l + 1;
+    // The page ends in Space.xl of padding, which is not "more content".
+    final more = m.extentAfter > Space.xl + 1;
     if (more != _more) setState(() => _more = more);
     return false;
   }
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (_, box) => NotificationListener<ScrollMetricsNotification>(
+  Widget build(BuildContext context) =>
+      NotificationListener<ScrollMetricsNotification>(
         onNotification: (n) => _track(n.metrics),
         child: NotificationListener<ScrollNotification>(
           onNotification: (n) => _track(n.metrics),
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: (rect) => LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.white,
-                Colors.white,
-                _more ? Colors.transparent : Colors.white,
-              ],
-              stops: [0, rect.height <= _fade ? 0 : 1 - _fade / rect.height, 1],
-            ).createShader(rect),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: Space.xl),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(minHeight: box.maxHeight),
-                child: Column(
-                  mainAxisAlignment: widget.centered
-                      ? MainAxisAlignment.center
-                      : MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    ...widget.children,
-                    const SizedBox(height: Space.l),
-                  ],
+          child: DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: _more ? AppColors.hairline : Colors.transparent,
                 ),
+              ),
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                Space.screen,
+                Space.xl,
+                Space.screen,
+                Space.xl,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: widget.children,
               ),
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
 }
 
-/// A page's headline: large, white, and a heading for VoiceOver.
 class _Headline extends StatelessWidget {
-  const _Headline(this.text, {this.centered = false});
+  const _Headline(this.text);
   final String text;
-  final bool centered;
 
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Text(
-      text,
-      textAlign: centered ? TextAlign.center : TextAlign.start,
-      style: Theme.of(context).textTheme.headlineLarge,
-    ),
-  );
-}
-
-class _Lead extends StatelessWidget {
-  const _Lead(this.text, {this.centered = false});
-  final String text;
-  final bool centered;
-
-  @override
-  Widget build(BuildContext context) => Text(
-    text,
-    textAlign: centered ? TextAlign.center : TextAlign.start,
-    style: Theme.of(context).textTheme.bodyLarge
-        ?.copyWith(color: AppColors.muted, height: 1.5),
-  );
-}
-
-/// A quiet round well holding a page's symbol, lit from above like a card.
-class _IconWell extends StatelessWidget {
-  const _IconWell(this.icon);
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: 64,
-    child: CustomPaint(
-      foregroundPainter: const HairlinePainter(
-        borderRadius: BorderRadius.all(Radius.circular(32)),
-        color: AppColors.hairline,
-      ),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          color: AppColors.surfaceRaised,
-        ),
-        child: Icon(icon, color: AppColors.body, size: 28),
-      ),
-    ),
+    child: Text(text, style: Theme.of(context).textTheme.headlineLarge),
   );
 }
 
 // ------------------------------------------------------------------ page 1
 
-/// Welcome: the promise in one line, and the live dashboard it leads to.
+/// What the app is for, with one real code as it explains them.
 class IntroPage extends StatelessWidget {
-  const IntroPage({super.key, required this.play});
-  final bool play;
+  const IntroPage({super.key});
+
+  static const _jobs = [
+    ('Read', 'Every code your car reports.'),
+    ('Diagnose', 'What it means and what to check.'),
+    ('Clear', 'Erase codes once the fault is fixed.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) => OnboardingPageFrame(
+    children: [
+      const _Headline('Read, diagnose and clear fault codes'),
+      const SizedBox(height: Space.l),
+      const CodeExample(),
+      const SizedBox(height: Space.s),
+      for (final (i, (title, body)) in _jobs.indexed) ...[
+        if (i > 0) const Divider(height: 1),
+        _Job(title: title, body: body),
+      ],
+    ],
+  );
+}
+
+class _Job extends StatelessWidget {
+  const _Job({required this.title, required this.body});
+  final String title;
+  final String body;
 
   @override
   Widget build(BuildContext context) {
-    return OnboardingPageFrame(
-      centered: true,
-      children: [
-        Reveal(
-          play: play,
-          scale: 0.94,
-          offset: const Offset(0, 12),
-          duration: Motion.hero,
-          child: const DashboardGlimpse(),
-        ),
-        SizedBox(height: _gap(context, Space.xxl, Space.l)),
-        Reveal(
-          play: play,
-          index: 2,
-          child: const _Headline('Your IQ just got smarter.', centered: true),
-        ),
-        const SizedBox(height: Space.m),
-        Reveal(
-          play: play,
-          index: 3,
-          child: const _Lead(
-            'The Boost N\' Inflate IQ already jump starts, inflates and lights '
-            'the way. Plug in its OBD\u2060-\u2060II scanner to see your car\'s '
-            'health, live.',
-            centered: true,
-          ),
-        ),
-      ],
+    final text = Theme.of(context).textTheme;
+    final name = Text(title, style: text.titleLarge?.copyWith(height: 1.2));
+    final detail = Text(
+      body,
+      style: text.bodyMedium?.copyWith(color: AppColors.muted),
+    );
+    // Side by side, or stacked when large text needs the width.
+    final roomy = MediaQuery.textScalerOf(context).scale(1) <= 1.3;
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.m),
+        child: roomy
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(width: 92, child: name),
+                  Expanded(child: detail),
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [name, const SizedBox(height: 2), detail],
+              ),
+      ),
     );
   }
+}
+
+/// One code as the app explains it, under the scanner that reads it: P0301
+/// from the app's own code list and guidance. Marked "Example", because it
+/// is not a reading, and read by VoiceOver as one sentence that says so.
+class CodeExample extends StatelessWidget {
+  const CodeExample({super.key});
+
+  static const code = 'P0301';
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final meaning = _sentenceCase(
+      DtcDatabase.describe(code) ?? 'Cylinder 1 misfire detected',
+    );
+    final checks = DtcGuidance.forCodeString(code).commonAreas
+        .take(1)
+        .map(_lowerFirst)
+        .join();
+    return Semantics(
+      container: true,
+      excludeSemantics: true,
+      label: 'Example fault code $code: $meaning. Check $checks first.',
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.ink,
+          borderRadius: BorderRadius.circular(Radii.card),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: ObdPort(
+                  // Short phones (iPhone SE) still fit the page.
+                  width: MediaQuery.sizeOf(context).height < 700 ? 152 : 224,
+                  lit: 1,
+                  onDark: true,
+                ),
+              ),
+              const SizedBox(height: Space.l),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: Space.s,
+                children: [
+                  Text(
+                    code,
+                    style: text.numeral(34, color: AppColors.onAccent),
+                  ),
+                  Text(
+                    'Example',
+                    style: text.bodySmall?.copyWith(
+                      color: AppColors.onInkMuted,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: Space.xs),
+              Text(
+                meaning,
+                style: text.titleMedium?.copyWith(color: AppColors.onAccent),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Check $checks first.',
+                style: text.bodyMedium?.copyWith(color: AppColors.onInkMuted),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// "Cylinder 1 Misfire Detected" → "Cylinder 1 misfire detected".
+  static String _sentenceCase(String s) => s.isEmpty
+      ? s
+      : s[0] +
+            s
+                .substring(1)
+                .split(' ')
+                .map(
+                  (w) => w.length > 1 && w != w.toUpperCase()
+                      ? w.toLowerCase()
+                      : w,
+                )
+                .join(' ');
+
+  /// "Spark plugs" → "spark plugs", leaving acronyms ("EGR valve") alone.
+  static String _lowerFirst(String s) =>
+      s.length > 1 && s[1] == s[1].toLowerCase()
+      ? s[0].toLowerCase() + s.substring(1)
+      : s;
 }
 
 // ------------------------------------------------------------------ page 2
 
-/// What the app does for you, each shown with a miniature of the real thing.
-class FeaturesPage extends StatelessWidget {
-  const FeaturesPage({super.key, required this.play});
-  final bool play;
+/// Why the phone will ask about Bluetooth, what the app does with the car,
+/// and what leaves the phone – with the two anonymous-data switches (both
+/// off) when this build has a backend.
+class SetupPage extends StatelessWidget {
+  const SetupPage({super.key});
 
-  static const List<(GlimpseKind, String, String)> _features = [
-    (
-      GlimpseKind.readiness,
-      'Readiness and used-car check',
-      'See which emissions self-tests are done, and whether codes were '
-          'cleared recently.',
-    ),
-    (
-      GlimpseKind.battery,
-      'Battery and charging test',
-      'A guided check of your battery and alternator, done while parked.',
-    ),
-    (
-      GlimpseKind.service,
-      'Service reminders',
-      'Your service history, and what is due next.',
-    ),
-    (
-      GlimpseKind.guide,
-      'Mechanic guide',
-      'Plain-English help for every code, and what to ask your mechanic.',
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    const features = _features;
-    return OnboardingPageFrame(
-      children: [
-        SizedBox(height: _gap(context, Space.l, Space.s)),
-        Reveal(play: play, child: const _Headline('Know your car inside out.')),
-        const SizedBox(height: Space.s),
-        Reveal(
-          play: play,
-          index: 1,
-          child: const _Lead('Straight from your car, in plain English.'),
-        ),
-        SizedBox(height: _gap(context, Space.l + Space.xs, Space.l)),
-        Reveal(play: play, index: 2, child: const FaultCodeGlimpse()),
-        SizedBox(height: _gap(context, Space.l + Space.xs, Space.l)),
-        for (final (i, (kind, title, body)) in features.indexed) ...[
-          if (i > 0) SizedBox(height: _gap(context, Space.m + 2, Space.m)),
-          Reveal(
-            play: play,
-            index: i + 3,
-            child: FeatureGlimpseRow(kind: kind, title: title, body: body),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-// ------------------------------------------------------------------ page 3
-
-/// Your data: what stays on the phone, and the two anonymous-data switches
-/// (both off) when this build has a backend.
-class PrivacyPage extends StatelessWidget {
-  const PrivacyPage({super.key, required this.play});
-  final bool play;
-
-  /// What leaves the phone in a build with no backend.
-  /// Nothing about the person or their car does – but the Shop tab does
-  /// fetch the store's products, so the page does not say "nothing at all".
+  /// What leaves the phone in a build with no backend. Nothing about the
+  /// person or their car does – but the shop does fetch the store's
+  /// products, so the page does not say "nothing at all".
   static const offlineNote =
-      'The app never sends anything about you or your car. The Shop tab '
-      'loads products from mygaragehero.com.';
+      'The app never sends anything about you or your car. The shop loads '
+      'its products from mygaragehero.com.';
 
   @override
   Widget build(BuildContext context) {
     final cloud = context.read<AppServices>().cloud.isAvailable;
+    final text = Theme.of(context).textTheme;
     return OnboardingPageFrame(
       children: [
-        SizedBox(height: _gap(context, Space.xl, Space.s)),
-        Reveal(
-          play: play,
-          scale: 0.8,
-          offset: Offset.zero,
-          child: const Align(
-            alignment: Alignment.centerLeft,
-            child: _IconWell(Icons.shield_outlined),
-          ),
-        ),
-        SizedBox(height: _gap(context, Space.xl, Space.l)),
-        Reveal(
-          play: play,
-          index: 1,
-          child: const _Headline('Your data, your call.'),
-        ),
+        const _Headline('Allow Bluetooth'),
         const SizedBox(height: Space.m),
-        Reveal(
-          play: play,
-          index: 2,
-          child: const _Lead(
-            'Your garage, reports and VIN stay on your phone. You decide if '
-            'anything more is shared, and can change your mind any time in '
-            'Account › Data & privacy.',
-          ),
+        Text(
+          'Your phone will ask next. The app only uses Bluetooth to find and '
+          'talk to your scanner.',
+          style: text.bodyLarge?.copyWith(color: AppColors.muted),
         ),
         const SizedBox(height: Space.xl),
-        Reveal(
-          play: play,
-          index: 3,
-          child: MghCard(
-            padding: const EdgeInsets.symmetric(
-              horizontal: Space.l,
-              vertical: Space.s,
-            ),
-            child: cloud
-                ? const AnonymousDataSwitches()
-                // Say everything that leaves the phone, and no more.
-                : const OnboardingCheck(offlineNote),
-          ),
+        _Fact(
+          'Your data stays on your phone',
+          'Vehicles and reports are kept here'
+              '${cloud ? ', unless you choose to back them up' : ''}. Your '
+              'VIN is never uploaded and your location is never tracked.',
         ),
+        const Divider(height: 1),
+        const _Fact(
+          'Nothing on your car changes unless you ask',
+          'Scanning only reads. Clearing codes is the one thing that changes '
+              'anything, and the app asks you to confirm first.',
+        ),
+        const Divider(height: 1),
         if (cloud) ...[
-          const SizedBox(height: Space.l),
-          Reveal(
-            play: play,
-            index: 4,
-            child: const InfoNote(
-              text:
-                  'Both are off until you turn them on. You can also create '
-                  'an optional account later to back up your garage.',
-              icon: Icons.toggle_off_outlined,
-            ),
+          const SizedBox(height: Space.s),
+          const AnonymousDataSwitches(),
+          const SizedBox(height: Space.s),
+          Text(
+            'Both are off until you turn them on. You can change them any '
+            'time in Data & privacy.',
+            style: text.bodySmall,
           ),
-        ],
+        ] else
+          // Say everything that leaves the phone, and no more.
+          const _Fact('What the app sends', offlineNote),
       ],
     );
   }
 }
 
-// ------------------------------------------------------------------ page 4
-
-/// Bluetooth: why iOS will ask, what the app will and will not do with your
-/// car, and the one thing to do before connecting.
-class BluetoothPage extends StatelessWidget {
-  const BluetoothPage({super.key, required this.play});
-  final bool play;
+class _Fact extends StatelessWidget {
+  const _Fact(this.title, this.body);
+  final String title;
+  final String body;
 
   @override
   Widget build(BuildContext context) {
-    return OnboardingPageFrame(
-      children: [
-        SizedBox(height: _gap(context, Space.m, 0)),
-        Reveal(
-          play: play,
-          scale: 0.8,
-          offset: Offset.zero,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: ExcludeSemantics(child: ObdPort(width: 180, busy: play)),
-          ),
-        ),
-        SizedBox(height: _gap(context, Space.m, Space.s)),
-        Reveal(play: play, index: 1, child: const _Headline('Allow Bluetooth')),
-        const SizedBox(height: Space.m),
-        Reveal(
-          play: play,
-          index: 2,
-          child: const _Lead(
-            'When you tap Connect, iOS will ask permission to use Bluetooth. '
-            'The app needs it to find and talk to your IQ.',
-          ),
-        ),
-        SizedBox(height: _gap(context, Space.xl, Space.m)),
-        Reveal(
-          play: play,
-          index: 3,
-          child: const MghCard(
-            padding: EdgeInsets.symmetric(
-              horizontal: Space.l,
-              vertical: Space.s,
+    final text = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.l),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: text.titleMedium),
+            const SizedBox(height: Space.xs),
+            Text(
+              body,
+              style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                OnboardingCheck(
-                  'Only reads diagnostic data – it never changes your car\'s '
-                  'settings',
-                ),
-                OnboardingCheck(
-                  'Cannot clear codes, reprogram modules or affect your IQ\'s '
-                  'jump-start, inflate or light functions',
-                ),
-                OnboardingCheck(
-                  'No location tracking. Your VIN is never uploaded',
-                ),
-              ],
-            ),
-          ),
+          ],
         ),
-        const SizedBox(height: Space.l),
-        Reveal(
-          play: play,
-          index: 4,
-          child: const InfoNote(
-            text:
-                'Before connecting: park with the handbrake on, plug the IQ\'s '
-                'OBD⁠-⁠II scanner into the port under your dashboard '
-                'and turn the ignition on.',
-            icon: Icons.lightbulb_outline,
-          ),
-        ),
-      ],
+      ),
     );
   }
-}
-
-/// One promise with a tick.
-class OnboardingCheck extends StatelessWidget {
-  const OnboardingCheck(this.text, {super.key});
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: Space.s),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.only(top: 1),
-          child: Icon(Icons.check_rounded, size: 20, color: AppColors.success),
-        ),
-        const SizedBox(width: Space.m),
-        Expanded(
-          child: Text(
-            text,
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: AppColors.body),
-          ),
-        ),
-      ],
-    ),
-  );
 }

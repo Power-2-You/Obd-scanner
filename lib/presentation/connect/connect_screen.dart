@@ -4,19 +4,21 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/settings/settings_repository.dart';
 import '../../core/telemetry/redactor.dart';
 import '../../device/connection_controller.dart';
 import '../../device/device_discovery.dart';
 import '../../device/discovered_device.dart';
+import '../../dtc/fault_scan_controller.dart';
 import '../../transport/ble/ble_gateway.dart';
 import '../../transport/obd_transport.dart';
 import '../widgets/design_system.dart';
 import 'connect_parts.dart';
 
-/// Pairing the IQ, the way you would pair earbuds: what to do first, a
-/// search with the IQ calling out, nearby scanners with their signal and
-/// type, then each connection step until it is ready.
+/// Connecting the scanner: what the car's socket looks like, three steps in
+/// order, a search with the scanners it finds, each connection step, then
+/// straight on to the first scan.
 class ConnectScreen extends StatefulWidget {
   const ConnectScreen({super.key});
 
@@ -108,54 +110,52 @@ class _ConnectScreenState extends State<ConnectScreen> {
     await c.connectBle(d);
   }
 
-  Future<bool?> _confirmUnknown(
-    DiscoveredDevice d,
-  ) => showModalBottomSheet<bool>(
-    context: context,
-    isScrollControlled: true,
-    builder: (ctx) => SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(
-          Space.screen,
-          0,
-          Space.screen,
-          Space.l,
+  Future<bool?> _confirmUnknown(DiscoveredDevice d) =>
+      showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        builder: (ctx) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              Space.screen,
+              0,
+              Space.screen,
+              Space.l,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Check this device?',
+                    style: Theme.of(ctx).textTheme.titleLarge,
+                  ),
+                ),
+                const SizedBox(height: Space.s),
+                Text(
+                  '“${d.name}” doesn’t look like an OBD2 scanner. The app can '
+                  'connect and check what it is, but it will only send it '
+                  'anything if it works like a known scanner.',
+                  style: Theme.of(ctx).textTheme.bodyMedium
+                      ?.copyWith(color: AppColors.muted),
+                ),
+                const SizedBox(height: Space.xl),
+                FilledButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Check device'),
+                ),
+                const SizedBox(height: Space.s),
+                QuietButton(
+                  label: 'Cancel',
+                  onPressed: () => Navigator.pop(ctx, false),
+                ),
+              ],
+            ),
+          ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                'Check this device?',
-                style: Theme.of(ctx).textTheme.titleLarge,
-              ),
-            ),
-            const SizedBox(height: Space.s),
-            Text(
-              '"${d.name}" does not advertise a known OBD scanner profile. '
-              'The app will connect and read its list of Bluetooth services, '
-              'but it will only send data if that list matches a documented '
-              'OBD⁠-⁠II scanner profile.',
-              style: Theme.of(ctx).textTheme.bodyMedium
-                  ?.copyWith(color: AppColors.muted),
-            ),
-            const SizedBox(height: Space.xl),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Check device'),
-            ),
-            const SizedBox(height: Space.s),
-            QuietButton(
-              label: 'Cancel',
-              onPressed: () => Navigator.pop(ctx, false),
-            ),
-          ],
-        ),
-      ),
-    ),
-  );
+      );
 
   Future<void> _wifi() async {
     final settings = context.read<SettingsRepository>();
@@ -171,6 +171,14 @@ class _ConnectScreenState extends State<ConnectScreen> {
     await c.connectWifi(endpoint.$1, endpoint.$2);
   }
 
+  /// Closes back to the home screen, where the scan can be watched, and
+  /// starts reading codes.
+  void _scanForCodes() {
+    final faults = context.read<FaultScanController>();
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    faults.scan();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.watch<ConnectionController>();
@@ -183,30 +191,31 @@ class _ConnectScreenState extends State<ConnectScreen> {
         c.isBusy ||
         c.phase == ConnectionPhase.failed ||
         c.phase == ConnectionPhase.noVehicle;
-    final idle = !c.isReady && !inProgress;
+    final searching =
+        !noRadio && (_searched || d.scanning || d.devices.isNotEmpty);
 
-    final (group, body) = c.isReady
-        ? ('ready', _ready(c))
+    final (group, body, actions) = c.isReady
+        ? ('ready', _ready(c), _readyActions())
         : inProgress
-        ? ('progress', _progress(c, noRadio))
-        : ('idle', _idle(c, d, settings, noRadio));
+        ? ('progress', _progress(c, noRadio), _progressActions(c))
+        : noRadio
+        ? ('no-radio', _noRadio(), _noRadioActions())
+        : (
+            searching ? 'search' : 'idle',
+            searching ? _search(c, d) : _idle(c, d, settings),
+            _searchActions(c, d, settings),
+          );
 
     return Scaffold(
       appBar: AppBar(
         scrolledUnderElevation: 0,
-        title: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            MghMark(size: 24),
-            SizedBox(width: Space.m),
-            Flexible(
-              child: Text(
-                'Connect your IQ',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
+        titleSpacing: 0,
+        title: const Padding(
+          padding: EdgeInsets.only(right: Space.l),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text('Connect your OBD2 scanner'),
+          ),
         ),
         leading: IconButton(
           icon: const Icon(Icons.close),
@@ -214,471 +223,420 @@ class _ConnectScreenState extends State<ConnectScreen> {
           onPressed: () => Navigator.of(context).maybePop(),
         ),
       ),
-      bottomNavigationBar: c.isReady ? _readyBar(c) : null,
-      body: ColoredBox(
-        color: AppColors.canvas,
-        child: SafeArea(
-          child: ListView(
-            controller: _scroll,
-            padding: const EdgeInsets.fromLTRB(
-              Space.screen,
-              Space.s,
-              Space.screen,
-              Space.xxl,
-            ),
-            children: [
-              if (noRadio && idle)
-                Reveal(child: const _NoBluetooth())
-              else
-                Reveal(child: _header(c, d.scanning, tips: !noRadio)),
-              Reveal(
-                key: ValueKey(group),
-                duration: Motion.base,
-                offset: const Offset(0, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: body,
-                ),
-              ),
-            ],
+      // The next step stays pinned, so it is never below the fold.
+      bottomNavigationBar: actions.isEmpty
+          ? null
+          : PinnedActionBar(children: actions),
+      body: SafeArea(
+        bottom: actions.isEmpty,
+        child: ListView(
+          controller: _scroll,
+          padding: const EdgeInsets.fromLTRB(
+            Space.screen,
+            0,
+            Space.screen,
+            Space.xl,
           ),
+          children: [
+            Reveal(
+              key: ValueKey(group),
+              duration: Motion.base,
+              offset: const Offset(0, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: body,
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  /// The IQ and what is happening now, in a few words. [tips] says whether
-  /// the "Can't connect?" tips are on the screen to point to.
-  Widget _header(ConnectionController c, bool scanning, {required bool tips}) {
-    final (title, subtitle) = switch (c) {
-      _ when c.isReady => (
-        'Your scanner is connected',
-        'Head to the dashboard to see live data – check it only when '
-            'parked, or let a passenger hold the phone.',
-      ),
-      _ when c.isBusy => (
-        c.statusLabel,
-        'Keep your phone close to the scanner.',
-      ),
-      _ when c.phase == ConnectionPhase.noVehicle => (
-        'Vehicle not responding',
-        'Your scanner is ready. Turn the ignition on, then try again.',
-      ),
-      _ when c.phase == ConnectionPhase.failed => (
-        'Connection failed',
-        tips
-            ? 'Nothing was changed on your car. Check the tips below, then '
-                  'try again.'
-            : 'Nothing was changed on your car.',
-      ),
-      _ when scanning => (
-        'Searching nearby…',
-        'Keep your phone close to the IQ. Scanners appear below as they '
-            'are found.',
-      ),
-      _ => ('Let\'s find your IQ', null),
-    };
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.s),
-      child: ConnectHero(
-        title: title,
-        subtitle: subtitle,
-        moving: c.isBusy || scanning,
-        connected: c.isReady,
-      ),
-    );
-  }
+  // ------------------------------------------------------------- connected
 
   List<Widget> _ready(ConnectionController c) => [
+    const ConnectHeader(
+      title: 'Your scanner is connected',
+      subtitle:
+          'It’s talking to your car. Use the app while parked, or let a '
+          'passenger hold the phone.',
+      lit: 1,
+    ),
     const SizedBox(height: Space.xl),
-    _ConnectedSummary(connection: c),
+    const Divider(height: 1),
+    Disclosure(
+      key: const ValueKey('details'),
+      title: 'Connection details',
+      children: [_ConnectionDetails(connection: c)],
+    ),
+    const Divider(height: 1),
+    QuietRow(title: 'Disconnect', onTap: c.disconnect),
   ];
 
-  /// "Done" stays pinned so it is never below the fold on a small phone.
-  Widget _readyBar(ConnectionController c) => PinnedActionBar(
-    children: [
-      FilledButton(
-        onPressed: () => Navigator.of(context).maybePop(),
-        child: const Text('Done'),
-      ),
-      const SizedBox(height: Space.xs),
-      QuietButton(label: 'Disconnect', onPressed: c.disconnect),
-    ],
-  );
+  List<Widget> _readyActions() => [
+    FilledButton(onPressed: _scanForCodes, child: const Text('Scan for codes')),
+    const SizedBox(height: Space.xs),
+    QuietButton(
+      label: 'Done',
+      onPressed: () => Navigator.of(context).maybePop(),
+    ),
+  ];
 
-  /// Repeats the attempt that failed – the same scanner, not the one last
-  /// remembered – or null when it can't be repeated from here.
-  VoidCallback? _retry(ConnectionController c) {
-    if (c.lastTarget == null) return null;
-    final discovery = context.read<DeviceDiscovery>();
-    return () async {
-      await discovery.stop();
-      await c.retryLast();
-    };
+  // ------------------------------------------------------------ connecting
+
+  List<Widget> _progress(ConnectionController c, bool noRadio) {
+    final failed = c.phase == ConnectionPhase.failed;
+    final noCar = c.phase == ConnectionPhase.noVehicle;
+    final tips = !c.isBusy && !noRadio;
+    return [
+      ConnectHeader(lit: c.progress, busy: c.isBusy),
+      ConnectionProgress(
+        deviceName: c.details?.deviceName,
+        status: noCar ? 'Turn the ignition on' : c.statusLabel,
+        steps: c.steps,
+        footer: noCar
+            ? const InfoNote(
+                live: true,
+                text:
+                    'The scanner works, but your car isn’t answering. Turn the '
+                    'ignition on, then try again.',
+                icon: Icons.key_outlined,
+                color: AppColors.caution,
+              )
+            : c.error == null
+            ? null
+            : InfoNote(
+                live: true,
+                text: c.error!.userMessage,
+                icon: Icons.error_outline,
+                color: AppColors.danger,
+              ),
+      ),
+      if (failed) ...[
+        const SizedBox(height: Space.l),
+        Text(
+          tips
+              ? 'Nothing was changed on your car. Check the tips below, then '
+                    'try again.'
+              : 'Nothing was changed on your car.',
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: AppColors.muted),
+        ),
+      ],
+      if (tips) ...[
+        const SizedBox(height: Space.l),
+        const Divider(height: 1),
+        Disclosure(
+          key: const ValueKey('help'),
+          title: 'Can’t connect?',
+          // Open after a failed connection: the words above point to it.
+          initiallyExpanded: failed,
+          children: const [ConnectTips()],
+        ),
+      ],
+    ];
   }
 
-  List<Widget> _progress(ConnectionController c, bool noRadio) => [
-    const SizedBox(height: Space.xl),
-    ConnectionProgress(
-      deviceName: c.details?.deviceName,
-      status: c.statusLabel,
-      steps: c.steps,
-      footer: c.error == null
-          ? null
-          : InfoNote(
-              live: true,
-              text: c.error!.userMessage,
-              icon: c.phase == ConnectionPhase.noVehicle
-                  ? Icons.key_outlined
-                  : Icons.error_outline,
-              color: c.phase == ConnectionPhase.noVehicle
-                  ? AppColors.caution
-                  : AppColors.danger,
-            ),
-    ),
-    const SizedBox(height: Space.l),
-    if (c.isBusy)
-      QuietButton(label: 'Cancel', onPressed: c.disconnect)
-    else if (c.phase == ConnectionPhase.noVehicle) ...[
-      FilledButton(
-        onPressed: c.retryVehicleDetection,
-        child: const Text('Ignition is on – try again'),
-      ),
-      const SizedBox(height: Space.s),
-      QuietButton(label: 'Disconnect', onPressed: c.disconnect),
-    ] else ...[
-      // A failed connection should offer the next step, not just a way out:
-      // try the same scanner again, or choose another.
-      if (_retry(c) case final retry?) ...[
-        FilledButton(onPressed: retry, child: const Text('Try again')),
-        const SizedBox(height: Space.s),
-        QuietButton(label: 'Choose another scanner', onPressed: c.disconnect),
-      ] else
+  List<Widget> _progressActions(ConnectionController c) {
+    if (c.isBusy) {
+      return [QuietButton(label: 'Cancel', onPressed: c.disconnect)];
+    }
+    if (c.phase == ConnectionPhase.noVehicle) {
+      return [
         FilledButton(
-          onPressed: () => c.disconnect(),
-          child: const Text('Back to search'),
+          onPressed: c.retryVehicleDetection,
+          child: const Text('Ignition is on, try again'),
         ),
-    ],
-    if (!c.isBusy && !noRadio) ...[
-      const SizedBox(height: Space.l),
-      Disclosure(
-        key: const ValueKey('help'),
-        icon: Icons.help_outline_rounded,
-        title: 'Can\'t connect?',
-        // Open after a failed connection: the words above point to it.
-        initiallyExpanded: c.phase == ConnectionPhase.failed,
-        children: const [ConnectTips()],
+        const SizedBox(height: Space.xs),
+        QuietButton(label: 'Disconnect', onPressed: c.disconnect),
+      ];
+    }
+    // A failed connection offers the next step, not just a way out: try the
+    // same scanner again (not the one last remembered), or choose another.
+    if (c.lastTarget != null) {
+      final discovery = context.read<DeviceDiscovery>();
+      return [
+        FilledButton(
+          onPressed: () async {
+            await discovery.stop();
+            await c.retryLast();
+          },
+          child: const Text('Try again'),
+        ),
+        const SizedBox(height: Space.xs),
+        QuietButton(label: 'Choose another scanner', onPressed: c.disconnect),
+      ];
+    }
+    return [
+      FilledButton(
+        onPressed: () => c.disconnect(),
+        child: const Text('Back to search'),
       ),
-    ],
-  ];
+    ];
+  }
+
+  // ------------------------------------------------------------- searching
+
+  /// The scanner that connected last time, if there is one.
+  static SavedDevice? _saved(SettingsRepository settings) {
+    final saved = settings.savedDevice;
+    return saved?.kind == TransportKind.bleElm327 ? saved : null;
+  }
 
   List<Widget> _idle(
     ConnectionController c,
     DeviceDiscovery d,
     SettingsRepository settings,
-    bool noRadio,
   ) {
-    final wifi = !kIsWeb;
-    if (noRadio) {
-      return [
-        if (wifi) ...[
-          const SectionHeader(title: 'Other ways to connect'),
-          RowGroup(
-            children: [
-              ActionRow(
-                leading: const RowIcon(Icons.wifi_rounded),
-                title: 'Wi-Fi scanner (advanced)',
-                onTap: _wifi,
-              ),
-            ],
-          ),
-        ],
-      ];
-    }
-
-    final saved = settings.savedDevice;
-    final hasSaved = saved != null && saved.kind == TransportKind.bleElm327;
-    final showNearby = _searched || d.scanning || d.devices.isNotEmpty;
-    final candidates = d.candidates;
-    final others = d.others;
-    final searchedOnce = _searched && !d.scanning;
-
+    final saved = _saved(settings);
+    final text = Theme.of(context).textTheme;
     return [
+      const ConnectHeader(),
+      Text(
+        'Look for this 16-pin socket under the dash, usually on the driver’s '
+        'side.',
+        textAlign: TextAlign.center,
+        style: text.bodyMedium?.copyWith(color: AppColors.muted),
+      ),
+      ..._searchError(d),
       const SizedBox(height: Space.l),
-      if (!d.scanning && !showNearby) ...[
-        const BeforeYouStart(),
-        const SizedBox(height: Space.xl),
-      ] else
-        const SizedBox(height: Space.s),
-      // While searching, choosing a scanner is the main action, so the
-      // search button steps back to a quiet "Stop".
-      if (d.scanning)
-        OutlinedButton.icon(
-          onPressed: () => _toggleSearch(d),
-          icon: const Icon(Icons.stop_rounded, size: 20),
-          label: const Text('Stop searching'),
-        )
-      else
-        FilledButton.icon(
-          onPressed: () => _toggleSearch(d),
-          icon: const Icon(Icons.bluetooth_searching),
-          label: Text(searchedOnce ? 'Search again' : 'Search for scanners'),
-        ),
-      if (kIsWeb)
-        Padding(
-          padding: const EdgeInsets.only(top: Space.m),
-          child: Text(
-            'Your browser will show its own list of Bluetooth devices. '
-            'Choose your scanner from it.',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-      if (d.error != null) ...[
-        const SizedBox(height: Space.m),
-        InfoNote(
-          live: true,
-          text: d.error!,
-          icon: Icons.error_outline,
-          color: AppColors.caution,
-        ),
-        // Bluetooth was refused: the only way forward is the Settings app, so
-        // take them there instead of just describing where it is.
-        if (d.needsSettings && !kIsWeb)
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => _openAppSettings(context),
-              style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
-              icon: const Icon(Icons.settings_outlined, size: 18),
-              label: const Text('Open Settings'),
-            ),
-          ),
-      ],
-      if (hasSaved) ...[
-        const SectionHeader(title: 'Last scanner', icon: Icons.history_rounded),
-        RowGroup(
-          children: [
-            _SavedDeviceRow(
-              saved: saved,
-              onConnect: () async {
-                await d.stop();
-                await c.connectSavedBle(saved);
-              },
-              onForget: c.forgetSavedDevice,
-            ),
-          ],
-        ),
-      ],
-      if (showNearby) ...[
-        SectionHeader(
-          title: 'Nearby scanners',
-          count: candidates.isEmpty ? null : candidates.length,
-          trailing: d.scanning ? const SearchingLabel() : null,
-        ),
-        if (candidates.isNotEmpty)
-          RowGroup(
-            children: [
-              for (final dev in candidates)
-                Reveal(
-                  key: ValueKey(dev.id),
-                  duration: Motion.base,
-                  offset: const Offset(0, 8),
-                  child: DeviceRow(device: dev, onTap: () => _connectBle(dev)),
-                ),
-            ],
-          )
-        else if (d.scanning)
-          const RowGroup(children: [ScanSkeleton()])
-        else
-          const _NothingFound(),
-      ],
-      if (others.isNotEmpty) ...[
-        const SizedBox(height: Space.m),
-        Disclosure(
-          key: const ValueKey('others'),
-          icon: Icons.bluetooth_rounded,
-          title: 'Other Bluetooth devices (${others.length})',
-          children: [
-            RowGroup(
-              children: [
-                for (final dev in others)
-                  DeviceRow(device: dev, onTap: () => _connectBle(dev)),
-              ],
-            ),
-          ],
-        ),
-      ],
-      if (wifi) ...[
-        const SectionHeader(title: 'Other ways to connect'),
-        RowGroup(
-          children: [
-            ActionRow(
-              leading: const RowIcon(Icons.wifi_rounded),
-              title: 'Wi-Fi scanner (advanced)',
-              onTap: _wifi,
-            ),
-          ],
-        ),
-      ],
+      const ConnectSteps(),
+      if (kIsWeb) const _BrowserListNote(),
       const SizedBox(height: Space.l),
-      const Disclosure(
-        key: ValueKey('help'),
-        icon: Icons.help_outline_rounded,
-        title: 'Can\'t connect?',
-        children: [ConnectTips()],
+      ..._quietRows(
+        forget: saved == null ? null : (saved.name, c.forgetSavedDevice),
       ),
     ];
   }
+
+  List<Widget> _search(ConnectionController c, DeviceDiscovery d) {
+    final found = d.candidates;
+    final others = d.others;
+    // Two scanners with one name need their IDs to be told apart.
+    bool twin(DiscoveredDevice dev) =>
+        d.devices.where((o) => o.name == dev.name).length > 1;
+    DeviceRow row(DiscoveredDevice dev) => DeviceRow(
+      device: dev,
+      showId: twin(dev),
+      onTap: () => _connectBle(dev),
+    );
+    final (String title, String? subtitle) = switch (found.length) {
+      // The reason, and the way out, are written underneath.
+      0 when d.error != null => ('Couldn’t search', null),
+      0 when d.scanning => (
+        'Searching for scanners',
+        'Keep your phone close to the scanner.',
+      ),
+      0 => (
+        'No scanners found',
+        'Check the scanner is pushed in and the ignition is on, then search '
+            'again.',
+      ),
+      1 => ('1 scanner found', 'Tap it to connect.'),
+      final n => ('$n scanners found', 'Tap yours to connect.'),
+    };
+    return [
+      ConnectHeader(
+        title: title,
+        subtitle: subtitle,
+        busy: d.scanning,
+        portWidth: 200,
+      ),
+      ..._searchError(d),
+      const SizedBox(height: Space.l),
+      if (found.isNotEmpty)
+        RowGroup(
+          children: [
+            for (final dev in found)
+              Reveal(
+                key: ValueKey(dev.id),
+                duration: Motion.base,
+                offset: const Offset(0, 8),
+                child: row(dev),
+              ),
+          ],
+        )
+      else if (d.scanning)
+        const RowGroup(children: [ScanSkeleton()])
+      else
+        const ConnectSteps(),
+      const SizedBox(height: Space.l),
+      if (others.isNotEmpty) ...[
+        const Divider(height: 1),
+        Disclosure(
+          key: const ValueKey('others'),
+          title: 'Other Bluetooth devices (${others.length})',
+          children: [
+            RowGroup(children: [for (final dev in others) row(dev)]),
+          ],
+        ),
+      ],
+      ..._quietRows(),
+    ];
+  }
+
+  /// Why the search could not start, and the way to put it right.
+  List<Widget> _searchError(DeviceDiscovery d) => [
+    if (d.error != null) ...[
+      const SizedBox(height: Space.m),
+      InfoNote(
+        live: true,
+        text: d.error!,
+        icon: Icons.error_outline,
+        color: AppColors.caution,
+      ),
+      // Bluetooth was refused: the only way forward is the Settings app, so
+      // take them there instead of just describing where it is.
+      if (d.needsSettings && !kIsWeb)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => _openAppSettings(context),
+            style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+            icon: const Icon(Icons.settings_outlined, size: 18),
+            label: const Text('Open Settings'),
+          ),
+        ),
+    ],
+  ];
+
+  List<Widget> _quietRows({(String, Future<void> Function())? forget}) => [
+    const Divider(height: 1),
+    const Disclosure(
+      key: ValueKey('help'),
+      title: 'Can’t connect?',
+      children: [ConnectTips()],
+    ),
+    const Divider(height: 1),
+    if (!kIsWeb) QuietRow(title: 'Use a Wi-Fi scanner', onTap: _wifi),
+    if (forget != null) ...[
+      const Divider(height: 1),
+      QuietRow(title: 'Forget ${forget.$1}', onTap: forget.$2),
+    ],
+  ];
+
+  List<Widget> _searchActions(
+    ConnectionController c,
+    DeviceDiscovery d,
+    SettingsRepository settings,
+  ) {
+    // While searching, choosing a scanner is the main action, so the button
+    // steps back.
+    if (d.scanning) {
+      return [
+        OutlinedButton(
+          onPressed: () => _toggleSearch(d),
+          child: const Text('Stop searching'),
+        ),
+      ];
+    }
+    final search = _searched ? 'Search again' : 'Search for scanners';
+    final saved = _saved(settings);
+    if (saved != null && !_searched) {
+      return [
+        FilledButton(
+          onPressed: () async {
+            await d.stop();
+            await c.connectSavedBle(saved);
+          },
+          child: Text(
+            'Reconnect to ${saved.name}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const SizedBox(height: Space.xs),
+        QuietButton(label: search, onPressed: () => _toggleSearch(d)),
+      ];
+    }
+    return [
+      if (d.candidates.isEmpty)
+        FilledButton(
+          onPressed: () => _toggleSearch(d),
+          child: Text(search, textAlign: TextAlign.center),
+        )
+      else
+        OutlinedButton(
+          onPressed: () => _toggleSearch(d),
+          child: Text(search, textAlign: TextAlign.center),
+        ),
+    ];
+  }
+
+  // ---------------------------------------------------------- no Bluetooth
+
+  List<Widget> _noRadio() => [
+    const ConnectHeader(
+      title: 'Bluetooth isn’t available',
+      subtitle: kIsWeb
+          ? 'This browser can’t use Bluetooth (Safari and all iPhone browsers '
+                'can’t). Open this link in Chrome or Edge on a computer or '
+                'Android phone to connect a scanner.'
+          : 'This device has no Bluetooth, but a scanner with its own Wi-Fi '
+                'can still connect.',
+    ),
+    if (!kIsWeb) ...[
+      const SizedBox(height: Space.l),
+      const ConnectSteps(wifiOnly: true),
+    ],
+  ];
+
+  List<Widget> _noRadioActions() => [
+    if (!kIsWeb)
+      FilledButton(onPressed: _wifi, child: const Text('Use a Wi-Fi scanner')),
+  ];
 }
 
-/// Shown instead of the scanner list when this device has no Bluetooth radio.
-class _NoBluetooth extends StatelessWidget {
-  const _NoBluetooth();
+/// The browser shows its own device list, not ours.
+class _BrowserListNote extends StatelessWidget {
+  const _BrowserListNote();
 
   @override
   Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.only(top: Space.s),
-    child: ConnectHero(
-      title: 'Bluetooth isn\'t available',
-      subtitle: kIsWeb
-          ? 'This browser can\'t use Bluetooth (Safari and all iPhone '
-                'browsers can\'t). Open this link in Chrome or Edge on a '
-                'computer or Android phone to connect a scanner.'
-          : 'This device has no Bluetooth, so a Bluetooth scanner can\'t '
-                'connect here. A Wi-Fi scanner still can.',
-    ),
-  );
-}
-
-/// A finished search that found no scanners: what to check, calmly.
-class _NothingFound extends StatelessWidget {
-  const _NothingFound();
-
-  @override
-  Widget build(BuildContext context) => MghCard(
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const ExcludeSemantics(child: RowIcon(Icons.search_off_rounded)),
-        const SizedBox(width: Space.l),
-        Expanded(
-          child: Semantics(
-            liveRegion: true,
-            child: Text(
-              'No scanners found yet. Make sure the IQ is on and its '
-              'OBD⁠-⁠II scanner is plugged into the car, then '
-              'search again.',
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: AppColors.muted),
-            ),
-          ),
-        ),
-      ],
+    padding: EdgeInsets.only(top: Space.m),
+    child: InfoNote(
+      text:
+          'Your browser will show its own list of Bluetooth devices. Choose '
+          'your scanner from it.',
     ),
   );
 }
 
 // -------------------------------------------------------------- connected
 
-class _ConnectedSummary extends StatelessWidget {
-  const _ConnectedSummary({required this.connection});
+/// The technical facts of the link, for anyone who asks for them.
+class _ConnectionDetails extends StatelessWidget {
+  const _ConnectionDetails({required this.connection});
   final ConnectionController connection;
 
   @override
   Widget build(BuildContext context) {
-    final c = connection;
-    final d = c.details!;
-    final s = c.session!;
-    final text = Theme.of(context).textTheme;
+    final d = connection.details;
+    final s = connection.session;
+    if (d == null || s == null) return const SizedBox.shrink();
     final rows = [
-      ('Scanner', s.identity?.banner ?? '—'),
-      ('Link', d.kind.label),
+      ('Name', d.deviceName),
+      ('Version', s.identity?.banner ?? '—'),
+      (
+        'Type',
+        (s.identity?.verifiedByBehaviour ?? false)
+            ? 'Works like an ELM327'
+            : 'ELM327',
+      ),
+      ('Link', d.kind == TransportKind.wifiElm327 ? 'Wi-Fi' : 'Bluetooth LE'),
       if (d.profileName != null) ('Profile', d.profileName!),
-      ('Vehicle protocol', s.protocol.label),
+      ('Car’s protocol', s.protocol.label),
       ('Device ID', Redactor.deviceId(d.deviceId)),
     ];
-    return MghCard(
-      padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.xs),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              ExcludeSemantics(child: RowWell(child: MghMark(size: 22))),
-              const SizedBox(width: Space.l),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      d.deviceName,
-                      style: text.titleMedium?.copyWith(color: AppColors.ink),
-                    ),
-                    const SizedBox(height: Space.xs),
-                    Pill(
-                      (s.identity?.verifiedByBehaviour ?? false)
-                          ? 'ELM327-compatible'
-                          : 'Verified ELM327',
-                      color: AppColors.success,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: Space.s),
-          for (final (i, (label, value)) in rows.indexed) ...[
-            if (i > 0) const Divider(height: 1),
-            InfoRow(label: label, value: value),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------- devices
-
-class _SavedDeviceRow extends StatelessWidget {
-  const _SavedDeviceRow({
-    required this.saved,
-    required this.onConnect,
-    required this.onForget,
-  });
-  final SavedDevice saved;
-  final VoidCallback onConnect;
-  final VoidCallback onForget;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: ActionRow(
-            leading: const RowIcon(Icons.history_rounded),
-            title: 'Reconnect to ${saved.name}',
-            subtitle: const Text('Last verified scanner'),
-            trailing: null,
-            padding: const EdgeInsets.fromLTRB(
-              Space.l,
-              Space.m,
-              Space.s,
-              Space.m,
-            ),
-            onTap: onConnect,
+        for (final (label, value) in rows)
+          InfoRow(
+            label: label,
+            value: value,
+            padding: const EdgeInsets.symmetric(vertical: Space.s),
           ),
-        ),
-        IconButton(
-          tooltip: 'Forget this scanner',
-          onPressed: onForget,
-          icon: const Icon(
-            Icons.close_rounded,
-            color: AppColors.muted,
-            size: 20,
-          ),
-        ),
-        const SizedBox(width: Space.xs),
       ],
     );
   }
@@ -728,15 +686,15 @@ class _WifiSheetState extends State<_WifiSheet> {
             const SizedBox(height: Space.s),
             Text(
               [
-                'Only if your scanner creates its own Wi-Fi network. Join that '
-                    'network in iOS Settings first.',
+                'For scanners that make their own Wi-Fi network. Join that '
+                    'network in your phone’s Settings first.',
                 // iPhones ask once before the app may reach the scanner.
                 if (defaultTargetPlatform == TargetPlatform.iOS)
                   'If iOS asks about finding devices on your local network, '
                       'choose Allow. If you said no before, turn it on in '
                       'Settings › Privacy & Security › Local Network.',
-                '192.168.0.10 : 35000 is a common ELM327 default – it has not '
-                    'been verified for the IQ.',
+                'Many scanners use 192.168.0.10 and port 35000. Check yours in '
+                    'its manual.',
               ].join(' '),
               style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
@@ -777,7 +735,7 @@ Future<void> _openAppSettings(BuildContext context) async {
     messenger?.showSnackBar(
       const SnackBar(
         content: Text(
-          'Open the Settings app, then Garage Hero IQ › Bluetooth.',
+          'Open the Settings app, then ${AppConfig.displayName} › Bluetooth.',
         ),
       ),
     );

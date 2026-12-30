@@ -7,6 +7,7 @@ import 'package:my_garage_hero_iq/core/theme/app_theme.dart';
 import 'package:my_garage_hero_iq/presentation/account/privacy_screen.dart';
 import 'package:my_garage_hero_iq/presentation/garage/vehicle_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/garage/vehicle_editor_screen.dart';
+import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
 
 import '../support/simulator/simulated_transport.dart';
 
@@ -18,7 +19,7 @@ import '../widget/app_flow_test.dart' show boot, settle, shutdown;
 import 'screenshot_support.dart';
 
 /// Renders what the integration pass changed to build/screenshots/int-*.png:
-/// permanent codes on the Faults tab and in the used-car check, the latest
+/// permanent codes on the Codes tab and in the used-car check, the latest
 /// battery test on a vehicle's page, Data & privacy, and the garage's
 /// wording. Skipped unless --dart-define=SCREENSHOTS=true.
 void main() {
@@ -68,7 +69,7 @@ void main() {
     await s.settings.completeOnboarding();
     unawaited(s.connection.connectSimulated(scenario));
     await settle(tester, steps: 40);
-    await tester.tap(find.text('Faults').last);
+    await tester.tap(find.text(HomeTabs.labels[HomeTabs.codes]).last);
     await settle(tester, steps: 12);
     final scan = find.text('Scan for codes');
     await tester.ensureVisible(scan);
@@ -219,7 +220,7 @@ void main() {
     size(tester, phone);
     await s.settings.completeOnboarding();
     await settle(tester, steps: 6);
-    await tester.tap(find.text('Garage').last);
+    await tester.tap(find.text(HomeTabs.labels[HomeTabs.garage]).last);
     await settle(tester, steps: 12);
     await captureScreen(tester, 'int-garage-empty');
     unawaited(

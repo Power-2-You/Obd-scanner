@@ -253,7 +253,7 @@ void main() {
     await tester.pump();
     // CFBundleDisplayName in ios/Runner/Info.plist.
     expect(
-      find.textContaining('Settings › Garage Hero IQ › Bluetooth'),
+      find.textContaining('Settings › OBD2 Scanner › Bluetooth'),
       findsOneWidget,
     );
     expect(find.textContaining('My Garage Hero IQ ›'), findsNothing);

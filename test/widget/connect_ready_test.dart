@@ -15,9 +15,9 @@ import '../transport/connection_harness.dart' show ConnectionHarness;
 import '../transport/fake_ble.dart';
 import 'app_flow_test.dart' show settle;
 
-/// Once a scanner is connected, the screen points to the dashboard – and,
-/// with a real car that may be about to drive off, says live data is for
-/// when it's parked.
+/// Once a scanner is connected, the screen offers the first scan – and, with
+/// a real car that may be about to drive off, says the app is for when it's
+/// parked.
 void main() {
   Future<AppServices> start(WidgetTester tester, BleGateway gateway) async {
     tester.view.physicalSize = const Size(1179, 2556);
@@ -38,7 +38,9 @@ void main() {
     await settle(tester, steps: 12);
   }
 
-  testWidgets('a real scanner: see live data only when parked', (tester) async {
+  testWidgets('a real scanner: use it parked, and go straight to a scan', (
+    tester,
+  ) async {
     final radio = FakeBleGateway(
       services: elmProfileServices(),
       elm: SimulatedElm327(
@@ -60,13 +62,20 @@ void main() {
     expect(s.connection.isReady, isTrue);
     await openConnect(tester);
     expect(find.text('Your scanner is connected'), findsOneWidget);
-    expect(
-      find.text(
-        'Head to the dashboard to see live data – check it only when '
-        'parked, or let a passenger hold the phone.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Use the app while parked'), findsOneWidget);
+
+    // The next step is the scan: it closes this screen and starts reading.
+    expect(find.text('Done'), findsOneWidget);
+    await tester.tap(find.text('Scan for codes'));
+    for (var i = 0; i < 100 && !s.faults.hasResult; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(s.faults.hasResult, isTrue);
+    await settle(tester, steps: 6);
+    expect(find.text('Connect your OBD2 scanner'), findsNothing);
     s.live.stop();
     await tester.runAsync(s.connection.disconnect);
     await settle(tester, steps: 10);

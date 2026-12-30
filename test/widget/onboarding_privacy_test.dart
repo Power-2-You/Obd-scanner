@@ -34,11 +34,9 @@ void main() {
     }
   }
 
-  Future<void> toPrivacyPage(WidgetTester tester) async {
-    for (var i = 0; i < 2; i++) {
-      await tester.tap(find.text('Continue'));
-      await settle(tester);
-    }
+  Future<void> toSetupPage(WidgetTester tester) async {
+    await tester.tap(find.text('Continue'));
+    await settle(tester);
   }
 
   Future<void> end(WidgetTester tester, AppServices s) async {
@@ -50,9 +48,11 @@ void main() {
     tester,
   ) async {
     final s = await boot(tester, cloud: true);
-    await toPrivacyPage(tester);
+    await toSetupPage(tester);
 
-    expect(find.text('Your data, your call.'), findsOneWidget);
+    expect(find.text('Your data stays on your phone'), findsOneWidget);
+    await tester.ensureVisible(find.byType(Switch).first);
+    await tester.pump();
     final switches = tester.widgetList<Switch>(find.byType(Switch)).toList();
     expect(switches, hasLength(2));
     expect(switches.every((w) => !w.value), isTrue);
@@ -68,19 +68,19 @@ void main() {
   testWidgets('with no backend, the page says what does and does not leave '
       'the phone', (tester) async {
     final s = await boot(tester, cloud: false);
-    await toPrivacyPage(tester);
+    await toSetupPage(tester);
     expect(find.byType(Switch), findsNothing);
-    expect(find.text(PrivacyPage.offlineNote), findsOneWidget);
+    expect(find.text(SetupPage.offlineNote), findsOneWidget);
     // The shop does fetch products, so no absolute "nothing is sent".
     expect(find.textContaining('Nothing is sent anywhere'), findsNothing);
     await end(tester, s);
   });
 
   test('the offline wording promises nothing the app does not keep', () {
-    const note = PrivacyPage.offlineNote;
+    const note = SetupPage.offlineNote;
     expect(note, contains('never sends anything about you or your car'));
     // The one thing it does fetch is named.
-    expect(note, contains('Shop tab'));
+    expect(note, contains('shop'));
     expect(note, contains('mygaragehero.com'));
     expect(note, isNot(contains('Nothing is sent anywhere')));
     expect(note, isNot(contains('keeps everything')));
@@ -92,12 +92,10 @@ void main() {
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     final s = await boot(tester, cloud: false);
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.text('Continue'));
-      await tester.pump();
-    }
+    await tester.tap(find.text('Continue'));
+    await tester.pump();
     expect(find.text('Allow Bluetooth'), findsOneWidget);
-    await tester.tap(find.text('Connect My IQ'));
+    await tester.tap(find.text('Connect scanner'));
     await settle(tester);
     unawaited(s.connection.connectSimulated(SimulationScenario.healthyDriving));
     for (var i = 0; i < 5; i++) {
@@ -114,8 +112,7 @@ void main() {
     tester,
   ) async {
     final s = await boot(tester, cloud: true);
-    await tester.tap(find.text('Skip intro'));
-    await settle(tester);
+    await toSetupPage(tester);
     expect(find.textContaining('VIN is never uploaded'), findsOneWidget);
     await end(tester, s);
   });

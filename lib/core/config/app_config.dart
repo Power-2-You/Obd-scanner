@@ -51,6 +51,10 @@ class AppConfig {
 
   static const String appVersion = '1.0.0';
 
+  /// The name under the icon, which is also how iOS Settings lists the app.
+  /// Keep it the same as CFBundleDisplayName in ios/Runner/Info.plist.
+  static const String displayName = 'OBD2 Scanner';
+
   static bool get cloudConfigured =>
       supabaseUrl.isNotEmpty && supabasePublishableKey.isNotEmpty;
 }

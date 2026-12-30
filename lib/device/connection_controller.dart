@@ -145,13 +145,25 @@ class ConnectionController extends ChangeNotifier {
   String get statusLabel => switch (phase) {
     ConnectionPhase.idle => 'Not connected',
     ConnectionPhase.connecting => 'Connecting…',
-    ConnectionPhase.identifying => 'Identifying scanner…',
-    ConnectionPhase.initialising => 'Preparing scanner…',
-    ConnectionPhase.detectingVehicle => 'Talking to vehicle…',
+    ConnectionPhase.identifying => 'Checking scanner…',
+    ConnectionPhase.initialising => 'Setting up scanner…',
+    ConnectionPhase.detectingVehicle => 'Talking to your car…',
     ConnectionPhase.ready => 'Connected',
-    ConnectionPhase.noVehicle => 'Scanner ready · vehicle not responding',
-    ConnectionPhase.failed => 'Connection failed',
+    ConnectionPhase.noVehicle => 'Your car isn’t answering',
+    ConnectionPhase.failed => 'Couldn’t connect',
     ConnectionPhase.disconnecting => 'Disconnecting…',
+  };
+
+  /// How far along the connection is, 0 to 1: how much of the port graphic
+  /// is lit. Nothing is lit once an attempt has failed.
+  double get progress => switch (phase) {
+    ConnectionPhase.connecting => 0.25,
+    ConnectionPhase.identifying => 0.5,
+    ConnectionPhase.initialising => 0.63,
+    ConnectionPhase.detectingVehicle => 0.88,
+    ConnectionPhase.ready => 1,
+    ConnectionPhase.noVehicle => 0.75,
+    _ => 0,
   };
 
   // ------------------------------------------------------------ entry points
@@ -223,10 +235,10 @@ class ConnectionController extends ChangeNotifier {
     transport = t;
     lastDetails = t.details;
     steps = [
-      ConnectionStep('Connect to scanner'),
-      ConnectionStep('Identify scanner'),
-      ConnectionStep('Start talking to your car'),
-      ConnectionStep('Find how your car talks'),
+      ConnectionStep('Connect to the scanner'),
+      ConnectionStep('Check it can read cars'),
+      ConnectionStep('Set up the scanner'),
+      ConnectionStep('Talk to your car'),
     ];
     telemetry.count('connect.attempt', {'kind': t.kind.name});
     log.info(LogCategory.connection, 'Connecting via ${t.kind.label}');
@@ -249,8 +261,8 @@ class ConnectionController extends ChangeNotifier {
       await _fail(
         const TransportException(
           TransportFailure.timeout,
-          'Connecting took too long. Make sure the IQ is switched on, plugged '
-          'in and close to your phone, then try again.',
+          'Connecting took too long. Make sure the scanner is plugged in, '
+          'the ignition is on and your phone is close, then try again.',
         ),
       );
     } on AppException catch (e) {
@@ -417,7 +429,8 @@ class ConnectionController extends ChangeNotifier {
     telemetry.count('connect.dropped');
     error = const TransportException(
       TransportFailure.disconnected,
-      'The scanner disconnected. Check the IQ is still powered and in range.',
+      'The scanner disconnected. Check it is still plugged in and your '
+      'phone is close to it.',
     );
     phase = ConnectionPhase.failed;
     // Release everything the dead link held, or each reconnect would leave a

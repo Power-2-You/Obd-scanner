@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/config/app_config.dart';
 import '../../core/errors/app_exception.dart';
 import '../../core/telemetry/diagnostic_log.dart';
 import '../obd_transport.dart';
@@ -14,7 +15,7 @@ import 'socket_connector_stub.dart'
 /// The phone must first join the scanner's Wi-Fi network in iOS Settings.
 /// 192.168.0.10:35000 is the default endpoint used by SwiftOBD2's
 /// wifiManager.swift and by many ELM327 Wi-Fi adapters; it is NOT verified
-/// for the Boost N' Inflate IQ and can be changed on the developer screen.
+/// for our own scanner and can be changed on the developer screen.
 class WifiElmTransport extends BaseTransport {
   WifiElmTransport({
     required this.host,
@@ -31,8 +32,8 @@ class WifiElmTransport extends BaseTransport {
   /// scanner that is not there, so the failure also points to that switch.
   static const String localNetworkHelp =
       'If iOS asked about finding devices on your local network, allow it in '
-      'Settings › Privacy & Security › Local Network › Garage Hero IQ, then '
-      'try again.';
+      'Settings › Privacy & Security › Local Network › ${AppConfig.displayName}, '
+      'then try again.';
 
   /// What to say when no connection could be made to [host]:[port]. The
   /// address and port are written apart, so at large text sizes neither
@@ -62,8 +63,7 @@ class WifiElmTransport extends BaseTransport {
     deviceName: 'Wi-Fi scanner',
     endpoint: '$host:$port',
     profileName: 'ELM327 TCP',
-    profileSource:
-        'Default endpoint from SwiftOBD2 wifiManager.swift (unverified for IQ)',
+    profileSource: 'Default endpoint from SwiftOBD2 wifiManager.swift (unverified for our scanner)',
   );
 
   /// A TCP stream to a user-chosen ELM327 endpoint. Identification via ATZ
