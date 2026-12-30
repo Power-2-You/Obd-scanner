@@ -63,7 +63,7 @@ class ReminderTile extends StatelessWidget {
               Text(
                 r.displayTitle,
                 style: text.titleMedium?.copyWith(
-                  color: off ? BrandColors.muted : null,
+                  color: off ? AppColors.muted : null,
                 ),
               ),
               const SizedBox(height: Space.xs),
@@ -73,7 +73,7 @@ class ReminderTile extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   if (label != null)
-                    Pill(label, color: colour ?? BrandColors.muted),
+                    Pill(label, color: colour ?? AppColors.muted),
                   Text(CareFormat.rowLine(due), style: text.bodySmall),
                 ],
               ),
@@ -87,7 +87,7 @@ class ReminderTile extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 10),
                   child: DueBar(
                     fraction: progress,
-                    color: colour ?? BrandColors.yellow,
+                    color: colour ?? AppColors.accent,
                   ),
                 ),
             ],
@@ -97,7 +97,7 @@ class ReminderTile extends StatelessWidget {
           const SizedBox(width: Space.s),
           const Padding(
             padding: EdgeInsets.only(top: 8),
-            child: Icon(Icons.chevron_right_rounded, color: BrandColors.faint),
+            child: Icon(Icons.chevron_right_rounded, color: AppColors.faint),
           ),
         ],
       ],
@@ -184,7 +184,7 @@ class _DueBarPainter extends CustomPainter {
     final r = Radius.circular(size.height / 2);
     canvas.drawRRect(
       RRect.fromRectAndRadius(Offset.zero & size, r),
-      Paint()..color = BrandColors.track,
+      Paint()..color = AppColors.track,
     );
     if (fraction <= 0) return;
     // A sliver of a start is still drawn round, never as a speck.
@@ -224,13 +224,14 @@ class ServiceBadge extends StatelessWidget {
         height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: c?.withValues(alpha: 0.14),
-          gradient: c == null ? Surfaces.raised : null,
+          color: c == null
+              ? AppColors.surfaceRaised
+              : c.withValues(alpha: 0.12),
         ),
         child: Icon(
           serviceIcon(type),
           size: size * 0.5,
-          color: c ?? BrandColors.lightGrey,
+          color: c ?? AppColors.body,
         ),
       ),
     );

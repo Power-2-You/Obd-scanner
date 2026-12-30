@@ -36,12 +36,12 @@ class BatteryResultScreen extends StatelessWidget {
         content: const Text('It’s removed from this phone.'),
         actions: [
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: BrandColors.muted),
+            style: TextButton.styleFrom(foregroundColor: AppColors.muted),
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Cancel'),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: BrandColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),

@@ -32,7 +32,7 @@ void main() {
       'icons', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         home: const Scaffold(
           body: SingleChildScrollView(
             child: ReadingsCard(

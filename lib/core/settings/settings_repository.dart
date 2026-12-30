@@ -37,10 +37,6 @@ class SettingsRepository extends ChangeNotifier {
 
   bool onboardingComplete = false;
 
-  /// The person has been told what the AI mechanic sends to a third-party AI
-  /// service and chose to continue. Asked once, before the first question.
-  bool aiDisclosureAccepted = false;
-
   /// The person has read the one-time "live data is for when you're parked"
   /// notice the dashboard shows the first time live data starts, and put it
   /// away. The short reminder under the dials stays.
@@ -72,8 +68,10 @@ class SettingsRepository extends ChangeNotifier {
     try {
       final j = await _store.read(_key);
       if (j is Map) {
+        // Settings saved by earlier builds may carry keys that are no longer
+        // used (e.g. `aiDisclosureAccepted`); they are ignored and are not
+        // written back.
         onboardingComplete = j['onboardingComplete'] == true;
-        aiDisclosureAccepted = j['aiDisclosureAccepted'] == true;
         liveDataSafetySeen = j['liveDataSafetySeen'] == true;
         savedDevice = SavedDevice.fromJson(j['savedDevice']);
         pollingIntervalMs = (j['pollingIntervalMs'] as num?)?.toInt() ?? 1000;
@@ -91,18 +89,22 @@ class SettingsRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _save() async {
-    await _store.write(_key, {
-      'onboardingComplete': onboardingComplete,
-      'aiDisclosureAccepted': aiDisclosureAccepted,
-      'liveDataSafetySeen': liveDataSafetySeen,
-      if (savedDevice != null) 'savedDevice': savedDevice!.toJson(),
-      'pollingIntervalMs': pollingIntervalMs,
-      'wifiHost': wifiHost,
-      'wifiPort': wifiPort,
-      'dashboardPins': dashboardPins,
-    });
-    notifyListeners();
+  Future<void> _save({bool notify = true}) async {
+    // Listeners hear about the change even if the write fails: the new value
+    // is already in memory, and a screen waiting on it must not look stuck.
+    try {
+      await _store.write(_key, {
+        'onboardingComplete': onboardingComplete,
+        'liveDataSafetySeen': liveDataSafetySeen,
+        if (savedDevice != null) 'savedDevice': savedDevice!.toJson(),
+        'pollingIntervalMs': pollingIntervalMs,
+        'wifiHost': wifiHost,
+        'wifiPort': wifiPort,
+        'dashboardPins': dashboardPins,
+      });
+    } finally {
+      if (notify) notifyListeners();
+    }
   }
 
   bool isPinned(String metricKey) => dashboardPins.contains(metricKey);
@@ -134,11 +136,6 @@ class SettingsRepository extends ChangeNotifier {
     await _save();
   }
 
-  Future<void> acceptAiDisclosure() async {
-    aiDisclosureAccepted = true;
-    await _save();
-  }
-
   /// Puts the one-time live-data notice away. It leaves the screen at once,
   /// even if the phone then fails to save that it was read (it would only
   /// come back on the next launch).
@@ -146,7 +143,7 @@ class SettingsRepository extends ChangeNotifier {
     if (liveDataSafetySeen) return;
     liveDataSafetySeen = true;
     notifyListeners();
-    await _save();
+    await _save(notify: false);
   }
 
   Future<void> rememberDevice(SavedDevice? d) async {

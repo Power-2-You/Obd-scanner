@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Garage Hero IQ</string>
+	<string>OBD2 Scanner</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Garage Hero IQ</string>
+	<string>OBD2 Scanner</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -29,9 +29,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Bluetooth connects the app to the OBD-II scanner in your Boost N' Inflate IQ, or another compatible Bluetooth scanner, so it can read your car's live data and fault codes.</string>
+	<string>Bluetooth connects the app to your OBD2 scanner, so it can read your car's live data and fault codes, and clear codes when you ask it to.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>The app uses your local network only if you choose to connect to a Wi-Fi OBD-II scanner, to talk to the scanner over its own Wi-Fi network.</string>
+	<string>The app uses your local network only if you choose to connect to a Wi-Fi OBD2 scanner, to talk to the scanner over its own Wi-Fi network.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -60,7 +60,7 @@
 	<key>UIMainStoryboardFile</key>
 	<string>Main</string>
 	<key>UIStatusBarStyle</key>
-	<string>UIStatusBarStyleLightContent</string>
+	<string>UIStatusBarStyleDefault</string>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

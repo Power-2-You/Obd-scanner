@@ -10,31 +10,21 @@ import '../../obd/obd_protocol.dart';
 import '../../obd/pids.dart';
 import '../../vehicle/vehicle_repository.dart';
 import '../account/account_screen.dart';
-import '../developer/developer_screen.dart';
-import '../garage/up_next_card.dart';
-import '../home/home_shell.dart';
 import '../widgets/connection_pill.dart';
 import '../widgets/design_system.dart';
+import 'checks_section.dart';
 import 'cockpit_card.dart';
 import 'dashboard_cards.dart';
 import 'not_connected_view.dart';
 import 'pinned_section.dart';
 import 'reading_feed.dart';
 import 'reading_sections.dart';
-import 'status_row.dart';
 
-/// The Dashboard tab: a calm instrument cluster for the connected car –
-/// dials, health, pinned readings and every reading the vehicle reports,
-/// grouped and filterable – or, before connecting, an invitation to connect
-/// with the last scan and a preview.
+/// The Live data tab: dials, the readings the person pinned, then every
+/// reading the vehicle reports, grouped by system and filterable. Before
+/// connecting it asks for the scanner.
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key, this.developerTools});
-
-  /// Whether a long-press on the logo opens the scanner diagnostics with the
-  /// developer tools. Left unset it follows the build
-  /// ([DeveloperScreen.toolsInThisBuild]): never in an App Store build, where
-  /// the diagnostics are offered openly from Account instead.
-  final bool? developerTools;
+  const DashboardScreen({super.key});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -62,89 +52,50 @@ class _DashboardScreenState extends State<DashboardScreen> {
       (l) => (l.polling, l.error),
     );
     final live = context.read<LiveDataController>();
-    final vehicle = context.watch<VehicleRepository>().active;
     _maybeAutoStart(c, live);
-    final header = _Header(
-      developerTools: widget.developerTools ?? DeveloperScreen.toolsInThisBuild,
-    );
 
     return SafeArea(
       bottom: false,
       child: c.isReady
-          ? _ConnectedDashboard(
-              header: header,
-              vehicleName: vehicle?.displayName,
-              simulated: c.isSimulated,
-            )
-          : _NotConnectedDashboard(
-              header: header,
-              vehicleName: vehicle?.displayName,
-              connection: c,
-            ),
+          ? const _ConnectedDashboard()
+          : _NotConnectedDashboard(connection: c),
     );
   }
 }
 
-/// Room under the content for the floating tab bar (the shell extends the
-/// page under it).
-double _bottomPadding(BuildContext context) =>
-    MediaQuery.paddingOf(context).bottom + Space.xxl;
+const _header = Padding(
+  padding: TabHeader.margin,
+  child: TabHeader(
+    title: 'Live data',
+    actions: [ConnectionPill(), AccountButton()],
+  ),
+);
 
 class _NotConnectedDashboard extends StatelessWidget {
-  const _NotConnectedDashboard({
-    required this.header,
-    required this.vehicleName,
-    required this.connection,
-  });
+  const _NotConnectedDashboard({required this.connection});
 
-  final Widget header;
-  final String? vehicleName;
   final ConnectionController connection;
 
   @override
-  Widget build(BuildContext context) {
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          // Right inset leaves the account button flush with the page margin.
-          padding: const EdgeInsets.fromLTRB(Space.screen, Space.s, Space.l, 0),
-          sliver: SliverToBoxAdapter(child: header),
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.only(bottom: Space.xxl),
+    children: [
+      _header,
+      Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Space.screen,
+          Space.l,
+          Space.screen,
+          0,
         ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(
-            Space.screen,
-            Space.m,
-            Space.screen,
-            0,
-          ),
-          sliver: SliverToBoxAdapter(child: _VehicleTitle(name: vehicleName)),
-        ),
-        SliverPadding(
-          padding: EdgeInsets.fromLTRB(
-            Space.screen,
-            Space.l,
-            Space.screen,
-            _bottomPadding(context),
-          ),
-          sliver: SliverToBoxAdapter(
-            child: NotConnectedView(connection: connection),
-          ),
-        ),
-      ],
-    );
-  }
+        child: NotConnectedView(connection: connection),
+      ),
+    ],
+  );
 }
 
 class _ConnectedDashboard extends StatefulWidget {
-  const _ConnectedDashboard({
-    required this.header,
-    required this.vehicleName,
-    required this.simulated,
-  });
-
-  final Widget header;
-  final String? vehicleName;
-  final bool simulated;
+  const _ConnectedDashboard();
 
   @override
   State<_ConnectedDashboard> createState() => _ConnectedDashboardState();
@@ -189,45 +140,20 @@ class _ConnectedDashboardState extends State<_ConnectedDashboard> {
       child: CustomScrollView(
         controller: _scroll,
         slivers: [
+          const SliverToBoxAdapter(child: _header),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.screen,
-              Space.s,
-              Space.l,
-              0,
-            ),
-            sliver: SliverToBoxAdapter(child: widget.header),
+            padding: side,
+            sliver: const SliverToBoxAdapter(child: _VehicleLine()),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(
-              Space.screen,
-              Space.m,
-              Space.screen,
-              0,
-            ),
-            sliver: SliverToBoxAdapter(
-              child: _VehicleTitle(
-                name: widget.vehicleName,
-                facts: const _VehicleFacts(),
-              ),
-            ),
-          ),
-          SliverPadding(
-            padding: side.copyWith(top: Space.l),
+            padding: side.copyWith(top: Space.m),
             sliver: SliverList.list(
               children: [
-                if (widget.simulated)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: Space.m),
-                    child: SimulatedBanner(),
-                  ),
                 // Once, the first time live data is on screen.
                 const LiveDataSafetyNotice(),
-                const Reveal(child: CockpitCard()),
+                const CockpitCard(),
                 const _LiveError(),
-                const SizedBox(height: Space.m),
-                const Reveal(index: 1, child: StatusRow()),
-                const Reveal(index: 2, child: PinnedSection()),
+                const PinnedSection(),
                 const SizedBox(height: Space.l),
               ],
             ),
@@ -235,18 +161,11 @@ class _ConnectedDashboardState extends State<_ConnectedDashboard> {
           SliverToBoxAdapter(child: SizedBox(key: _sectionsTop)),
           ReadingSections(filter: _filter, onFilter: _setFilter),
           SliverPadding(
-            padding: side.copyWith(bottom: _bottomPadding(context)),
+            padding: side.copyWith(bottom: Space.xxl),
             sliver: SliverList.list(
               children: const [
-                SectionHeader(title: 'Checks', icon: Icons.fact_check_outlined),
-                ReadinessCard(),
-                SizedBox(height: Space.m),
-                BatteryTestCard(),
-                // Renders nothing when there is nothing coming up.
-                Padding(
-                  padding: EdgeInsets.only(top: Space.m),
-                  child: UpNextCard(),
-                ),
+                SectionHeader(title: 'Checks'),
+                ChecksSection(),
                 DashboardFootnote(),
               ],
             ),
@@ -274,140 +193,23 @@ class _LiveError extends StatelessWidget {
                 live: true,
                 text: error,
                 icon: Icons.pause_circle_outline,
-                color: BrandColors.caution,
+                color: AppColors.caution,
               ),
             ),
     );
   }
 }
 
-String _greeting() {
-  final h = DateTime.now().hour;
-  if (h < 12) return 'Good morning';
-  if (h < 18) return 'Good afternoon';
-  return 'Good evening';
-}
-
-/// Logo on the left; connection and account on the right. In a build with
-/// the developer tools (never an App Store build) a long-press on the logo
-/// opens the scanner diagnostics; otherwise the logo is just the logo.
-class _Header extends StatelessWidget {
-  const _Header({required this.developerTools});
-  final bool developerTools;
-
-  // A fixed-height row of chrome: its labels stop growing at 130% so the
-  // wordmark, status pill and account button always fit side by side.
-  @override
-  Widget build(BuildContext context) => MediaQuery.withClampedTextScaling(
-    maxScaleFactor: 1.3,
-    child: _row(context),
-  );
-
-  Widget _row(BuildContext context) {
-    const wordmark = SizedBox(
-      height: 44,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        alignment: Alignment.centerLeft,
-        child: BrandWordmark(size: 0.85),
-      ),
-    );
-    return Row(
-      children: [
-        Expanded(
-          child: developerTools
-              ? Semantics(
-                  label: 'My Garage Hero IQ',
-                  excludeSemantics: true,
-                  onLongPress: () => DeveloperScreen.open(context),
-                  onLongPressHint: 'Open scanner diagnostics',
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onLongPress: () {
-                      Haptics.select();
-                      DeveloperScreen.open(context);
-                    },
-                    child: wordmark,
-                  ),
-                )
-              : Semantics(
-                  label: 'My Garage Hero IQ',
-                  excludeSemantics: true,
-                  child: wordmark,
-                ),
-        ),
-        const SizedBox(width: Space.s),
-        const ConnectionPill(),
-        const AccountButton(),
-      ],
-    );
-  }
-}
-
-/// Quiet greeting over the vehicle name (which opens the Garage tab), and
-/// under it, when connected, the facts the car reports about itself.
-class _VehicleTitle extends StatelessWidget {
-  const _VehicleTitle({required this.name, this.facts});
-  final String? name;
-  final Widget? facts;
+/// Which car the readings are from, quietly under the title: its name, and
+/// the facts it reports about itself (odometer, fuel, diagnostic bus).
+class _VehicleLine extends StatelessWidget {
+  const _VehicleLine();
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          button: true,
-          hint: 'Opens your garage',
-          child: InkWell(
-            borderRadius: BorderRadius.circular(AppTheme.radiusControl),
-            onTap: () => HomeTabs.of(context)?.select(HomeTabs.garage),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Space.xs),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _greeting(),
-                    style: text.bodyMedium?.copyWith(color: BrandColors.muted),
-                  ),
-                  const SizedBox(height: 2),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          name ?? 'Add your vehicle',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.headlineMedium,
-                        ),
-                      ),
-                      const SizedBox(width: Space.xs),
-                      const Icon(
-                        Icons.chevron_right_rounded,
-                        size: 24,
-                        color: BrandColors.faint,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        ?facts,
-      ],
+    final name = context.select<VehicleRepository, String?>(
+      (v) => v.active?.displayName,
     );
-  }
-}
-
-/// One quiet line of facts the car reports: odometer, fuel, OBD bus.
-class _VehicleFacts extends StatelessWidget {
-  const _VehicleFacts();
-
-  @override
-  Widget build(BuildContext context) {
     return FeedSelector<(String, String)?>(
       select: (r) {
         final live = r.live;
@@ -420,30 +222,37 @@ class _VehicleFacts extends StatelessWidget {
         final bus = protocol == null || protocol == ObdProtocol.unknown
             ? null
             : _shortProtocol(protocol);
-        final shown = [?odometer, ?fuel, ?bus];
-        if (shown.isEmpty) return null;
+        if (odometer == null && fuel == null && bus == null) return null;
         return (
-          shown.join(' · '),
+          [?fuel, ?odometer, ?bus].join(', '),
           [
-            if (odometer != null) 'Odometer $odometer',
             ?fuel,
+            if (odometer != null) 'Odometer $odometer',
             if (bus != null) 'Diagnostic bus $bus',
           ].join(', '),
         );
       },
-      builder: (context, facts) => facts == null
-          ? const SizedBox.shrink()
-          : Padding(
-              padding: const EdgeInsets.only(bottom: Space.xs),
-              child: Semantics(
-                label: facts.$2,
-                excludeSemantics: true,
-                child: Text(
-                  facts.$1,
-                  style: Theme.of(context).textTheme.bodySmall,
+      builder: (context, facts) {
+        final text = Theme.of(context).textTheme;
+        if (name == null && facts == null) return const SizedBox.shrink();
+        return MergeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (name != null)
+                Text(
+                  name,
+                  style: text.bodyLarge?.copyWith(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
-            ),
+              if (facts != null)
+                Text(facts.$1, semanticsLabel: facts.$2, style: text.bodySmall),
+            ],
+          ),
+        );
+      },
     );
   }
 

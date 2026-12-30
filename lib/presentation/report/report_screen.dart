@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../ai/ai_models.dart';
 import '../../app/app_services.dart';
 import '../../device/connection_controller.dart';
 import '../../dtc/fault_scan_controller.dart';
@@ -30,21 +29,14 @@ class ReportScreen extends StatefulWidget {
   final bool saved;
 
   /// Builds a fresh report from the current session.
-  static Future<void> openDraft(
-    BuildContext context, {
-    String? aiQuestion,
-    AiMechanicAnswer? aiAnswer,
-  }) {
-    var r = ReportBuilder.snapshot(
+  static Future<void> openDraft(BuildContext context) {
+    final r = ReportBuilder.snapshot(
       connection: context.read<ConnectionController>(),
       faults: context.read<FaultScanController>(),
       live: context.read<LiveDataController>(),
       vehicle: context.read<VehicleRepository>().active,
       trip: _trip(context),
     );
-    if (aiAnswer != null) {
-      r = r.copyWith(aiQuestion: aiQuestion, aiAnswer: aiAnswer);
-    }
     return Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => ReportScreen(report: r, saved: false)),
     );
@@ -106,10 +98,7 @@ class _ReportScreenState extends State<ReportScreen> {
       );
       return;
     }
-    telemetry.count('report.saved', {
-      'codes': _current.codeCount,
-      'simulated': _current.isSimulated,
-    });
+    telemetry.count('report.saved', {'codes': _current.codeCount});
     Haptics.success();
     setState(() => _saved = true);
     messenger.showSnackBar(
@@ -195,12 +184,12 @@ class _ReportScreenState extends State<ReportScreen> {
         ),
         actions: [
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: BrandColors.muted),
+            style: TextButton.styleFrom(foregroundColor: AppColors.muted),
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Cancel'),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: BrandColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -275,11 +264,11 @@ class _ReportScreenState extends State<ReportScreen> {
                     named ? r.vehicleName : 'Choose a vehicle',
                     style: named
                         ? style
-                        : style.copyWith(color: BrandColors.muted),
+                        : style.copyWith(color: AppColors.muted),
                   ),
                 ),
                 const SizedBox(width: Space.xs),
-                const Icon(Icons.expand_more_rounded, color: BrandColors.muted),
+                const Icon(Icons.expand_more_rounded, color: AppColors.muted),
               ],
             ),
           ),
@@ -298,7 +287,6 @@ class _ReportScreenState extends State<ReportScreen> {
     // Centred at most 560 wide on iPad.
     final side = math.max(Space.screen, (width - 560) / 2);
     final freezeTrigger = r.freezeFrame?.triggerCode;
-    var n = 0;
 
     return Scaffold(
       appBar: AppBar(
@@ -333,47 +321,23 @@ class _ReportScreenState extends State<ReportScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (r.isSimulated)
-              const Padding(
-                padding: EdgeInsets.only(bottom: Space.m),
-                child: SimulatedBanner(),
-              ),
-            Reveal(
-              index: n++,
-              offset: const Offset(0, 10),
-              scale: 1,
-              child: ReportSummaryCard(
-                report: r,
-                vehicleTitle: _vehicleTitle(r, vehicles),
-              ),
-            ),
-            const SizedBox(height: Space.m),
-            Reveal(
-              index: n++,
-              offset: const Offset(0, 10),
-              scale: 1,
-              child: ReportKeyFacts(report: r),
-            ),
+            ReportHeader(report: r, vehicleTitle: _vehicleTitle(r, vehicles)),
+            const SizedBox(height: Space.l),
+            ReportKeyFacts(report: r),
             ReportSection(
               title: 'Fault codes',
-              icon: Icons.warning_amber_rounded,
               count: r.faultScan.storedKnown ? r.codeCount : null,
               child: FaultCodesCard(report: r),
             ),
-            // Someone who added the AI's answer to the report finds it next
-            // to the codes it explains, clearly marked as interpretation.
-            if (r.aiAnswer != null)
-              ReportSection(
-                title: 'AI explanation',
-                icon: Icons.auto_awesome,
-                child: AiExplanationCard(report: r),
-              ),
+            ReportSection(
+              title: 'Recommended next steps',
+              child: NextStepsCard(steps: ReportBuilder.nextSteps(r)),
+            ),
             if (r.recordsDetails) ...[
               ReportSection(
                 title: freezeTrigger == null
                     ? 'Freeze frame'
-                    : 'Freeze frame · $freezeTrigger',
-                icon: Icons.camera_outlined,
+                    : 'Freeze frame for $freezeTrigger',
                 child: r.freezeFrame == null
                     ? NoteCard(c.freezeFrameMissing!)
                     : FactCard(
@@ -383,7 +347,6 @@ class _ReportScreenState extends State<ReportScreen> {
               ),
               ReportSection(
                 title: 'Readiness monitors',
-                icon: Icons.fact_check_outlined,
                 count: r.readiness?.fitted.length,
                 child: r.readiness == null
                     ? NoteCard(c.readinessMissing!)
@@ -391,13 +354,11 @@ class _ReportScreenState extends State<ReportScreen> {
               ),
               ReportSection(
                 title: 'Since codes were last cleared',
-                icon: Icons.history_rounded,
                 child: _SinceCleared(content: c),
               ),
             ],
             ReportSection(
               title: 'Live readings',
-              icon: Icons.sensors_rounded,
               count: c.readingCount,
               initiallyExpanded: false,
               child: c.readingCount == 0
@@ -416,7 +377,6 @@ class _ReportScreenState extends State<ReportScreen> {
             if (r.calculated.isNotEmpty)
               ReportSection(
                 title: 'Calculated by the app',
-                icon: Icons.calculate_outlined,
                 count: r.calculated.length,
                 child: FactCard(
                   intro: ReportContent.calculatedNote,
@@ -426,7 +386,6 @@ class _ReportScreenState extends State<ReportScreen> {
             if (r.recordsDetails)
               ReportSection(
                 title: 'Trip since connecting',
-                icon: Icons.route_rounded,
                 child: !c.tripShown
                     ? NoteCard(c.tripMissing!)
                     : FactCard(
@@ -434,9 +393,13 @@ class _ReportScreenState extends State<ReportScreen> {
                         facts: c.tripFacts,
                       ),
               ),
+            if (r.health != null)
+              ReportSection(
+                title: 'Vehicle health',
+                child: ReportHealthCard(report: r),
+              ),
             ReportSection(
               title: 'Vehicle and scanner',
-              icon: Icons.directions_car_outlined,
               child: FactCard(
                 facts: [
                   ...c.vehicleFacts,
@@ -449,12 +412,7 @@ class _ReportScreenState extends State<ReportScreen> {
                 ],
               ),
             ),
-            ReportSection(
-              title: 'Recommended next steps',
-              icon: Icons.checklist_rounded,
-              child: NextStepsCard(steps: ReportBuilder.nextSteps(r)),
-            ),
-            const SectionHeader(title: 'Notes', icon: Icons.edit_note_rounded),
+            const SectionHeader(title: 'Notes'),
             TextField(
               controller: _notes,
               minLines: 3,
@@ -525,7 +483,7 @@ class _SinceCleared extends StatelessWidget {
   }
 }
 
-/// Save and share. Whichever is the next sensible step is the one gold
+/// Save and share. Whichever is the next sensible step is the one filled
 /// button.
 class _Actions extends StatelessWidget {
   const _Actions({
@@ -634,7 +592,7 @@ class _ShareSheet extends StatelessWidget {
             const SizedBox(height: Space.xs),
             Text(
               'You choose where it goes. The app doesn’t upload it anywhere.',
-              style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+              style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
             const SizedBox(height: Space.l),
             MghCard(
@@ -709,7 +667,7 @@ class _VehicleSheet extends StatelessWidget {
                       trailing: v.id == selectedId
                           ? const Icon(
                               Icons.check_rounded,
-                              color: BrandColors.yellow,
+                              color: AppColors.accent,
                             )
                           : null,
                       onTap: () => Navigator.pop(context, v),

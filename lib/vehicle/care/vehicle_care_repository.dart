@@ -570,17 +570,17 @@ class VehicleCareRepository extends ChangeNotifier {
   /// it is the vehicle in use. Gone when the scanner disconnects.
   CarCheck? get carCheck => _check;
 
-  /// Whether the car plugged into a real scanner right now is [vehicleId],
+  /// Whether the car plugged in right now is [vehicleId],
   /// by the same check the odometer goes through: its VIN, or what the
   /// person answered for this connection. A believable odometer alone is
-  /// not enough, so it stays [CarMatch.unknown] – as it does with the demo
-  /// or no scanner connected. For anything else measured on the car that is
+  /// not enough, so it stays [CarMatch.unknown] – as it does
+  /// with no scanner connected. For anything else measured on the car that is
   /// kept with a vehicle, such as a battery test.
   CarMatch carMatchFor(String vehicleId) {
     final c = _connection;
     final car = _car;
     final garage = _garage;
-    if (c == null || !c.isReady || c.isSimulated) return CarMatch.unknown;
+    if (c == null || !c.isReady) return CarMatch.unknown;
     final v = garage?.byId(vehicleId);
     if (car == null || garage == null || v == null) return CarMatch.unknown;
     return switch (_identify(car, v, garage)) {
@@ -590,8 +590,8 @@ class VehicleCareRepository extends ChangeNotifier {
     };
   }
 
-  /// Keeps the active vehicle's odometer current from a real (never a
-  /// simulated) scanner, once the car plugged in is known to be that
+  /// Keeps the active vehicle's odometer current from the scanner,
+  /// once the car plugged in is known to be that
   /// vehicle: its VIN matches the saved one, the person said so, or – with
   /// no VIN to go by – the reading is a believable drive on from the saved
   /// one. Anything else is asked about ([carCheck]) and never saved by
@@ -609,7 +609,6 @@ class VehicleCareRepository extends ChangeNotifier {
     _garage = vehicles;
     _connection = connection;
     void onLive() {
-      // Demo data never becomes part of a real car's record.
       if (!_syncCar()) return;
       final km = live.freshValueByKey(odometerKey);
       if (km != null) _onCarReading(km);
@@ -680,7 +679,7 @@ class VehicleCareRepository extends ChangeNotifier {
   /// True while a real car is connected.
   bool _syncCar() {
     final c = _connection;
-    if (c == null || !c.isReady || c.isSimulated) {
+    if (c == null || !c.isReady) {
       if (_car != null || _check != null) {
         _car = null;
         _setCheck(null, null);

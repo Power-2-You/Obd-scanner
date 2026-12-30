@@ -216,12 +216,12 @@ class _ReminderSheetState extends State<ReminderSheet> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            style: TextButton.styleFrom(foregroundColor: BrandColors.muted),
+            style: TextButton.styleFrom(foregroundColor: AppColors.muted),
             child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: BrandColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: const Text('Delete'),
           ),
         ],
@@ -340,7 +340,7 @@ class _ReminderSheetState extends State<ReminderSheet> {
                 ),
                 title: const Text('Remind me'),
                 subtitle: const Text(
-                  'Shows in Up next on your dashboard and vehicle page.',
+                  'Shows under Up next on the Scan tab and the vehicle’s page.',
                 ),
               ),
             ),
@@ -359,7 +359,7 @@ class _ReminderSheetState extends State<ReminderSheet> {
                   TextButton.icon(
                     onPressed: _delete,
                     style: TextButton.styleFrom(
-                      foregroundColor: BrandColors.danger,
+                      foregroundColor: AppColors.danger,
                       minimumSize: const Size(44, 48),
                     ),
                     icon: const Icon(Icons.delete_outline_rounded, size: 20),

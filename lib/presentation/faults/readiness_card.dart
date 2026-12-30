@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-import '../../ai/current_monitor.dart';
+import '../../mechanic/current_monitor.dart';
 import '../../dtc/fault_scan_controller.dart';
 import '../../obd/live_data_controller.dart';
 import '../../obd/metric_catalog.dart' show MonitorCatalog, MonitorInfo;
@@ -45,7 +45,7 @@ class ReadinessCard extends StatefulWidget {
 
   /// Shown on the card whenever a test hasn't finished.
   static const String notReadyMeaning =
-      '“Not ready” means a test hasn’t finished yet – not that it failed. '
+      '“Not ready” means a test hasn’t finished yet, not that it failed. '
       'Tap one to see what it needs.';
 
   @override
@@ -75,7 +75,7 @@ class _ReadinessCardState extends State<ReadinessCard> {
       ...fitted.where((m) => m.complete),
     ];
     final readAt = widget.monitor.readAt;
-    const rule = Divider(height: 1, color: Color(0x14FFFFFF));
+    const rule = Divider(height: 1, color: AppColors.hairline);
 
     return MghCard(
       padding: const EdgeInsets.fromLTRB(Space.l, 20, Space.l, Space.xs),
@@ -136,7 +136,7 @@ class _ReadinessCardState extends State<ReadinessCard> {
                   curve: Motion.glide,
                   child: const Icon(
                     Icons.expand_more_rounded,
-                    color: BrandColors.faint,
+                    color: AppColors.faint,
                   ),
                 ),
               ),
@@ -165,7 +165,7 @@ class _ReadinessCardState extends State<ReadinessCard> {
             trailing: const Icon(
               Icons.chevron_right_rounded,
               size: 20,
-              color: BrandColors.faint,
+              color: AppColors.faint,
             ),
           ),
         ],
@@ -188,14 +188,14 @@ class _MonitorRow extends StatelessWidget {
     return FactRow(
       label: info?.name ?? state.monitor.label,
       value: state.complete ? 'Ready' : 'Not ready',
-      valueColor: state.complete ? BrandColors.success : BrandColors.caution,
+      valueColor: state.complete ? AppColors.success : AppColors.caution,
       onTap: info == null
           ? null
           : () => _MonitorSheet.show(context, state, info),
       trailing: const Icon(
         Icons.chevron_right_rounded,
         size: 20,
-        color: BrandColors.faint,
+        color: AppColors.faint,
       ),
     );
   }
@@ -219,7 +219,7 @@ class _MonitorSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final heading = text.titleSmall?.copyWith(color: BrandColors.muted);
+    final heading = text.titleSmall?.copyWith(color: AppColors.muted);
     return SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
@@ -242,9 +242,7 @@ class _MonitorSheet extends StatelessWidget {
               children: [
                 Pill(
                   state.complete ? 'Ready' : 'Not ready',
-                  color: state.complete
-                      ? BrandColors.success
-                      : BrandColors.caution,
+                  color: state.complete ? AppColors.success : AppColors.caution,
                 ),
                 if (info.appliesTo case final applies?) Pill(applies),
               ],
@@ -266,7 +264,7 @@ class _MonitorSheet extends StatelessWidget {
               const SizedBox(height: Space.xl),
               const InfoNote(
                 text:
-                    '“Not ready” means the test hasn’t finished yet – not '
+                    '“Not ready” means the test hasn’t finished yet, not '
                     'that it failed. Drive as you normally would; there’s no '
                     'need to watch the app. Scan again once you’re parked.',
               ),
@@ -336,7 +334,7 @@ class _NotReported extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               'Your car didn’t report its emissions self-tests, so '
-              'readiness is unknown – which isn’t the same as ready.',
+              'readiness is unknown, which isn’t the same as ready.',
               style: text.bodySmall,
             ),
           ],

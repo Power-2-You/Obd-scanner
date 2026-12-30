@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../ai/ai_models.dart';
-import '../ai/current_monitor.dart';
+import '../mechanic/current_monitor.dart';
 import '../dtc/cleared_history.dart';
 import '../dtc/dtc.dart';
 import '../dtc/freeze_frame.dart';
@@ -88,7 +87,6 @@ class DiagnosticReport {
   const DiagnosticReport({
     required this.id,
     required this.createdAt,
-    required this.dataOrigin,
     required this.scannerName,
     this.vehicleId,
     this.vehicle,
@@ -105,8 +103,6 @@ class DiagnosticReport {
     this.permanentCodes = const [],
     this.permanentAnswered,
     this.readings = const [],
-    this.aiQuestion,
-    this.aiAnswer,
     this.notes = '',
     this.schema = currentSchema,
     this.readiness,
@@ -126,8 +122,6 @@ class DiagnosticReport {
   final String id;
   final DateTime createdAt;
 
-  /// 'live' or 'simulated'.
-  final String dataOrigin;
   final String scannerName;
   final String? vehicleId;
 
@@ -172,8 +166,6 @@ class DiagnosticReport {
 
   /// Every reading captured, current values only (see [ReadingSnapshot]).
   final List<ReadingSnapshot> readings;
-  final String? aiQuestion;
-  final AiMechanicAnswer? aiAnswer;
   final String notes;
 
   /// Which layout this report was made with; see [currentSchema].
@@ -197,7 +189,6 @@ class DiagnosticReport {
   /// The health score at report time; null in schema 1 reports.
   final HealthSnapshot? health;
 
-  bool get isSimulated => dataOrigin != 'live';
   int get codeCount => storedCodes.length + pendingCodes.length;
 
   /// Code count, or null when the vehicle was never successfully asked.
@@ -254,15 +245,12 @@ class DiagnosticReport {
   /// A copy with any of the editable parts changed. The vehicle is replaced
   /// as a pair: its id and its profile snapshot (VIN already excluded).
   DiagnosticReport copyWith({
-    String? aiQuestion,
-    AiMechanicAnswer? aiAnswer,
     String? notes,
     String? vehicleId,
     Map<String, Object?>? vehicle,
   }) => DiagnosticReport(
     id: id,
     createdAt: createdAt,
-    dataOrigin: dataOrigin,
     scannerName: scannerName,
     vehicleId: vehicleId ?? this.vehicleId,
     vehicle: vehicle ?? this.vehicle,
@@ -279,8 +267,6 @@ class DiagnosticReport {
     permanentCodes: permanentCodes,
     permanentAnswered: permanentAnswered,
     readings: readings,
-    aiQuestion: aiQuestion ?? this.aiQuestion,
-    aiAnswer: aiAnswer ?? this.aiAnswer,
     notes: notes ?? this.notes,
     schema: schema,
     readiness: readiness,
@@ -294,7 +280,7 @@ class DiagnosticReport {
   Map<String, Object?> toJson() => {
     'id': id,
     'createdAt': createdAt.toIso8601String(),
-    'dataOrigin': dataOrigin,
+    'dataOrigin': _fromCar,
     'scannerName': scannerName,
     'vehicleId': vehicleId,
     'vehicle': vehicle,
@@ -313,8 +299,6 @@ class DiagnosticReport {
     if (permanentKnown)
       'permanentCodes': permanentCodes.map((c) => c.toJson()).toList(),
     'readings': readings.map((r) => r.toJson()).toList(),
-    'aiQuestion': aiQuestion,
-    'aiAnswer': aiAnswer?.toJson(),
     'notes': notes,
     'schema': schema,
     if (readiness != null) 'readiness': readiness!.toJson(),
@@ -329,6 +313,12 @@ class DiagnosticReport {
   /// Reads reports from any version of the app. Parts added later are
   /// optional, and one unreadable part (or reading) is dropped rather than
   /// costing the whole report.
+  static const _fromCar = 'live';
+
+  /// Whether saved report [j] was read from a car. Older versions could also
+  /// save practice reports; anything not clearly from a car is left out.
+  static bool isFromCar(Map<String, dynamic> j) => j['dataOrigin'] == _fromCar;
+
   factory DiagnosticReport.fromJson(Map<String, dynamic> j) {
     List<DiagnosticTroubleCode> codes(String k) => (j[k] as List? ?? [])
         .whereType<Map>()
@@ -342,7 +332,6 @@ class DiagnosticReport {
       id: j['id'] as String,
       createdAt:
           DateTime.tryParse(j['createdAt'] as String? ?? '') ?? DateTime.now(),
-      dataOrigin: j['dataOrigin'] as String? ?? 'simulated',
       scannerName: j['scannerName'] as String? ?? '',
       vehicleId: j['vehicleId'] as String?,
       vehicle: (j['vehicle'] as Map?)?.cast<String, Object?>(),
@@ -379,12 +368,8 @@ class DiagnosticReport {
         for (final m in (j['readings'] as List? ?? []).whereType<Map>())
           ?_part(m, ReadingSnapshot.fromJson),
       ],
-      aiQuestion: j['aiQuestion'] as String?,
-      aiAnswer: j['aiAnswer'] is Map
-          ? AiMechanicAnswer.fromJson(
-              Map<String, dynamic>.from(j['aiAnswer'] as Map),
-            )
-          : null,
+      // Reports saved by earlier builds may hold `aiQuestion` and
+      // `aiAnswer`; the app no longer has that feature, so they are ignored.
       notes: j['notes'] as String? ?? '',
       // Files written before the schema existed are schema 1.
       schema: (j['schema'] as num?)?.toInt() ?? 1,

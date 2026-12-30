@@ -3,15 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
-import 'package:my_garage_hero_iq/dtc/dtc.dart';
-import 'package:my_garage_hero_iq/history/diagnostic_report.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/dashboard_screen.dart';
 import 'package:my_garage_hero_iq/obd/metric_catalog.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/metric_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/filter_chips.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 import '../widget/app_flow_test.dart' show boot, settle, shutdown;
+import '../widget/live_tab_support.dart';
 import 'screenshot_support.dart';
 
 /// Renders the dashboard and metric pages to build/screenshots/dash-*.png
@@ -47,6 +47,7 @@ void main() {
       nickname: 'Work ute',
     );
     await settle(tester, steps: 6);
+    await openLiveData(tester);
     return s;
   }
 
@@ -134,47 +135,9 @@ void main() {
     await shootDashboard(tester, SimulationScenario.legacyIso9141, 'legacy');
   }, skip: skipScreenshots);
 
-  testWidgets('not connected, with a saved scan', (tester) async {
+  testWidgets('not connected', (tester) async {
     final s = await start(tester);
-    await captureScreen(tester, 'dash-disconnected-empty');
-    final car = s.vehicles.active!;
-    await s.history.save(
-      DiagnosticReport(
-        id: 'saved-1',
-        createdAt: DateTime(2026, 10, 12, 15, 41),
-        dataOrigin: 'simulated',
-        scannerName: 'Demo IQ (simulated)',
-        vehicleId: car.id,
-        vehicle: car.toJson(includeVin: false),
-        storedCodes: const [
-          DiagnosticTroubleCode(code: 'P0301', status: DtcStatus.stored),
-          DiagnosticTroubleCode(code: 'P0420', status: DtcStatus.stored),
-        ],
-        faultScan: FaultScanState.complete,
-        milOn: true,
-        readings: const [
-          ReadingSnapshot(
-            key: 'coolant_temp',
-            name: 'Engine coolant temperature',
-            unit: '°C',
-            status: 'live',
-            value: 92,
-          ),
-          ReadingSnapshot(
-            key: 'module_voltage',
-            name: 'Control module voltage',
-            unit: 'V',
-            status: 'live',
-            value: 14.1,
-            decimals: 1,
-          ),
-        ],
-      ),
-    );
-    await settle(tester, steps: 12);
     await captureScreen(tester, 'dash-disconnected');
-    await scrollToEnd(tester);
-    await captureScreen(tester, 'dash-disconnected-bottom');
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 
@@ -247,7 +210,7 @@ void main() {
     await captureScreen(tester, 'dash-filter-fuel-2');
 
     // The counters since the codes were last cleared, with their short
-    // tile titles.
+    // titles.
     final cleared = find.descendant(
       of: find.byType(FilterChips<MetricCategory?>),
       matching: find.text('Since cleared'),
@@ -282,7 +245,11 @@ void main() {
     Navigator.of(context).pop();
     await settle(tester, steps: 6);
     await captureScreen(tester, 'dash-link-lost');
-    await shutdown(tester, s);
+    // The link is already down, so its timers only run in fake time: waiting
+    // for a disconnect in real time would never end.
+    s.live.stop();
+    unawaited(s.connection.disconnect());
+    await settle(tester, steps: 40);
   }, skip: skipScreenshots);
 
   testWidgets('small phone at 200% text', (tester) async {

@@ -1,8 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/device/connection_controller.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
 import 'package:my_garage_hero_iq/vehicle/care/vehicle_care_repository.dart';
 import 'package:my_garage_hero_iq/vehicle/vehicle_repository.dart';
 
@@ -154,21 +153,6 @@ void main() {
       await answered();
       expect(care.profileFor(hilux).odometerKm, 45012);
       expect(care.carCheck?.kind, CarCheckKind.confirm);
-    });
-
-    test('the demo never has its VIN read', () async {
-      await addVehicle('HiLux', vin: hiluxVin);
-      final car = VinCar(hiluxVin);
-      connection.set(
-        ConnectionPhase.ready,
-        link: SimulatedTransport(scenario: SimulationScenario.healthyDriving),
-        car: car,
-      );
-      live.tick(48213.4);
-      await answered();
-      expect(car.reads, 0);
-      expect(care.carCheck, isNull);
-      expect(care.profileFor(vehicles.active!.id).odometerKm, isNull);
     });
   });
 
@@ -427,19 +411,6 @@ void main() {
       live.tick(187654);
       await care.confirmCar();
       expect(care.carMatchFor(hilux), CarMatch.same);
-    });
-
-    test('the demo is never taken for a garage vehicle', () async {
-      final hilux = await addVehicle('HiLux', vin: hiluxVin);
-      connection.set(
-        ConnectionPhase.ready,
-        link: SimulatedTransport(scenario: SimulationScenario.healthyDriving),
-        car: VinCar(hiluxVin),
-      );
-      live.tick(48213.4);
-      await answered();
-      expect(care.carMatchFor(hilux), CarMatch.unknown);
-      expect(care.carMatchFor('not-in-the-garage'), CarMatch.unknown);
     });
   });
 }

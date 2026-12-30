@@ -196,9 +196,9 @@ class BatteryTestStore extends ChangeNotifier {
     for (final item in j['items'] as List) {
       try {
         if (item is! Map) throw const FormatException('Not an object');
-        results.add(
-          BatteryTestResult.fromJson(Map<String, dynamic>.from(item)),
-        );
+        final j = Map<String, dynamic>.from(item);
+        final result = BatteryTestResult.fromJson(j);
+        if (BatteryTestResult.isFromCar(j)) results.add(result);
       } catch (_) {
         unreadable.add(item);
       }

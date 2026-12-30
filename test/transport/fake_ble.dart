@@ -5,7 +5,8 @@ import 'dart:typed_data';
 import 'package:my_garage_hero_iq/transport/ble/ble_gateway.dart';
 import 'package:my_garage_hero_iq/transport/ble/ble_profiles.dart';
 import 'package:my_garage_hero_iq/transport/obd_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_elm327.dart';
+
+import '../support/simulator/simulated_elm327.dart';
 
 /// Fake radio. A peripheral is a GATT table plus, optionally, an ELM327
 /// emulator wired behind the documented write/notify characteristics.

@@ -40,18 +40,18 @@ enum ObdFailure {
   notReady,
   adapterError,
   commandBlocked,
+
+  /// The vehicle turned a request down.
+  rejected,
+
+  /// The vehicle turned a request down for now (code 22): usually the
+  /// engine is running or the car is moving.
+  conditionsNotCorrect,
 }
 
 class ObdException extends AppException {
   const ObdException(this.failure, super.userMessage, {super.detail});
   final ObdFailure failure;
-}
-
-enum AiFailure { notConfigured, network, server, rateLimited, invalidResponse }
-
-class AiException extends AppException {
-  const AiException(this.failure, super.userMessage, {super.detail});
-  final AiFailure failure;
 }
 
 class StorageException extends AppException {

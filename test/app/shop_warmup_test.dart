@@ -54,7 +54,7 @@ void main() {
     expect(shop.fetches, 1);
 
     // Later settings changes don't start it again.
-    await s.settings.acceptAiDisclosure();
+    await s.settings.setPinned('rpm', true);
     await pumpEventQueue();
     expect(shop.fetches, 1);
   });

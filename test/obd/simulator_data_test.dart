@@ -4,8 +4,8 @@ import 'package:my_garage_hero_iq/dtc/dtc.dart';
 import 'package:my_garage_hero_iq/obd/commands/elm_channel.dart';
 import 'package:my_garage_hero_iq/obd/elm327_session.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 /// A session on the simulated scanner (real channel, framer and parser),
 /// identified, initialised and with supported PIDs read. [clock] drives the

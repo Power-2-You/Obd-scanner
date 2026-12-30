@@ -7,11 +7,10 @@ import '../dtc/fault_scan_controller.dart';
 import '../vehicle/vehicle_repository.dart';
 import 'cloud_gateway.dart';
 
-/// Sends one anonymous record per completed *real* fault scan, if – and only
+/// Sends one anonymous record per completed fault scan, if – and only
 /// if – the user opted in to diagnostic contributions.
 ///
-/// Never included: VIN, nickname, account id, install id, device name or
-/// anything from the demo scanner (simulated data would poison the dataset).
+/// Never included: VIN, nickname, account id, install id or device name.
 class DiagnosticContributor {
   DiagnosticContributor({
     required this.gateway,
@@ -35,7 +34,7 @@ class DiagnosticContributor {
   /// Builds the exact payload that would be sent. Public so the privacy
   /// screen can show users precisely what a contribution contains.
   Map<String, Object?>? buildRow() {
-    if (!faults.hasResult || faults.scannedSimulated != false) return null;
+    if (!faults.hasResult) return null;
     // A scan the vehicle never answered must not be contributed as "no codes".
     if (!faults.state.storedKnown) return null;
     final v = vehicles.active;

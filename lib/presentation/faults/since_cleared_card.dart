@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../ai/fault_format.dart';
+import '../../mechanic/fault_format.dart';
 import '../../dtc/cleared_history.dart';
 import '../widgets/design_system.dart';
 import 'fault_widgets.dart';
@@ -66,11 +66,11 @@ class SinceClearedCard extends StatelessWidget {
         child: Text(
           'Your car didn’t report how far it’s been driven, or for how '
           'long, since its codes were last cleared.',
-          style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+          style: text.bodyMedium?.copyWith(color: AppColors.muted),
         ),
       );
     }
-    const rule = Divider(height: 1, color: Color(0x14FFFFFF));
+    const rule = Divider(height: 1, color: AppColors.hairline);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -90,7 +90,7 @@ class SinceClearedCard extends StatelessWidget {
           child: InfoNote(
             text:
                 'Your car starts these counts again when its codes are '
-                'cleared – and on many cars when the battery is disconnected.',
+                'cleared, and on many cars when the battery is disconnected.',
           ),
         ),
       ],

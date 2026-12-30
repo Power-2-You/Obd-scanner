@@ -7,14 +7,14 @@ import '../../obd/metric_catalog.dart' show MetricCatalog, MetricCategory;
 import '../widgets/design_system.dart';
 import 'metric_detail_screen.dart';
 import 'reading_feed.dart';
-import 'reading_tile.dart';
+import 'reading_row.dart';
 import 'readings.dart';
 import 'trip_card.dart';
 
 /// Every reading the vehicle reports, one section per category, under a row
 /// of filter chips that stays in view while the readings scroll beneath it.
 /// Readings the vehicle does not report are listed quietly at the end of
-/// each section rather than shown as empty tiles.
+/// each section rather than shown as empty rows.
 ///
 /// A sliver: place it directly in a [CustomScrollView].
 class ReadingSections extends StatelessWidget {
@@ -91,11 +91,18 @@ class ReadingSections extends StatelessWidget {
       if (s.shown.isNotEmpty)
         SliverPadding(
           padding: side,
-          sliver: SliverGrid.builder(
-            gridDelegate: tileGrid(context),
-            itemCount: s.shown.length,
-            itemBuilder: (_, i) =>
-                ReadingTile(key: ValueKey(s.shown[i]), metricKey: s.shown[i]),
+          sliver: DecoratedSliver(
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(Radii.card),
+              border: Border.all(color: AppColors.hairline),
+            ),
+            sliver: SliverList.separated(
+              itemCount: s.shown.length,
+              separatorBuilder: (_, _) => readingDivider,
+              itemBuilder: (_, i) =>
+                  ReadingRow(key: ValueKey(s.shown[i]), metricKey: s.shown[i]),
+            ),
           ),
         ),
       if (s.notReported.isNotEmpty)
@@ -138,14 +145,13 @@ class _SectionHead extends StatelessWidget {
       children: [
         SectionHeader(
           title: c.label,
-          icon: categoryIcon(c),
           count: c == MetricCategory.trip || section.shown.isEmpty
               ? null
               : section.shown.length,
-          padding: const EdgeInsets.fromLTRB(4, Space.section, 4, Space.xs),
+          padding: const EdgeInsets.fromLTRB(4, Space.xl, 4, Space.s),
         ),
-        // A section with nothing to show stays to one quiet line.
-        if (section.shown.isNotEmpty || c == MetricCategory.trip)
+        // The trip is added up by the app rather than read: said up front.
+        if (c == MetricCategory.trip)
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 0, 4, Space.m),
             child: Text(c.blurb, style: Theme.of(context).textTheme.bodySmall),
@@ -156,7 +162,7 @@ class _SectionHead extends StatelessWidget {
 }
 
 /// The filter chips, pinned to the top while the readings scroll. Once it
-/// is pinned over them it turns to frosted glass so the chips stay legible.
+/// is pinned over them it gets the page's own background and a line under it.
 class _FilterBar extends SliverPersistentHeaderDelegate {
   const _FilterBar({required this.extent, required this.child});
 
@@ -180,13 +186,16 @@ class _FilterBar extends SliverPersistentHeaderDelegate {
     return Stack(
       fit: StackFit.expand,
       children: [
-        // Always in the tree (so the chips keep their state); only seen,
-        // and only blurring, once the bar is pinned over the readings.
+        // Always in the tree (so the chips keep their state); only seen once
+        // the bar is pinned over the readings.
         AnimatedOpacity(
           opacity: pinned ? 1 : 0,
           duration: Motion.of(context, Motion.quick),
-          child: const GlassPanel(
-            borderRadius: BorderRadius.zero,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.canvas,
+              border: Border(bottom: BorderSide(color: AppColors.hairline)),
+            ),
             child: SizedBox.expand(),
           ),
         ),
@@ -251,7 +260,7 @@ class _NotReportedListState extends State<NotReportedList> {
                       child: const Icon(
                         Icons.expand_more_rounded,
                         size: 20,
-                        color: BrandColors.faint,
+                        color: AppColors.faint,
                       ),
                     ),
                   ],
@@ -280,7 +289,7 @@ class _NotReportedListState extends State<NotReportedList> {
                             trailing: const Icon(
                               Icons.chevron_right_rounded,
                               size: 20,
-                              color: BrandColors.faint,
+                              color: AppColors.faint,
                             ),
                           ),
                         ],

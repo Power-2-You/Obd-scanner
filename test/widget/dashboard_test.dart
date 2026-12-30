@@ -9,13 +9,16 @@ import 'package:my_garage_hero_iq/history/diagnostic_report.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/dashboard_screen.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/metric_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/reading_feed.dart';
-import 'package:my_garage_hero_iq/presentation/dashboard/reading_tile.dart';
+import 'package:my_garage_hero_iq/presentation/dashboard/reading_row.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/readings.dart';
+import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/design_system.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 import 'app_flow_test.dart' show boot, settle, shutdown;
+import 'live_tab_support.dart';
 
 void main() {
   Future<AppServices> connect(
@@ -29,6 +32,7 @@ void main() {
     await s.settings.acknowledgeLiveDataSafety();
     await settle(tester, steps: 4);
     unawaited(s.connection.connectSimulated(scenario));
+    await openLiveData(tester);
     await settle(tester, steps: 40);
     expect(s.connection.isReady, isTrue, reason: '$scenario should connect');
     return s;
@@ -59,32 +63,40 @@ void main() {
   );
 
   Finder tile(String label) => dashboard(
-    find.byWidgetPredicate((w) => w is MetricTile && w.label == label),
+    find.byWidgetPredicate((w) => w is MetricRow && w.label == label),
   );
 
-  StatChip chip(WidgetTester tester, String label) => tester.widget<StatChip>(
-    dashboard(find.byWidgetPredicate((w) => w is StatChip && w.label == label)),
+  Finder check(String title) => dashboard(
+    find.byWidgetPredicate((w) => w is CheckRow && w.title == title),
   );
 
-  group('dashboard with each demo car', () {
-    testWidgets('healthy drive: dials, health, pins and every category', (
+  /// One line of the checks under the readings.
+  Future<CheckRow> checkRow(WidgetTester tester, String title) async {
+    await scrollTo(tester, check(title));
+    return tester.widget<CheckRow>(check(title));
+  }
+
+  group('dashboard with each car', () {
+    testWidgets('healthy drive: dials, pins, every category, then checks', (
       tester,
     ) async {
       final s = await connect(tester, SimulationScenario.healthyDriving);
-      expect(dashboard(find.byType(SimulatedBanner)), findsOneWidget);
       expect(dashboard(find.byType(ArcGauge)), findsNWidgets(2));
-      expect(dashboard(find.byType(HealthCard)), findsOneWidget);
       // The facts line: odometer from the car, its fuel and the bus.
-      expect(dashboard(find.textContaining('Petrol · CAN')), findsOneWidget);
-      expect(chip(tester, 'Fault codes').value, '0');
-      expect(chip(tester, 'Battery').value, isNot('—'));
+      expect(
+        dashboard(find.textContaining(RegExp(r'^Petrol, [\d,]+ km, CAN$'))),
+        findsOneWidget,
+      );
+      // It is a reading screen: dials before pins, and no health score,
+      // checks or reminders in the way of the readings.
+      expect(find.byType(HealthRow), findsNothing);
 
       await scrollTo(tester, header('Pinned'));
       for (final label in ['Coolant', 'Voltage', 'Fuel', 'Engine load']) {
         expect(tile(label), findsWidgets, reason: label);
       }
 
-      // A section per category, each reading a tile.
+      // A section per category, each reading a row.
       for (final title in [
         'Driving',
         'Engine',
@@ -100,6 +112,10 @@ void main() {
         await scrollTo(tester, header(title));
         expect(header(title), findsOneWidget, reason: title);
       }
+      // What isn't a live reading comes after them, a line each.
+      expect((await checkRow(tester, 'Fault codes')).value, '0');
+      expect(dashboard(find.byType(HealthRow)), findsOneWidget);
+      expect(check('Battery test'), findsOneWidget);
       // Words, not codes, for enumerated readings.
       await scrollTo(tester, dashboard(find.text('OBD standard')));
       expect(dashboard(find.text('Fuel type')), findsOneWidget);
@@ -115,27 +131,25 @@ void main() {
       tester,
     ) async {
       final s = await connect(tester, SimulationScenario.checkEngine);
-      final codes = chip(tester, 'Fault codes');
+      final codes = await checkRow(tester, 'Fault codes');
       expect(codes.value, '3');
-      expect(codes.status, BrandColors.danger);
+      expect(codes.status, AppColors.danger);
       // Before a scan the light and the three codes the car reports are
       // scored, as a scan's codes would be.
-      expect(find.text('Needs attention'), findsOneWidget);
+      expect(find.textContaining('Needs attention'), findsOneWidget);
       // Idling: economy waits for the car to move instead of guessing.
       await scrollTo(tester, tile('Economy'));
-      final economy = tester.widget<MetricTile>(tile('Economy').first);
+      final economy = tester.widget<MetricRow>(tile('Economy').first);
       expect(economy.value, isNull);
       expect(economy.statusText, 'Shown when moving');
       expect(economy.calculated, isTrue);
       await shutdown(tester, s);
     });
 
-    testWidgets('two modules: the missing voltage is listed, not a tile', (
+    testWidgets('two modules: the missing voltage is listed, not a row', (
       tester,
     ) async {
       final s = await connect(tester, SimulationScenario.multiModule);
-      // The scanner's own measurement stands in on the battery chip.
-      expect(chip(tester, 'Battery').value, isNot('—'));
       await scrollTo(tester, header('Pinned'));
       expect(tile('Voltage'), findsNothing);
       expect(
@@ -143,6 +157,7 @@ void main() {
         findsOneWidget,
       );
       await scrollTo(tester, header('Battery & electrical'));
+      // The scanner's own measurement stands in.
       await scrollTo(tester, tile('Battery at port'));
       expect(tile('Battery at port'), findsOneWidget);
       await shutdown(tester, s);
@@ -152,7 +167,7 @@ void main() {
       tester,
     ) async {
       final s = await connect(tester, SimulationScenario.legacyIso9141);
-      expect(dashboard(find.text('ISO 9141-2')), findsOneWidget);
+      expect(dashboard(find.textContaining('ISO 9141-2')), findsOneWidget);
       await scrollTo(tester, header('Fuel'));
       // Nothing in the fuel section but the quiet line, which opens.
       expect(tile('Fuel'), findsNothing);
@@ -185,7 +200,7 @@ void main() {
       );
       expect((rpm.max, rpm.warnAbove), (6000, 4500));
       await scrollTo(tester, tile('Boost'));
-      final boost = tester.widget<MetricTile>(tile('Boost').first);
+      final boost = tester.widget<MetricRow>(tile('Boost').first);
       expect(boost.value, isNotNull);
       expect(boost.value, greaterThanOrEqualTo(0));
       expect(boost.calculated, isTrue);
@@ -197,11 +212,11 @@ void main() {
     ) async {
       final s = await connect(tester, SimulationScenario.recentlyCleared);
       await settle(tester, steps: 40);
-      final ready = chip(tester, 'Self-tests ready').value;
+      final ready = (await checkRow(tester, 'Emissions self-tests')).value!;
       final parts = ready.split(' of ').map(int.parse).toList();
       expect(parts.first, lessThan(parts.last), reason: ready);
       await scrollTo(tester, tile('Distance since clear'));
-      final distance = tester.widget<MetricTile>(tile('Distance since clear'));
+      final distance = tester.widget<MetricRow>(tile('Distance since clear'));
       expect(distance.value, lessThan(100));
       final notFinished = dashboard(find.textContaining('Not finished yet:'));
       await scrollTo(tester, notFinished);
@@ -209,20 +224,18 @@ void main() {
       await shutdown(tester, s);
     });
 
-    testWidgets('ignition off: asks for the ignition, keeps the demo', (
-      tester,
-    ) async {
+    testWidgets('ignition off: asks for the ignition', (tester) async {
       final s = await boot(tester);
       await s.settings.completeOnboarding();
       await settle(tester, steps: 4);
       unawaited(s.connection.connectSimulated(SimulationScenario.ignitionOff));
+      await openLiveData(tester);
       await settle(tester, steps: 60);
       expect(
-        find.textContaining('the vehicle is not answering. Turn the ignition'),
+        dashboard(find.textContaining('your car isn’t answering. Turn the')),
         findsOneWidget,
       );
-      expect(find.text('Connect My IQ'), findsOneWidget);
-      expect(find.text('Try the demo IQ'), findsOneWidget);
+      expect(dashboard(find.text('Connect scanner')), findsOneWidget);
       await shutdown(tester, s);
     });
   });
@@ -258,7 +271,7 @@ void main() {
     await shutdown(tester, s);
   });
 
-  testWidgets('a tile opens its reading; pins are kept on the phone', (
+  testWidgets('a row opens its reading; pins are kept on the phone', (
     tester,
   ) async {
     final s = await connect(tester, SimulationScenario.healthyDriving);
@@ -276,7 +289,7 @@ void main() {
     await tester.pageBack();
     await settle(tester, steps: 8);
 
-    // Pinned at the end of the grid, and saved.
+    // Pinned at the end of the list, and saved.
     await scrollTo(tester, header('Pinned'));
     final reloaded = SettingsRepository(s.store);
     await reloaded.load();
@@ -304,15 +317,12 @@ void main() {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         home: const Scaffold(
           body: Center(
-            // Wide enough for the label beside the whole badge in the test
-            // font; on a narrow tile the badge shortens to "≈".
             child: SizedBox(
               width: 260,
-              height: 112,
-              child: ReadingTileView(
+              child: ReadingRowView(
                 view: ReadingView(
                   key: 'fuel_flow',
                   source: ReadingSource.calculated,
@@ -334,11 +344,12 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the status chips say in words what their colours show', (
+  testWidgets('the checks say in words what their colours show', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
     final s = await connect(tester, SimulationScenario.checkEngine);
+    await checkRow(tester, 'Emissions self-tests');
     expect(
       find.bySemanticsLabel(
         'Fault codes, 3 stored, as reported by your car, check-engine '
@@ -346,9 +357,17 @@ void main() {
       ),
       findsOne,
     );
-    expect(find.bySemanticsLabel(RegExp(r'^Battery, \d+\.\d V')), findsOne);
     expect(
-      find.bySemanticsLabel(RegExp(r'^Self-tests ready, \d+ of \d+$')),
+      find.text(
+        'Check-engine light is on. Reported by your car. Scan to read '
+        'them.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(
+        RegExp(r'^Emissions self-tests\. \d+ of \d+ ready\. '),
+      ),
       findsOne,
     );
     await shutdown(tester, s);
@@ -357,7 +376,7 @@ void main() {
 
   testWidgets('pause and resume keep the honest labels', (tester) async {
     final s = await connect(tester, SimulationScenario.healthyDriving);
-    expect(find.textContaining('Live · updated'), findsOneWidget);
+    expect(find.textContaining('Live, updated'), findsOneWidget);
     await tester.tap(find.byTooltip('Pause live data'));
     await settle(tester, steps: 4);
     expect(s.live.polling, isFalse);
@@ -368,7 +387,9 @@ void main() {
     await shutdown(tester, s);
   });
 
-  testWidgets('not connected: hero, last scan and a preview', (tester) async {
+  testWidgets('not connected: one way in, and the last scan stays on Scan', (
+    tester,
+  ) async {
     final s = await boot(tester);
     await s.settings.completeOnboarding();
     await s.vehicles.add(make: 'Toyota', model: 'Corolla', year: 2015);
@@ -377,8 +398,7 @@ void main() {
       DiagnosticReport(
         id: 'saved-1',
         createdAt: DateTime(2026, 10, 12, 15, 41),
-        dataOrigin: 'simulated',
-        scannerName: 'Demo IQ (simulated)',
+        scannerName: 'OBDII',
         vehicleId: car.id,
         vehicle: car.toJson(includeVin: false),
         storedCodes: const [
@@ -414,25 +434,22 @@ void main() {
     );
     await settle(tester, steps: 10);
 
-    expect(find.text('Connect your IQ to see live data'), findsOneWidget);
-    expect(find.text('Connect My IQ'), findsOneWidget);
-    expect(find.text('Try the demo IQ'), findsOneWidget);
-    await scrollTo(tester, header('Last scan'));
-    // A no-break space keeps "PM" with its time.
-    final meta = find.text(
-      '12 Oct, 3:41\u00a0PM · 1 code · check-engine light on',
-    );
-    expect(meta, findsOneWidget);
-    expect(dashboard(find.text('Simulated')), findsOneWidget);
-    // The health those saved readings gave: the light (−25) and one code
-    // (−10), the same checks as the live card.
-    final ring = tester.widget<ScoreRing>(dashboard(find.byType(ScoreRing)));
-    expect(ring.value, 65);
-    await scrollTo(tester, header('What you’ll see'));
-    expect(find.text('Live gauges'), findsOneWidget);
+    await openLiveData(tester);
+    expect(dashboard(find.text('Connect your OBD2 scanner')), findsOneWidget);
+    expect(dashboard(find.text('Connect scanner')), findsOneWidget);
+    // Nothing of an old scan here to take for a live reading.
+    expect(dashboard(find.textContaining('12 Oct')), findsNothing);
 
-    await scrollTo(tester, meta);
-    await tester.tap(meta);
+    await tester.tap(find.text(HomeTabs.labels[HomeTabs.scan]));
+    await settle(tester, steps: 6);
+    final when = find.textContaining('12 Oct');
+    await tester.scrollUntilVisible(when, 300);
+    await settle(tester, steps: 2);
+    expect(when, findsOneWidget);
+    // The health those saved readings gave: the light (−25) and one code
+    // (−10), the same checks as the live score.
+    expect(tester.widget<ScoreRing>(find.byType(ScoreRing)).value, 65);
+    await tester.tap(when);
     await settle(tester, steps: 10);
     expect(find.text('P0301'), findsWidgets);
     await tester.pageBack();

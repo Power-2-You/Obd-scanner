@@ -12,7 +12,9 @@ import 'package:my_garage_hero_iq/obd/elm327_session.dart';
 import 'package:my_garage_hero_iq/obd/live_data_controller.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
+
 import 'package:my_garage_hero_iq/vehicle/health_score.dart';
 
 import 'report_rig.dart';
@@ -26,7 +28,6 @@ void main() {
 
       expect(r.schema, DiagnosticReport.currentSchema);
       expect(r.recordsDetails, isTrue);
-      expect(r.isSimulated, isTrue);
 
       // Freeze frame: the frame the engine module stored with P0301.
       expect(r.freezeFrame!.triggerCode, 'P0301');
@@ -159,8 +160,7 @@ void main() {
       final asked = DiagnosticReport(
         id: 'a',
         createdAt: DateTime(2026),
-        dataOrigin: 'live',
-        scannerName: 'IQ',
+        scannerName: 'OBDII',
         milOn: false,
         faultScan: FaultScanState.complete,
       );
@@ -177,8 +177,7 @@ void main() {
       final never = DiagnosticReport(
         id: 'b',
         createdAt: DateTime(2026),
-        dataOrigin: 'live',
-        scannerName: 'IQ',
+        scannerName: 'OBDII',
       );
       expect(
         ReportContent(never).readinessMissing,
@@ -276,8 +275,7 @@ void main() {
         DiagnosticReport(
           id: 'x',
           createdAt: DateTime(2026),
-          dataOrigin: 'live',
-          scannerName: 'IQ',
+          scannerName: 'OBDII',
           sinceCleared: const ClearedHistory(
             warmUps: 255,
             distanceKm: 65535,
@@ -470,51 +468,23 @@ void main() {
       expect(ReportBuilder.toText(r), isNot(contains('JTFST22P800012345')));
       expect(r.vehicleName, 'Work ute');
     });
-
-    test('the AI mechanic is sent the same readings as before, not the '
-        'whole report', () async {
-      final rig = await ScenarioRig.start(SimulationScenario.checkEngine);
-      final r = rig.snapshot();
-      final ctx = ReportBuilder.contextFor(r);
-      final allowed = {
-        for (final pid in [...Pids.dashboard, ...Pids.extras])
-          Pids.all[pid]!.name,
-        'Battery voltage at OBD port (measured by scanner)',
-      };
-      expect(ctx.readings, isNotEmpty);
-      for (final x in ctx.readings) {
-        expect(allowed, contains(x['name']));
-      }
-      for (final u in ctx.unsupported) {
-        expect(
-          allowed.any(u.startsWith) || u.contains('codes'),
-          isTrue,
-          reason: u,
-        );
-      }
-      final json = jsonEncode(ctx.toJson());
-      expect(json, isNot(contains('Fuel system status')));
-      expect(json, isNot(contains('Odometer')));
-      expect(json, isNot(contains('readiness')));
-    });
   });
 
   group('Plain-text share', () {
     test('includes every section in a readable order', () {
-      final text = ReportBuilder.toText(richReport(withAi: true));
+      final text = ReportBuilder.toText(richReport());
       final order = [
-        'MY GARAGE HERO IQ – DIAGNOSTIC REPORT',
-        '*** SIMULATED DATA',
+        'OBD2 DIAGNOSTIC REPORT',
         'VEHICLE',
         'Odometer (from the car): 87,412 km',
         'SUMMARY',
-        'Health score: ',
         'Fault codes: 3 (2 stored, 1 pending)',
+        'Health score: ',
         'Self-tests: 5 of 7 ready',
         'Distance since codes were cleared: 1,204 km',
-        'DIAGNOSTIC SESSION',
         'FAULT CODES',
         'P0301',
+        'DIAGNOSTIC SESSION',
         'FREEZE FRAME (P0301)',
         'Engine speed: 2140 rpm',
         'Run time since engine start: 12 min 34 s',
@@ -535,9 +505,9 @@ void main() {
         'Distance: 18.4 km',
         'Average fuel economy: 7.7 L/100 km',
         'HEALTH SCORE',
-        'AI MECHANIC EXPLANATION',
         'RECOMMENDED NEXT STEPS',
         'not a substitute for inspection',
+        'Made with the My Garage Hero app.',
       ];
       var at = 0;
       for (final part in order) {
@@ -548,16 +518,11 @@ void main() {
       // The why-not-ready help stays on screen; the shared list is short.
       expect(text, isNot(contains('Needs steady driving')));
     });
-
-    test('a live report has no simulated banner', () {
-      final text = ReportBuilder.toText(richReport(dataOrigin: 'live'));
-      expect(text, isNot(contains('SIMULATED')));
-    });
   });
 
   group('Cloud backup', () {
     test('the row keeps its shape and carries the new parts inside data', () {
-      final r = richReport(withAi: true);
+      final r = richReport();
       final row = SyncController.reportRow(r);
       expect(row.keys.toSet(), {
         'id',
@@ -568,7 +533,7 @@ void main() {
         'data',
       });
       expect(row['code_count'], 3);
-      expect(row['is_simulated'], isTrue);
+      expect(row['is_simulated'], isFalse);
       final data = jsonEncode(row['data']);
       expect(data, contains('"readiness"'));
       expect(data, contains('"freezeFrame"'));

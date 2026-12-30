@@ -89,10 +89,7 @@ class _Kit {
       ChangeNotifierProvider<LiveDataController>.value(value: live),
       ChangeNotifierProvider<AccountController>.value(value: account),
     ],
-    child: MaterialApp(
-      theme: AppTheme.dark(),
-      home: const Scaffold(body: ShopScreen()),
-    ),
+    child: MaterialApp(theme: AppTheme.light(), home: const ShopScreen()),
   );
 
   Future<void> finish(WidgetTester tester) async {
@@ -113,7 +110,7 @@ void main() {
     await tester.pumpWidget(kit.app());
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('The shop is taking a breather'), findsNothing);
+    expect(find.text('The shop didn’t load'), findsNothing);
     final note = find.textContaining('these are the products that came with');
     expect(note, findsOneWidget);
     expect(find.textContaining('Prices may have changed'), findsOneWidget);
@@ -134,7 +131,7 @@ void main() {
     );
     // The button does not state a price that may be wrong.
     expect(find.text('Buy on our website'), findsOneWidget);
-    expect(find.textContaining('Buy on mygaragehero.com ·'), findsNothing);
+    expect(find.textContaining('Buy for '), findsNothing);
 
     await tester.tap(find.text('Buy on our website'));
     await tester.pump();
@@ -155,18 +152,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.textContaining('from when the app was made'), findsNothing);
-    await tester.tap(find.textContaining('Buy on mygaragehero.com ·'));
+    await tester.tap(find.textContaining('Buy for '));
     await tester.pump();
     expect(kit.opened.single.path, startsWith('/cart/'));
     await kit.finish(tester);
   });
 
-  testWidgets('the hidden Shop tab rebuilds only when its suggestion changes, '
+  testWidgets('the Shop rebuilds only when its suggestion changes, '
       'not for every reading', (tester) async {
     useView(tester, height: 1600);
     final kit = _Kit(storeUp: true);
     await kit.shop.start();
-    kit.connection.update(ready: true, demo: false);
+    kit.connection.update(ready: true);
     kit.live
       ..volts = 12.8
       ..rpm = 0;
@@ -203,8 +200,8 @@ void main() {
     await cycles(6);
     expect(rebuilds, 0);
 
-    // The demo scanner never drives a suggestion.
-    kit.connection.update(demo: true);
+    // With no car connected there is nothing to base one on.
+    kit.connection.update(ready: false);
     await tester.pump();
     expect(find.text('For your car'), findsNothing);
     debugOnRebuildDirtyWidget = null;

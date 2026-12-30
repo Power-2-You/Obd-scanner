@@ -6,12 +6,12 @@ import '../../core/settings/settings_repository.dart';
 import '../../obd/metric_catalog.dart' show MetricCatalog;
 import '../widgets/design_system.dart';
 import 'reading_feed.dart';
-import 'reading_tile.dart';
+import 'reading_row.dart';
 import 'readings.dart';
 
 /// The readings the person chose to keep at the top. Pins the connected
-/// vehicle does not report are left out of the grid and named in one quiet
-/// line, never shown as empty tiles.
+/// vehicle does not report are left out of the list and named in one quiet
+/// line, never shown as empty rows.
 class PinnedSection extends StatelessWidget {
   const PinnedSection({super.key});
 
@@ -28,18 +28,17 @@ class PinnedSection extends StatelessWidget {
         children: [
           SectionHeader(
             title: 'Pinned',
-            icon: Icons.push_pin_outlined,
             actionLabel: 'Edit',
             onAction: () => PinsSheet.show(context),
           ),
           if (split.shown.isNotEmpty)
-            ReadingGrid(keys: split.shown)
+            ReadingList(keys: split.shown)
           else
             InfoNote(
               icon: Icons.push_pin_outlined,
               text: pins.isEmpty
-                  ? 'Pin the readings you check most: open one and turn on '
-                        'Pin to dashboard.'
+                  ? 'Pin the readings you check most. Open one and turn on '
+                        'Pin to the top.'
                   : 'Your vehicle doesn’t report the readings you’ve pinned.',
             ),
           if (split.hidden.isNotEmpty && split.shown.isNotEmpty)
@@ -136,9 +135,8 @@ class PinsSheet extends StatelessWidget {
             ),
             const SizedBox(height: Space.xs),
             Text(
-              'To pin another, open any reading on the dashboard and turn on '
-              'Pin to dashboard.',
-              style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+              'To pin another, open any reading and turn on Pin to the top.',
+              style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
             const SizedBox(height: Space.l),
             if (pins.isEmpty)
@@ -151,7 +149,6 @@ class PinsSheet extends StatelessWidget {
                     for (final (i, key) in pins.indexed) ...[
                       if (i > 0) const Divider(height: 1),
                       InfoRow(
-                        icon: iconFor(key),
                         label: MetricCatalog.forKey(key)?.title ?? key,
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         trailing: IconButton(
@@ -161,7 +158,7 @@ class PinsSheet extends StatelessWidget {
                           onPressed: () => settings.setPinned(key, false),
                           icon: const Icon(
                             Icons.remove_circle_outline_rounded,
-                            color: BrandColors.muted,
+                            color: AppColors.muted,
                           ),
                         ),
                       ),

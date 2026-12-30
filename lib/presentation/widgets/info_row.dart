@@ -67,7 +67,7 @@ class InfoRow extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final labelText = Text(
       label,
-      style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+      style: text.bodyMedium?.copyWith(color: AppColors.muted),
     );
     final detailText = detail == null
         ? null
@@ -77,7 +77,7 @@ class InfoRow extends StatelessWidget {
           );
     final valueStyle = text.bodyMedium?.copyWith(
       fontWeight: FontWeight.w600,
-      color: valueColor ?? BrandColors.white,
+      color: valueColor ?? AppColors.ink,
       fontFeatures: AppTheme.tabular,
     );
     final oneUnderAnother =
@@ -116,7 +116,7 @@ class InfoRow extends StatelessWidget {
           builder: (context, box) => Row(
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 18, color: BrandColors.muted),
+                Icon(icon, size: 18, color: AppColors.muted),
                 const SizedBox(width: Space.m),
               ],
               Expanded(

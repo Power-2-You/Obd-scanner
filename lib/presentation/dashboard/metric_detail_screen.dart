@@ -3,13 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/settings/settings_repository.dart';
-import '../../device/connection_controller.dart';
 import '../../obd/metric_catalog.dart'
     show MetricCatalog, MetricCategory, MetricInfo;
 import '../widgets/design_system.dart';
 import 'metric_detail_parts.dart';
 import 'reading_feed.dart';
-import 'reading_tile.dart';
+import 'reading_row.dart';
 import 'readings.dart';
 
 /// Full-screen view of one reading: live value, chart, typical range and a
@@ -33,9 +32,6 @@ class MetricDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final info = MetricCatalog.forKey(metricKey);
-    final simulated = context.select<ConnectionController, bool>(
-      (c) => c.isSimulated,
-    );
     return Scaffold(
       appBar: AppBar(title: Text(info?.shortTitle ?? 'Reading')),
       body: info == null
@@ -55,11 +51,6 @@ class MetricDetailScreen extends StatelessWidget {
                   MediaQuery.paddingOf(context).bottom + Space.xxl,
                 ),
                 children: [
-                  if (simulated)
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: Space.m),
-                      child: SimulatedBanner(),
-                    ),
                   Reveal(child: NowCard(info: info)),
                   if (isTrended(info))
                     Reveal(index: 1, child: SessionChart(info: info)),
@@ -76,7 +67,7 @@ class MetricDetailScreen extends StatelessWidget {
   }
 }
 
-/// Readings related to this one, as tiles when connected; otherwise as a
+/// Readings related to this one, as live rows when connected; otherwise as a
 /// list that still leads to each one's explanation.
 class _Related extends StatelessWidget {
   const _Related({required this.info});
@@ -110,7 +101,7 @@ class _Related extends StatelessWidget {
           children: [
             const SectionHeader(title: 'Related readings'),
             if (related.live)
-              ReadingGrid(keys: related.keys)
+              ReadingList(keys: related.keys)
             else
               MghCard(
                 padding: const EdgeInsets.symmetric(horizontal: Space.l),
@@ -119,13 +110,12 @@ class _Related extends StatelessWidget {
                     for (final (i, k) in related.keys.indexed) ...[
                       if (i > 0) const Divider(height: 1),
                       InfoRow(
-                        icon: iconFor(k),
                         label: MetricCatalog.forKey(k)!.title,
                         onTap: () => MetricDetailScreen.open(context, k),
                         trailing: const Icon(
                           Icons.chevron_right_rounded,
                           size: 20,
-                          color: BrandColors.faint,
+                          color: AppColors.faint,
                         ),
                       ),
                     ],
@@ -153,7 +143,7 @@ class _KeyList {
   int get hashCode => Object.hash(live, Object.hashAll(keys));
 }
 
-/// "Pin to dashboard", as a switch.
+/// "Pin to the top" (of the Live data tab), as a switch.
 class PinToggle extends StatelessWidget {
   const PinToggle({super.key, required this.metricKey, this.reported = true});
 
@@ -172,23 +162,17 @@ class PinToggle extends StatelessWidget {
     return MergeSemantics(
       child: Row(
         children: [
-          const Icon(
-            Icons.push_pin_outlined,
-            size: 18,
-            color: BrandColors.muted,
-          ),
-          const SizedBox(width: Space.m),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Pin to dashboard',
-                  style: text.bodyMedium?.copyWith(color: BrandColors.white),
+                  'Pin to the top',
+                  style: text.bodyMedium?.copyWith(color: AppColors.ink),
                 ),
                 if (!reported)
                   Text(
-                    'Shown on the dashboard when a vehicle reports it.',
+                    'It shows on Live data once a vehicle reports it.',
                     style: text.bodySmall,
                   ),
               ],

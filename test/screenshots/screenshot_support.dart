@@ -44,6 +44,13 @@ Future<void> loadScreenshotFonts() async {
     'Roboto-Black.ttf',
   ];
   await family('Roboto', roboto);
+  final barlow = FontLoader('Barlow Semi Condensed');
+  for (final w in ['Medium', 'SemiBold', 'Bold']) {
+    final bytes = File('assets/fonts/BarlowSemiCondensed-$w.ttf')
+        .readAsBytesSync();
+    barlow.addFont(Future.value(ByteData.view(bytes.buffer)));
+  }
+  await barlow.load();
   await family('MaterialIcons', ['MaterialIcons-Regular.otf']);
   _fontsLoaded = true;
 }

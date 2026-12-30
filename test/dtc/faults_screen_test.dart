@@ -39,8 +39,8 @@ Future<void> show(
         ChangeNotifierProvider<FaultScanController>.value(value: faults),
       ],
       child: MaterialApp(
-        theme: AppTheme.dark(),
-        // The shell reports the floating tab bar's height as bottom padding
+        theme: AppTheme.light(),
+        // The shell reports the tab bar's height as bottom padding
         // when content scrolls under it.
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
@@ -57,7 +57,7 @@ Future<void> show(
 }
 
 void main() {
-  testWidgets('no module answered: unknown, never the green "No fault codes"', (
+  testWidgets('no module answered: unknown, never the green "No codes found"', (
     tester,
   ) async {
     await show(tester, {
@@ -66,10 +66,8 @@ void main() {
       '0101': ['7E80641018307650000\r\r>'], // MIL on, 3 DTCs
     });
 
-    expect(find.text('No fault codes'), findsNothing);
-    expect(find.textContaining('did not report any stored'), findsNothing);
-    expect(find.text('Scan complete'), findsNothing);
-    expect(find.text('Result unknown'), findsOneWidget);
+    expect(find.text('No codes found'), findsNothing);
+    expect(find.textContaining('didn’t report any stored'), findsNothing);
     expect(find.text('Couldn’t read the codes'), findsOneWidget);
     expect(find.textContaining('not an all-clear'), findsOneWidget);
     expect(find.text('Check-engine light on'), findsOneWidget);
@@ -86,9 +84,12 @@ void main() {
       '07': ['7E80247000000000000\r\r>'],
       '0101': ['7E80641010007650000\r\r>'], // MIL off, 0 DTCs
     });
-    expect(find.text('No fault codes'), findsOneWidget);
-    expect(find.text('Scan complete'), findsOneWidget);
-    expect(find.text('Result unknown'), findsNothing);
+    expect(find.text('No codes found'), findsOneWidget);
+    expect(find.text('Couldn’t read the codes'), findsNothing);
+    // Nothing to diagnose or clear, so neither is offered.
+    expect(find.text('Diagnose'), findsNothing);
+    expect(find.text('Clear codes'), findsNothing);
+    expect(find.text('Scan again'), findsOneWidget);
   });
 
   testWidgets('stored answered but pending silent is not a full all-clear', (
@@ -99,8 +100,7 @@ void main() {
       '07': [_noData],
       '0101': ['7E80641010007650000\r\r>'],
     });
-    expect(find.text('No fault codes'), findsNothing);
-    expect(find.text('No codes returned'), findsOneWidget);
+    expect(find.text('No codes found'), findsNothing);
     expect(find.text('Scan incomplete'), findsOneWidget);
     expect(find.textContaining('pending codes are unknown'), findsOneWidget);
   });
@@ -113,23 +113,17 @@ void main() {
       '07': ['7E80247000000000000\r\r>'],
       '0101': ['7E80641018007650000\r\r>'], // MIL on, 0 DTCs
     });
-    expect(find.text('No fault codes'), findsNothing);
+    expect(find.text('No codes found'), findsNothing);
     expect(find.textContaining('check-engine light is on'), findsOneWidget);
   });
 
-  testWidgets('before a scan: what the scan checks, and how to do it safely', (
+  testWidgets('before a scan: one line, one button, and how to do it safely', (
     tester,
   ) async {
     await show(tester, const {}, scan: false);
-    expect(find.text('Check for fault codes'), findsOneWidget);
-    for (final item in [
-      'Stored, pending and permanent codes',
-      'Emissions readiness',
-      'Freeze frame',
-      'Since codes were cleared',
-    ]) {
-      expect(find.text(item), findsOneWidget, reason: item);
-    }
+    expect(find.text('Codes'), findsOneWidget);
+    expect(find.textContaining('changes nothing'), findsOneWidget);
+    expect(find.byType(FilledButton), findsOneWidget);
     expect(find.text('Scan for codes'), findsOneWidget);
     expect(find.textContaining('handbrake on'), findsOneWidget);
     // Nothing is claimed before the car has been asked.
@@ -137,7 +131,7 @@ void main() {
     expect(find.textContaining('Check-engine light'), findsNothing);
   });
 
-  testWidgets('scroll content clears the floating tab bar', (tester) async {
+  testWidgets('scroll content clears the tab bar', (tester) async {
     await show(tester, const {
       '03': ['7E80243000000000000\r\r>'],
       '07': ['7E80247000000000000\r\r>'],

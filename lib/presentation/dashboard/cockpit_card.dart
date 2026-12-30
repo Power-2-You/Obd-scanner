@@ -9,7 +9,7 @@ import '../widgets/design_system.dart';
 import 'reading_feed.dart';
 import 'readings.dart';
 
-/// The hero instrument cluster: engine speed (with its red zone) and road
+/// The dials: engine speed (with its red zone) and road
 /// speed on twin dials, the live-data controls underneath, and a standing
 /// reminder that live data is for when the car is parked.
 class CockpitCard extends StatelessWidget {
@@ -68,11 +68,19 @@ class CockpitCard extends StatelessWidget {
           ),
           const SizedBox(height: Space.xs),
           const PollingBar(),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(Space.s, Space.xs, Space.s, Space.s),
-            child: InfoNote(
-              icon: Icons.local_parking_rounded,
-              text: parkedNote,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.m,
+              Space.xs,
+              Space.m,
+              Space.s,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: Text(
+                parkedNote,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ),
           ),
         ],
@@ -141,7 +149,7 @@ class PollingBar extends StatelessWidget {
   }
 
   /// The rate as shown, e.g. "Every 0.5s" or, on a slow link,
-  /// "Every 0.5s · about every 0.9s here" – where "every 0.9s here" never
+  /// "Every 0.5s (about every 0.9s here)" – where "every 0.9s here" never
   /// splits across lines.
   @visibleForTesting
   static String rateLabel(int intervalMs, int? reachedTenths) {
@@ -150,7 +158,7 @@ class PollingBar extends StatelessWidget {
     final tenths = reachedTenths % 10 == 0
         ? '${reachedTenths ~/ 10}'
         : (reachedTenths / 10).toStringAsFixed(1);
-    return '$chosen · about every\u00a0${tenths}s\u00a0here';
+    return '$chosen (about every\u00a0${tenths}s\u00a0here)';
   }
 
   /// [rateLabel] in words for VoiceOver.
@@ -169,7 +177,7 @@ class PollingBar extends StatelessWidget {
   /// The longest things the status says, measured instead of the live text
   /// so the layout does not change as the time ticks over.
   static const _longestStatus = [
-    'Live · updated 12:59:59\u00a0PM',
+    'Live, updated 12:59:59\u00a0PM',
     'Waiting for the scanner…',
   ];
 
@@ -234,8 +242,8 @@ class PollingBar extends StatelessWidget {
           tooltip: paused ? 'Resume live data' : 'Pause live data',
           onPressed: live.toggle,
           style: IconButton.styleFrom(
-            backgroundColor: paused ? BrandColors.yellow : null,
-            foregroundColor: paused ? BrandColors.charcoal : BrandColors.muted,
+            backgroundColor: paused ? AppColors.accent : null,
+            foregroundColor: paused ? AppColors.onAccent : AppColors.muted,
           ),
           icon: Icon(
             paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
@@ -247,7 +255,7 @@ class PollingBar extends StatelessWidget {
               ? 'Paused'
               : !updating
               ? 'Waiting for the scanner…'
-              : 'Live · updated '
+              : 'Live, updated '
                     '${updated == null ? '…' : DateFormat('h:mm:ss\u00a0a').format(updated)}',
           style: text.labelMedium,
         );
@@ -277,7 +285,7 @@ class PollingBar extends StatelessWidget {
                   const Icon(
                     Icons.expand_more_rounded,
                     size: 18,
-                    color: BrandColors.faint,
+                    color: AppColors.faint,
                   ),
                 ],
               ),

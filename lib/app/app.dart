@@ -11,15 +11,11 @@ import '../core/settings/settings_repository.dart';
 import '../core/theme/app_theme.dart';
 import '../presentation/home/home_shell.dart';
 import '../presentation/onboarding/onboarding_screen.dart';
-import '../presentation/widgets/splash.dart';
 import 'app_services.dart';
 
 class MghApp extends StatelessWidget {
-  const MghApp({super.key, required this.services, this.showSplash = true});
+  const MghApp({super.key, required this.services});
   final AppServices services;
-
-  /// The animated brand intro. Tests switch it off.
-  final bool showSplash;
 
   @override
   Widget build(BuildContext context) {
@@ -38,8 +34,7 @@ class MghApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: s.live),
         ChangeNotifierProvider.value(value: s.trip),
         ChangeNotifierProvider.value(value: s.faults),
-        ChangeNotifierProvider.value(value: s.milestone),
-        ChangeNotifierProvider.value(value: s.ai),
+        ChangeNotifierProvider.value(value: s.mechanic),
         ChangeNotifierProvider.value(value: s.consent),
         ChangeNotifierProvider<AccountController>.value(value: s.account),
         ChangeNotifierProvider<SyncController>.value(value: s.sync),
@@ -49,11 +44,9 @@ class MghApp extends StatelessWidget {
         Provider<LeadService>.value(value: s.lead),
       ],
       child: MaterialApp(
-        title: 'My Garage Hero IQ',
+        title: 'OBD2 Scanner',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark(),
-        darkTheme: AppTheme.dark(),
-        themeMode: ThemeMode.dark,
+        theme: AppTheme.light(),
         // Honour the user's accessibility text size up to 200% (WCAG 1.4.4).
         // The gauges and the tab bar are drawn to a fixed layout, so they
         // clamp their own text lower.
@@ -61,9 +54,9 @@ class MghApp extends StatelessWidget {
           minScaleFactor: 0.9,
           maxScaleFactor: 2.0,
           // On iPad / wide windows keep the phone-shaped layout the gauges and
-          // cards are designed for, centred on the brand charcoal.
+          // cards are designed for, centred on the page colour.
           child: ColoredBox(
-            color: BrandColors.charcoal,
+            color: AppColors.canvas,
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 560),
@@ -72,62 +65,16 @@ class MghApp extends StatelessWidget {
             ),
           ),
         ),
-        home: _SplashGate(
-          enabled: showSplash,
-          child: Selector<SettingsRepository, bool>(
-            selector: (_, s) => s.onboardingComplete,
-            builder: (_, done, _) => AnimatedSwitcher(
-              duration: const Duration(milliseconds: 550),
-              switchInCurve: Curves.easeOutCubic,
-              transitionBuilder: (child, a) => FadeTransition(
-                opacity: a,
-                child: ScaleTransition(
-                  scale: Tween(begin: 0.97, end: 1.0).animate(a),
-                  child: child,
-                ),
-              ),
-              child: done
-                  ? const HomeShell(key: ValueKey('home'))
-                  : const OnboardingScreen(key: ValueKey('onboarding')),
-            ),
+        home: Selector<SettingsRepository, bool>(
+          selector: (_, s) => s.onboardingComplete,
+          builder: (_, done, _) => AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: done
+                ? const HomeShell(key: ValueKey('home'))
+                : const OnboardingScreen(key: ValueKey('onboarding')),
           ),
         ),
       ),
-    );
-  }
-}
-
-/// Plays the brand intro once per launch, then dissolves into the app.
-class _SplashGate extends StatefulWidget {
-  const _SplashGate({required this.enabled, required this.child});
-  final bool enabled;
-  final Widget child;
-
-  @override
-  State<_SplashGate> createState() => _SplashGateState();
-}
-
-class _SplashGateState extends State<_SplashGate> {
-  late bool _splash = widget.enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 600),
-      switchOutCurve: Curves.easeIn,
-      transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
-      child: _splash
-          ? MghSplash(
-              key: const ValueKey('splash'),
-              // Onboarding done means this is a returning launch: keep it quick.
-              duration: context.read<SettingsRepository>().onboardingComplete
-                  ? MghSplash.returning
-                  : MghSplash.total,
-              onDone: () {
-                if (mounted) setState(() => _splash = false);
-              },
-            )
-          : KeyedSubtree(key: const ValueKey('app'), child: widget.child),
     );
   }
 }

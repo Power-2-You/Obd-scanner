@@ -14,16 +14,15 @@ import 'package:my_garage_hero_iq/vehicle/vehicle_repository.dart';
 import 'package:provider/provider.dart';
 
 import '../cloud/fakes.dart';
-import '../widget/app_flow_test.dart' show FakeAi, NoRadioGateway;
+import '../widget/app_flow_test.dart' show NoRadioGateway;
 import '../widget/customer_ui_support.dart' show useView;
 
 void main() {
-  Future<AppServices> boot({bool ai = false}) => AppServices.create(
+  Future<AppServices> boot() => AppServices.create(
     store: MemoryDocumentStore(),
     gateway: NoRadioGateway(),
     authService: FakeAuth(),
     cloudGateway: FakeCloud(),
-    aiService: ai ? FakeAi() : null,
   );
 
   Widget app(AppServices s) => MultiProvider(
@@ -33,7 +32,7 @@ void main() {
       ChangeNotifierProvider.value(value: s.vehicles),
       ChangeNotifierProvider.value(value: s.history),
     ],
-    child: MaterialApp(theme: AppTheme.dark(), home: const PrivacyScreen()),
+    child: MaterialApp(theme: AppTheme.light(), home: const PrivacyScreen()),
   );
 
   Future<void> end(WidgetTester tester, AppServices s) async {
@@ -43,22 +42,18 @@ void main() {
 
   testWidgets('says plainly what stays here and what is sent', (tester) async {
     useView(tester, height: 2000);
-    final s = await boot(ai: true);
+    final s = await boot();
     await tester.pumpWidget(app(s));
     await tester.pump();
 
     expect(find.textContaining('Nothing is sent anywhere'), findsNothing);
+    expect(find.textContaining('live on this phone'), findsOneWidget);
     expect(
       find.textContaining('only if you switch them on below'),
       findsOneWidget,
     );
-    // The AI mechanic does send things, and the page says so.
-    expect(find.textContaining('AI mechanic'), findsOneWidget);
-    expect(find.textContaining('fault codes'), findsWidgets);
-    expect(
-      find.textContaining('never your VIN, name or email'),
-      findsOneWidget,
-    );
+    // Nothing on the page talks about an AI.
+    expect(find.textContaining('AI'), findsNothing);
     await end(tester, s);
   });
 
@@ -82,11 +77,13 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(find.text('Privacy policy'));
+    await tester.pump();
     await tester.tap(find.text('Privacy policy'));
     await tester.pump();
     expect(opened.single, LegalLinks.privacy);
     for (final t in tester.widgetList<Text>(find.byType(Text))) {
-      expect(t.style?.color, isNot(BrandColors.faint), reason: '${t.data}');
+      expect(t.style?.color, isNot(AppColors.faint), reason: '${t.data}');
     }
     await end(tester, s);
   });
@@ -110,36 +107,18 @@ void main() {
     await end(tester, s);
   });
 
-  testWidgets('without the AI mechanic, does not say anything goes to an AI', (
-    tester,
-  ) async {
-    useView(tester, height: 2000);
-    final s = await boot();
-    await tester.pumpWidget(app(s));
-    await tester.pump();
-    expect(
-      find.textContaining('only if you switch them on below'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('AI'), findsNothing);
-    await end(tester, s);
-  });
-
   testWidgets('an offline build says nothing is shared, and promises nothing', (
     tester,
   ) async {
     useView(tester, height: 2000);
-    // No backend and no AI proxy: the likely first App Store build.
+    // No backend: the likely first App Store build.
     final s = await AppServices.create(
       store: MemoryDocumentStore(),
       gateway: NoRadioGateway(),
     );
     await tester.pumpWidget(app(s));
     await tester.pump();
-    expect(
-      find.text(PrivacyScreen.introFor(cloud: false, ai: false)),
-      findsOneWidget,
-    );
+    expect(find.text(PrivacyScreen.introFor(cloud: false)), findsOneWidget);
     expect(find.text('Sharing'), findsOneWidget);
     expect(find.text('Nothing is shared'), findsOneWidget);
     expect(find.text('Export my data'), findsOneWidget);
@@ -149,7 +128,7 @@ void main() {
       'switch them on',
       'server',
       'Stop all sharing',
-      'AI',
+      r'\bAI\b',
     ]) {
       expect(
         find.textContaining(RegExp(word, caseSensitive: false)),
@@ -162,20 +141,14 @@ void main() {
   });
 
   test('the opening paragraph only mentions what this build can send', () {
-    final offline = PrivacyScreen.introFor(cloud: false, ai: false);
+    final offline = PrivacyScreen.introFor(cloud: false);
     expect(offline, contains('live on this phone'));
     expect(offline, contains('doesn’t collect analytics'));
     expect(offline, isNot(contains('AI')));
-    final ai = PrivacyScreen.introFor(cloud: false, ai: true);
-    expect(ai, contains('AI mechanic'));
-    // Everything the AI service is sent, as onboarding words it.
-    expect(ai, contains('the chat so far'));
-    expect(ai, contains('readings'));
-    expect(ai, contains('never your VIN, name or email'));
-    expect(ai, isNot(contains('only thing sent')));
-    final cloud = PrivacyScreen.introFor(cloud: true, ai: false);
+    final cloud = PrivacyScreen.introFor(cloud: true);
     expect(cloud, contains('only if you switch them on below'));
     expect(cloud, isNot(contains('analytics or upload')));
+    expect(cloud, isNot(contains('AI')));
   });
 
   group('Export my data', () {
@@ -191,7 +164,7 @@ void main() {
           postcode: '4000',
         );
         await s.customer.saveAnswer('main_use', ['commute']);
-        await s.customer.registerProduct(productName: 'IQ');
+        await s.customer.registerProduct(productName: 'Scanner');
         await s.customer.setConsent(CommunicationKind.marketingEmail, true);
         await s.customer.recordLeadSubscribed(
           email: 'tom@example.com',
@@ -208,7 +181,7 @@ void main() {
         expect((profile['answers']! as Map).keys, ['main_use']);
         expect(
           (profile['products']! as List).single,
-          containsPair('productName', 'IQ'),
+          containsPair('productName', 'Scanner'),
         );
         expect(
           (mine['consentHistory']! as List).single,

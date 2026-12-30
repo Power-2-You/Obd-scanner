@@ -90,15 +90,22 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Future<void> _share(BuildContext ctx) async {
     final box = ctx.findRenderObject() as RenderBox?;
     final shop = context.read<ShopController>();
+    final messenger = ScaffoldMessenger.maybeOf(ctx);
     shop.telemetry.count('product.shared', {'handle': p.handle});
-    await SharePlus.instance.share(
-      ShareParams(
-        text: '${p.title} – ${shop.productUri(p, placement: 'share')}',
-        sharePositionOrigin: box == null
-            ? null
-            : box.localToGlobal(Offset.zero) & box.size,
-      ),
-    );
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: '${p.title} – ${shop.productUri(p, placement: 'share')}',
+          sharePositionOrigin: box == null || !box.hasSize
+              ? null
+              : box.localToGlobal(Offset.zero) & box.size,
+        ),
+      );
+    } catch (_) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text('Could not open sharing. Try again.')),
+      );
+    }
   }
 
   @override
@@ -130,7 +137,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     onTap: () => Navigator.of(context).pop(),
                   ),
                   const Spacer(),
-                  const MghMark(size: 26, tone: LogoTone.white),
+                  const MghMark(size: 26, tone: LogoTone.ink),
                   const Spacer(),
                   Builder(
                     builder: (ctx) => _RoundButton(
@@ -241,7 +248,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                         child: Icon(
                                           Icons.check_rounded,
                                           size: 18,
-                                          color: BrandColors.muted,
+                                          color: AppColors.muted,
                                         ),
                                       ),
                                       const SizedBox(width: Space.m),
@@ -249,7 +256,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                         child: Text(
                                           b,
                                           style: text.bodyMedium?.copyWith(
-                                            color: BrandColors.lightGrey,
+                                            color: AppColors.body,
                                           ),
                                         ),
                                       ),
@@ -266,7 +273,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                             shop.openProduct(p, placement: widget.placement),
                         style: _quietLink(context).copyWith(
                           foregroundColor: const WidgetStatePropertyAll(
-                            BrandColors.muted,
+                            AppColors.muted,
                           ),
                         ),
                         icon: const Icon(Icons.open_in_new_rounded, size: 16),
@@ -353,8 +360,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     height: 6,
                     decoration: BoxDecoration(
                       color: i == _img
-                          ? BrandColors.yellow
-                          : BrandColors.surfaceHigh,
+                          ? AppColors.accent
+                          : AppColors.surfaceHigh,
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),
@@ -376,7 +383,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           maxLines: _expanded || !long ? null : 5,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: BrandColors.muted, height: 1.55),
+              ?.copyWith(color: AppColors.muted, height: 1.55),
         ),
         if (long)
           TextButton(
@@ -426,7 +433,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     style: Theme.of(context).textTheme.numeral(
                       30,
                       weight: FontWeight.w700,
-                      color: BrandColors.white,
+                      color: AppColors.ink,
                     ),
                   ),
                   if (was != null) ...[
@@ -434,10 +441,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                     TextSpan(
                       text: was,
                       style: TextStyle(
-                        color: BrandColors.muted,
+                        color: AppColors.muted,
                         fontSize: 17,
                         decoration: TextDecoration.lineThrough,
-                        decorationColor: BrandColors.muted,
+                        decorationColor: AppColors.muted,
                         fontFeatures: AppTheme.tabular,
                       ),
                     ),
@@ -457,7 +464,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   }
 
   static ButtonStyle _quietLink(BuildContext context) => TextButton.styleFrom(
-    foregroundColor: BrandColors.white,
+    foregroundColor: AppColors.ink,
     padding: EdgeInsets.zero,
     minimumSize: const Size(44, 44),
     alignment: Alignment.centerLeft,
@@ -466,7 +473,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   );
 }
 
-/// Sticky bar: the one gold action on the screen, and the payment promise.
+/// Sticky bar: the one main action on the screen, and the payment promise.
 /// It sits on the sheet surface with a lit top edge, like the app's sheets.
 class _BuyBar extends StatelessWidget {
   const _BuyBar({
@@ -494,10 +501,9 @@ class _BuyBar extends StatelessWidget {
       index: 3,
       offset: const Offset(0, 24),
       child: CustomPaint(
-        foregroundPainter: const LitEdgePainter(
+        foregroundPainter: const HairlinePainter(
           borderRadius: _top,
-          color: BrandColors.litEdgeStrong,
-          fade: 28,
+          color: AppColors.hairline,
         ),
         child: Container(
           width: double.infinity,
@@ -508,7 +514,7 @@ class _BuyBar extends StatelessWidget {
             Space.m + MediaQuery.paddingOf(context).bottom,
           ),
           decoration: const BoxDecoration(
-            color: BrandColors.sheet,
+            color: AppColors.surface,
             borderRadius: _top,
           ),
           child: Column(
@@ -520,7 +526,7 @@ class _BuyBar extends StatelessWidget {
                   !variant.available
                       ? 'Sold out'
                       : showPrice
-                      ? 'Buy on mygaragehero.com · ${money(variant.price)}'
+                      ? 'Buy for ${money(variant.price)} on our website'
                       : 'Buy on our website',
                   textAlign: TextAlign.center,
                 ),
@@ -552,7 +558,7 @@ class _PaymentNote extends StatelessWidget {
             child: Icon(
               Icons.lock_outline_rounded,
               size: 14,
-              color: BrandColors.muted,
+              color: AppColors.muted,
             ),
           ),
         ),
@@ -568,7 +574,7 @@ class _PaymentNote extends StatelessWidget {
   );
 }
 
-/// An option chip like the app's filter chips: gold when chosen, raised with a
+/// An option chip like the app's filter chips: ink when chosen, raised with a
 /// lit edge otherwise, struck through when sold out.
 class _VariantChip extends StatelessWidget {
   const _VariantChip({
@@ -585,10 +591,10 @@ class _VariantChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = !enabled
-        ? BrandColors.muted
+        ? AppColors.muted
         : selected
-        ? BrandColors.charcoal
-        : BrandColors.lightGrey;
+        ? AppColors.onAccent
+        : AppColors.body;
     final r = BorderRadius.circular(Radii.control);
     return Semantics(
       button: true,
@@ -606,12 +612,11 @@ class _VariantChip extends StatelessWidget {
           child: CustomPaint(
             foregroundPainter: selected
                 ? null
-                : LitEdgePainter(borderRadius: r, fade: 20),
+                : HairlinePainter(borderRadius: r),
             child: AnimatedContainer(
               duration: Motion.of(context, Motion.quick),
               decoration: BoxDecoration(
-                color: selected ? BrandColors.yellow : null,
-                gradient: selected ? null : Surfaces.raised,
+                color: selected ? AppColors.accent : null,
                 borderRadius: r,
               ),
               padding: const EdgeInsets.symmetric(
@@ -661,16 +666,13 @@ class _RoundButton extends StatelessWidget {
       child: SizedBox.square(
         dimension: 44,
         child: CustomPaint(
-          foregroundPainter: const LitEdgePainter(
-            borderRadius: _round,
-            fade: 18,
-          ),
+          foregroundPainter: const HairlinePainter(borderRadius: _round),
           child: DecoratedBox(
             decoration: const BoxDecoration(
-              gradient: Surfaces.raised,
+              color: AppColors.surfaceRaised,
               borderRadius: _round,
             ),
-            child: Icon(icon, size: 18, color: BrandColors.white),
+            child: Icon(icon, size: 18, color: AppColors.ink),
           ),
         ),
       ),

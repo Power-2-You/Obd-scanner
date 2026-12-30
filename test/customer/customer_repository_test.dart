@@ -48,7 +48,7 @@ void main() {
         postcode: '4000',
       );
       await repo.saveAnswer('main_use', ['commute']);
-      await repo.registerProduct(productName: "Boost N' Inflate IQ");
+      await repo.registerProduct(productName: 'OBD2 scanner');
       await repo.setConsent(CommunicationKind.marketingEmail, true);
       await repo.snoozeStep(const AddEmail());
 
@@ -57,7 +57,7 @@ void main() {
       expect(again.profile.phone, '+61412345678');
       expect(again.profile.state, AuState.qld);
       expect(again.answerFor('main_use')!.values, ['commute']);
-      expect(again.products.single.productName, "Boost N' Inflate IQ");
+      expect(again.products.single.productName, 'OBD2 scanner');
       expect(again.consentGranted(CommunicationKind.marketingEmail), isTrue);
       expect(again.consentHistory, hasLength(1));
       expect(again.promptAllowed(), isFalse);
@@ -90,7 +90,7 @@ void main() {
         final r = await repo.updateDetails(firstName: 'Tom');
         expect(r.saved, isTrue);
         expect(await repo.saveAnswer('car_care', ['diy']), isTrue);
-        expect(await repo.registerProduct(productName: 'IQ'), isNotNull);
+        expect(await repo.registerProduct(productName: 'Scanner'), isNotNull);
         expect(repo.completeness, greaterThan(0));
       },
     );
@@ -191,7 +191,7 @@ void main() {
   });
 
   group('the nudge', () {
-    Future<void> registerOne() => repo.registerProduct(productName: 'IQ');
+    Future<void> registerOne() => repo.registerProduct(productName: 'Scanner');
 
     test('asks for a product, one question, the email, the other questions, '
         'then details', () async {
@@ -342,7 +342,7 @@ void main() {
       () async {
         expect(await repo.registerProduct(productName: '   '), isNull);
         final p = await repo.registerProduct(
-          productName: 'IQ',
+          productName: 'Scanner',
           productHandle: 'Not A Handle!',
           purchaseDate: clock.now.add(const Duration(days: 30)),
         );
@@ -353,11 +353,11 @@ void main() {
 
     test('registering the same serial twice returns the first entry', () async {
       final a = await repo.registerProduct(
-        productName: 'IQ',
+        productName: 'Scanner',
         serialNumber: 'ABC1',
       );
       final b = await repo.registerProduct(
-        productName: 'IQ',
+        productName: 'Scanner',
         serialNumber: 'abc1',
       );
       expect(b!.id, a!.id);
@@ -366,7 +366,10 @@ void main() {
 
     test('is capped', () async {
       for (var i = 0; i < CustomerRepository.maxProducts; i++) {
-        expect(await repo.registerProduct(productName: 'IQ $i'), isNotNull);
+        expect(
+          await repo.registerProduct(productName: 'Scanner $i'),
+          isNotNull,
+        );
       }
       expect(await repo.registerProduct(productName: 'one too many'), isNull);
     });
@@ -512,7 +515,7 @@ void main() {
     test('signing out keeps the profile', () async {
       await signIn();
       await repo.updateDetails(firstName: 'Tom');
-      await repo.registerProduct(productName: 'IQ');
+      await repo.registerProduct(productName: 'Scanner');
       await repo.linkAccount(userId: null, email: null);
       expect(repo.hasAccount, isFalse);
       expect(repo.profile.firstName, 'Tom');
@@ -521,7 +524,7 @@ void main() {
 
     test('a guest profile carries over into the first account', () async {
       await repo.updateDetails(firstName: 'Tom');
-      await repo.registerProduct(productName: 'IQ');
+      await repo.registerProduct(productName: 'Scanner');
       expect(
         await repo.linkAccount(userId: 'user-1', email: 'tom@example.com'),
         isFalse,
@@ -536,7 +539,7 @@ void main() {
         await signIn();
         await repo.updateDetails(firstName: 'Tom', phone: '0412 345 678');
         await repo.setConsent(CommunicationKind.marketingEmail, true);
-        await repo.registerProduct(productName: 'IQ');
+        await repo.registerProduct(productName: 'Scanner');
         await repo.linkAccount(userId: null, email: null);
 
         final reset = await repo.linkAccount(
@@ -593,7 +596,7 @@ void main() {
       await signIn();
       await repo.updateDetails(firstName: 'Tom', phone: '0412 345 678');
       await repo.saveAnswer('main_use', ['commute']);
-      await repo.registerProduct(productName: 'IQ');
+      await repo.registerProduct(productName: 'Scanner');
       await repo.setConsent(CommunicationKind.marketingEmail, true);
       await repo.withdrawAllMarketing();
       expect(repo.unsentConsentEvents('user-1'), hasLength(2));
@@ -613,7 +616,7 @@ void main() {
       () async {
         await signIn();
         await repo.updateDetails(firstName: 'Tom', postcode: '4000');
-        await repo.registerProduct(productName: 'IQ');
+        await repo.registerProduct(productName: 'Scanner');
         await repo.accountDeleted();
         await repo.linkAccount(userId: 'user-2', email: 'sam@example.com');
         expect(repo.profile.firstName, isNull);
@@ -721,7 +724,7 @@ void main() {
       () async {
         await signIn();
         await repo.updateDetails(firstName: 'Tom', postcode: '4000');
-        final p = await repo.registerProduct(productName: 'IQ');
+        final p = await repo.registerProduct(productName: 'Scanner');
         await repo.setConsent(CommunicationKind.marketingEmail, true);
         await repo.recordLeadSubscribed(
           email: 'tom@example.com',

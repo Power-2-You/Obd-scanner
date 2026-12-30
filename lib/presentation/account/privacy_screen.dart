@@ -39,7 +39,7 @@ class PrivacyScreen extends StatefulWidget {
         : <String, Object?>{};
     return {
       'exportedAt': DateTime.now().toUtc().toIso8601String(),
-      'app': 'My Garage Hero IQ ${AppConfig.appVersion}',
+      'app': 'My Garage Hero OBD2 scanner app ${AppConfig.appVersion}',
       'account': s.account.user?.email,
       'onThisPhone': {
         'vehicles': [for (final v in s.vehicles.vehicles) v.toJson()],
@@ -56,28 +56,21 @@ class PrivacyScreen extends StatefulWidget {
   }
 
   /// What leaves the phone, for this build: the backup and anonymous-data
-  /// switches exist only with a backend, and the AI mechanic only with its
-  /// proxy. The built-in mechanic guide never sends anything.
+  /// switches exist only with a backend. The built-in diagnose guide
+  /// never sends anything.
   @visibleForTesting
-  static String introFor({required bool cloud, required bool ai}) => [
+  static String introFor({required bool cloud}) => [
     'Your garage, VINs, service history, battery test results, reports and '
-        'profile live on this phone.',
+        'details live on this phone.',
     cloud
         ? 'Anonymous data and account backup are sent only if you switch them '
               'on below, and you can switch them off any time.'
         : 'The app doesn’t collect analytics or upload anything you add.',
-    // As onboarding and the AI mechanic's own notice say it.
-    if (ai)
-      'When you ask the AI mechanic, your question and the chat so far are '
-          'sent to an AI service with your car’s make, model, year and '
-          'engine, its fault codes and readings – never your VIN, name or '
-          'email.',
   ].join(' ');
 
   /// The rest of what the app does with data, for this build, so this page
-  /// is a complete summary on its own. The AI mechanic is covered by
-  /// [introFor], and the anonymous-data and backup switches by their own
-  /// wording above.
+  /// is a complete summary on its own. The anonymous-data and backup
+  /// switches are covered by [introFor] and their own wording above.
   @visibleForTesting
   static List<PrivacyFact> summaryFor({required bool cloud}) => [
     (
@@ -85,8 +78,9 @@ class PrivacyScreen extends StatefulWidget {
       title: 'Your car and scanner',
       body:
           'The app connects to your scanner over Bluetooth, or Wi-Fi if you '
-          'choose, and only reads from your car. It never clears codes or '
-          'changes anything in it.',
+          'choose, and reads your car’s codes and data. It clears codes only '
+          'when you ask it to and confirm, and changes nothing else in your '
+          'car.',
     ),
     (
       icon: Icons.storefront_outlined,
@@ -100,11 +94,11 @@ class PrivacyScreen extends StatefulWidget {
     ),
     (
       icon: Icons.receipt_long_outlined,
-      title: 'Scanner diagnostics',
+      title: 'Connection log',
       body:
           'While the app is open it keeps a log of the scanner connection, '
           'with personal information removed. It leaves your phone only if '
-          'you share it from Account › Scanner diagnostics.',
+          'you share it from Settings › Connection log.',
     ),
     if (cloud) ...[
       (
@@ -130,12 +124,12 @@ class PrivacyScreen extends StatefulWidget {
       icon: Icons.delete_outline_rounded,
       title: 'Removing your data',
       body: [
-        'Delete vehicles, reports and your profile in the app whenever you '
+        'Delete vehicles, reports and your details in the app whenever you '
             'like – removing a vehicle removes its service history and '
             'battery tests too. Deleting the app removes everything on this '
             'phone.',
         if (cloud)
-          'Deleting your account, on the Account screen, removes everything '
+          'Deleting your account, in Settings, removes everything '
               'backed up to it.',
       ].join(' '),
     ),
@@ -240,9 +234,9 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                PrivacyScreen.introFor(cloud: cloud, ai: s.ai.isConfigured),
+                PrivacyScreen.introFor(cloud: cloud),
                 style: Theme.of(context).textTheme.bodyLarge
-                    ?.copyWith(color: BrandColors.lightGrey, height: 1.5),
+                    ?.copyWith(color: AppColors.body, height: 1.5),
               ),
             ),
           ),
@@ -267,7 +261,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                   title: ConsentCopy.backupTitle,
                   body: s.account.signedIn
                       ? ConsentCopy.backupBody
-                      : 'Sign in from the Account screen to use backup.',
+                      : 'Sign in in Settings to use backup.',
                   value: consent.allows(ConsentKind.cloudBackup),
                   onChanged: s.account.signedIn
                       ? (v) => consent.set(ConsentKind.cloudBackup, v)
@@ -322,10 +316,7 @@ class _PrivacyScreenState extends State<PrivacyScreen> {
                     batteryTests: s.batteryTests.all.length,
                     reports: h.reports.length,
                   ),
-                  style: const TextStyle(
-                    color: BrandColors.muted,
-                    fontSize: 13,
-                  ),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
                 ),
               ),
             ),
@@ -382,7 +373,7 @@ class _NothingShared extends StatelessWidget {
             child: Icon(
               Icons.verified_user_outlined,
               size: 20,
-              color: BrandColors.muted,
+              color: AppColors.muted,
             ),
           ),
           const SizedBox(width: Space.l),
@@ -432,8 +423,8 @@ class _ExampleRecord extends StatelessWidget {
       child: ExpansionTile(
         shape: const Border(),
         collapsedShape: const Border(),
-        iconColor: BrandColors.muted,
-        collapsedIconColor: BrandColors.muted,
+        iconColor: AppColors.muted,
+        collapsedIconColor: AppColors.muted,
         tilePadding: const EdgeInsets.symmetric(horizontal: Space.screen),
         title: const Text(
           'See an example fault-data record',
@@ -441,7 +432,7 @@ class _ExampleRecord extends StatelessWidget {
         ),
         subtitle: Text(
           live == null ? 'Example' : 'From your latest scan',
-          style: const TextStyle(color: BrandColors.muted, fontSize: 13),
+          style: const TextStyle(color: AppColors.muted, fontSize: 13),
         ),
         childrenPadding: const EdgeInsets.fromLTRB(
           Space.screen,
@@ -454,7 +445,7 @@ class _ExampleRecord extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(Space.l),
             decoration: BoxDecoration(
-              color: BrandColors.surfaceRaised,
+              color: AppColors.surfaceRaised,
               borderRadius: BorderRadius.circular(AppTheme.radiusControl),
             ),
             child: SelectableText(
@@ -462,15 +453,15 @@ class _ExampleRecord extends StatelessWidget {
               style: const TextStyle(
                 fontFamily: 'Menlo',
                 fontSize: 12,
-                color: BrandColors.lightGrey,
+                color: AppColors.body,
               ),
             ),
           ),
           const SizedBox(height: Space.m),
           const InfoNote(
             text:
-                'No VIN, no account, no device ID, no location, no live '
-                'readings and nothing from the demo scanner.',
+                'No VIN, no account, no device ID, no location and no live '
+                'readings.',
           ),
         ],
       ),

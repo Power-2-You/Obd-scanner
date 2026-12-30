@@ -7,17 +7,21 @@ import 'package:my_garage_hero_iq/core/settings/settings_repository.dart';
 import 'package:my_garage_hero_iq/core/telemetry/diagnostic_log.dart';
 import 'package:my_garage_hero_iq/core/telemetry/telemetry.dart';
 import 'package:my_garage_hero_iq/device/connection_controller.dart';
+import 'package:my_garage_hero_iq/presentation/dashboard/dashboard_screen.dart';
 import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/connection_pill.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/design_system.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
+
 import 'package:my_garage_hero_iq/vehicle/health_score.dart';
 import 'package:provider/provider.dart';
 
 import '../widget/app_flow_test.dart'
     show NoRadioGateway, boot, settle, shutdown;
 import 'screenshot_support.dart';
+import '../widget/live_tab_support.dart';
 
 /// Renders the design-system gallery and the main screens to
 /// build/screenshots/ds-*.png (see screenshot_support.dart). Skipped unless
@@ -38,7 +42,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(text)),
@@ -136,6 +140,7 @@ void main() {
       nickname: 'Work ute',
     );
     await settle(tester, steps: 12);
+    await openLiveData(tester);
     await captureScreen(tester, 'ds-dashboard-disconnected');
 
     unawaited(s.connection.connectSimulated(SimulationScenario.healthyDriving));
@@ -154,29 +159,43 @@ void main() {
     );
     await settle(tester, steps: 8);
 
-    final health = find.byType(HealthCard);
-    if (health.evaluate().isNotEmpty) {
-      await tester.tap(health);
-      await settle(tester, steps: 10);
-      await captureScreen(tester, 'ds-health-sheet');
-      await tester.tapAt(const Offset(20, 60));
-      await settle(tester, steps: 8);
-    }
+    final health = find.byType(HealthRow);
+    await tester.scrollUntilVisible(
+      health,
+      600,
+      scrollable: find
+          .descendant(
+            of: find.byType(DashboardScreen),
+            matching: find.byWidgetPredicate(
+              (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+            ),
+          )
+          .first,
+    );
+    await settle(tester, steps: 4);
+    await tester.tap(health);
+    await settle(tester, steps: 10);
+    await captureScreen(tester, 'ds-health-sheet');
+    await tester.tapAt(const Offset(20, 60));
+    await settle(tester, steps: 8);
 
-    Future<void> tab(String label) async {
-      await tester.tap(find.text(label).last);
+    Future<void> tab(int i) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AppTabBar),
+          matching: find.text(HomeTabs.labels[i]),
+        ),
+      );
       await settle(tester, steps: 12);
     }
 
-    await tab('Garage');
+    await tab(HomeTabs.garage);
     await captureScreen(tester, 'ds-garage');
-    await tab('Shop');
-    await captureScreen(tester, 'ds-shop');
-    await tab(HomeTabs.mechanicLabel);
-    await captureScreen(tester, 'ds-ai-mechanic');
-    await tab('Faults');
-    await captureScreen(tester, 'ds-faults-before-scan');
-    await tab('Dashboard');
+    await tab(HomeTabs.scan);
+    await captureScreen(tester, 'ds-scan');
+    await tab(HomeTabs.codes);
+    await captureScreen(tester, 'ds-codes-before-scan');
+    await tab(HomeTabs.live);
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 
@@ -189,10 +208,12 @@ void main() {
     // read (safety_support_shots_test.dart shoots it).
     await s.settings.acknowledgeLiveDataSafety();
     unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));
+    await settle(tester, steps: 6);
+    await openLiveData(tester);
     await settle(tester, steps: 40);
     await captureScreen(tester, 'ds-dashboard-check-engine');
 
-    await tester.tap(find.text('Faults').last);
+    await tester.tap(find.text(HomeTabs.labels[HomeTabs.codes]).last);
     await settle(tester, steps: 12);
     final scan = find.text('Scan for codes');
     if (scan.evaluate().isNotEmpty) {
@@ -200,7 +221,7 @@ void main() {
       await tester.tap(scan);
     }
     await settle(tester, steps: 40);
-    await captureScreen(tester, 'ds-faults-check-engine');
+    await captureScreen(tester, 'ds-codes-check-engine');
 
     final code = find.text('P0301');
     if (code.evaluate().isNotEmpty) {
@@ -213,8 +234,7 @@ void main() {
   }, skip: skipScreenshots);
 }
 
-/// A gallery page laid out like a tab: backdrop, safe area, the floating
-/// nav bar.
+/// A gallery page laid out like a tab: safe area and the tab bar.
 class _Page extends StatelessWidget {
   const _Page({required this.index, required this.children});
   final int index;
@@ -223,39 +243,31 @@ class _Page extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: MghBackdrop(
-        child: SafeArea(
-          bottom: false,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(
-              Space.screen,
-              Space.m,
-              Space.screen,
-              Space.xxl,
-            ),
-            children: children,
+      body: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            Space.screen,
+            Space.m,
+            Space.screen,
+            Space.xxl,
           ),
+          children: children,
         ),
       ),
-      bottomNavigationBar: FloatingNavBar(
+      bottomNavigationBar: AppTabBar(
         index: index,
         onSelect: (_) {},
-        items: [
-          const NavItem('Dashboard', Icons.speed_outlined, Icons.speed),
-          const NavItem(
-            'Faults',
-            Icons.warning_amber_outlined,
-            Icons.warning_amber_rounded,
+        items: const [
+          NavItem('Scan', Icons.cable_outlined, Icons.cable),
+          NavItem(
+            'Codes',
+            Icons.error_outline_rounded,
+            Icons.error_rounded,
             badge: true,
           ),
-          // The app's own mechanic tab, named for this build.
-          HomeTabs.mechanicItem,
-          const NavItem(
-            'Shop',
-            Icons.storefront_outlined,
-            Icons.storefront_rounded,
-          ),
-          const NavItem('Garage', Icons.garage_outlined, Icons.garage),
+          NavItem('Live data', Icons.speed_outlined, Icons.speed),
+          NavItem('Garage', Icons.garage_outlined, Icons.garage),
         ],
       ),
     );
@@ -270,7 +282,6 @@ String? _rpmLabel(double v) {
 String? _speedLabel(double v) => '${v.round()}';
 
 const _instruments = <Widget>[
-  SimulatedBanner(),
   SizedBox(height: Space.m),
   _Gauges(),
   SectionHeader(
@@ -334,91 +345,82 @@ class _Tiles extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GridView(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      padding: EdgeInsets.zero,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: Space.m,
-        crossAxisSpacing: Space.m,
-        mainAxisExtent:
-            112 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
+    final rows = <Widget>[
+      MetricRow(
+        label: 'Coolant',
+        unit: '°C',
+        value: 92,
+        scale: const ReadingScale(
+          min: -40,
+          max: 130,
+          typical: TypicalBand(80, 105),
+        ),
+        onTap: () {},
       ),
-      children: [
-        MetricTile(
-          label: 'Coolant',
-          unit: '°C',
-          value: 92,
-          categoryIcon: Icons.thermostat_rounded,
-          scale: const ReadingScale(
-            min: -40,
-            max: 130,
-            typical: TypicalBand(80, 105),
-          ),
-          onTap: () {},
-        ),
-        MetricTile(
-          label: 'Battery',
-          unit: 'V',
-          value: 14.1,
-          decimals: 1,
-          categoryIcon: Icons.battery_charging_full_rounded,
-          history: const [
-            13.8, 13.9, 14.0, 14.0, 14.2, 14.1, 14.0, //
-            14.1, 14.2, 14.2, 14.1, 14.0, 14.1,
+      MetricRow(
+        label: 'Battery',
+        unit: 'V',
+        value: 14.1,
+        decimals: 1,
+        history: const [
+          13.8, 13.9, 14.0, 14.0, 14.2, 14.1, 14.0, //
+          14.1, 14.2, 14.2, 14.1, 14.0, 14.1,
+        ],
+        onTap: () {},
+      ),
+      MetricRow(
+        label: 'Fuel use',
+        unit: 'L/100 km',
+        value: 8.4,
+        decimals: 1,
+        calculated: true,
+        history: const [9.6, 9.1, 8.8, 8.9, 8.6, 8.5, 8.7, 8.4, 8.3, 8.4],
+      ),
+      MetricRow(
+        label: 'Fuel flow',
+        unit: 'L/h',
+        value: 3.1,
+        decimals: 1,
+        calculated: true,
+        estimated: true,
+        history: const [2.6, 2.9, 3.4, 3.2, 3.0, 3.1],
+      ),
+      const MetricRow(
+        label: 'Boost',
+        unit: 'kPa',
+        value: 42,
+        calculated: true,
+        history: [12, 30, 55, 48, 42],
+      ),
+      const MetricRow(
+        label: 'Oil temp',
+        unit: '°C',
+        value: 124,
+        status: MetricStatus.caution,
+        scale: ReadingScale(min: 0, max: 150, typical: TypicalBand(90, 115)),
+      ),
+      const MetricRow(
+        label: 'Intake air',
+        unit: '°C',
+        statusText: 'Not supported by vehicle',
+      ),
+      const MetricRow(
+        label: 'Throttle',
+        unit: '%',
+        statusText: 'Out of date',
+        history: [12, 14, 13, 18],
+      ),
+    ];
+    return MghCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (final (i, row) in rows.indexed) ...[
+            if (i > 0) const Divider(height: 1, indent: Space.l),
+            row,
           ],
-          onTap: () {},
-        ),
-        MetricTile(
-          label: 'Fuel use',
-          unit: 'L/100 km',
-          value: 8.4,
-          decimals: 1,
-          calculated: true,
-          categoryIcon: Icons.local_gas_station_rounded,
-          history: const [9.6, 9.1, 8.8, 8.9, 8.6, 8.5, 8.7, 8.4, 8.3, 8.4],
-        ),
-        MetricTile(
-          label: 'Fuel flow',
-          unit: 'L/h',
-          value: 3.1,
-          decimals: 1,
-          calculated: true,
-          estimated: true,
-          categoryIcon: Icons.local_gas_station_rounded,
-          history: const [2.6, 2.9, 3.4, 3.2, 3.0, 3.1],
-        ),
-        const MetricTile(
-          label: 'Boost',
-          unit: 'kPa',
-          value: 42,
-          calculated: true,
-          categoryIcon: Icons.air_rounded,
-          history: [12, 30, 55, 48, 42],
-        ),
-        const MetricTile(
-          label: 'Oil temp',
-          unit: '°C',
-          value: 124,
-          status: MetricStatus.caution,
-          categoryIcon: Icons.oil_barrel_outlined,
-          scale: ReadingScale(min: 0, max: 150, typical: TypicalBand(90, 115)),
-        ),
-        const MetricTile(
-          label: 'Intake air',
-          unit: '°C',
-          categoryIcon: Icons.air_rounded,
-          statusText: 'Not supported by vehicle',
-        ),
-        const MetricTile(
-          label: 'Throttle',
-          unit: '%',
-          categoryIcon: Icons.tune_rounded,
-          statusText: 'Out of date',
-          history: [12, 14, 13, 18],
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -518,11 +520,13 @@ class _Rings extends StatelessWidget {
       ],
     );
     return MghCard(
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+      child: Wrap(
+        alignment: WrapAlignment.spaceAround,
+        spacing: Space.m,
+        runSpacing: Space.m,
         children: [
           ring(
-            const ScoreRing(value: 92, size: 76, color: BrandColors.success),
+            const ScoreRing(value: 92, size: 76, color: AppColors.success),
             'Health',
           ),
           ring(
@@ -633,7 +637,7 @@ class _StatWrap extends StatelessWidget {
           icon: Icons.warning_amber_rounded,
           value: '3',
           label: 'Fault codes',
-          status: BrandColors.danger,
+          status: AppColors.danger,
         ),
       ],
     );
@@ -655,7 +659,10 @@ class _Health extends StatelessWidget {
   const _Health();
 
   @override
-  Widget build(BuildContext context) => HealthCard(health: _health);
+  Widget build(BuildContext context) => MghCard(
+    padding: EdgeInsets.zero,
+    child: HealthRow(health: _health),
+  );
 }
 
 class _Filters extends StatefulWidget {
@@ -716,25 +723,23 @@ class _ConnectionPills extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: MghBackdrop(
-        child: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.all(Space.screen),
-            children: [
-              for (final phase in [
-                ConnectionPhase.idle,
-                ConnectionPhase.connecting,
-                ConnectionPhase.ready,
-                ConnectionPhase.noVehicle,
-                ConnectionPhase.failed,
-                ConnectionPhase.disconnecting,
-              ])
-                Padding(
-                  padding: const EdgeInsets.only(bottom: Space.s),
-                  child: _PillIn(phase),
-                ),
-            ],
-          ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(Space.screen),
+          children: [
+            for (final phase in [
+              ConnectionPhase.idle,
+              ConnectionPhase.connecting,
+              ConnectionPhase.ready,
+              ConnectionPhase.noVehicle,
+              ConnectionPhase.failed,
+              ConnectionPhase.disconnecting,
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: Space.s),
+                child: _PillIn(phase),
+              ),
+          ],
         ),
       ),
     );
@@ -807,7 +812,7 @@ const _chrome = <Widget>[
         InfoRow(
           label: 'Control module',
           value: '14.9 V · high',
-          valueColor: BrandColors.caution,
+          valueColor: AppColors.caution,
         ),
         Divider(height: 1),
         InfoRow(
@@ -824,7 +829,7 @@ const _chrome = <Widget>[
           trailing: Icon(
             Icons.chevron_right_rounded,
             size: 20,
-            color: BrandColors.faint,
+            color: AppColors.faint,
           ),
         ),
         Divider(height: 1),
@@ -837,18 +842,17 @@ const _chrome = <Widget>[
     ),
   ),
   SizedBox(height: Space.m),
-  SimulatedBanner(compact: true),
   SizedBox(height: Space.m),
   Wrap(
     spacing: Space.s,
     runSpacing: Space.s,
     children: [
-      Pill('Active', color: BrandColors.yellow),
-      Pill('Inspect promptly', color: BrandColors.caution),
+      Pill('Active', color: AppColors.accent),
+      Pill('Inspect promptly', color: AppColors.caution),
       Pill('Stored'),
       Pill(
         'Check-engine light on',
-        color: BrandColors.danger,
+        color: AppColors.danger,
         icon: Icons.error_outline_rounded,
       ),
       Pill('Example'),
@@ -859,7 +863,7 @@ const _chrome = <Widget>[
           alignment: Alignment.centerLeft,
           child: Pill(
             'Not ready – needs a longer drive',
-            color: BrandColors.caution,
+            color: AppColors.caution,
             icon: Icons.timelapse_rounded,
           ),
         ),

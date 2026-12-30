@@ -8,8 +8,9 @@ import 'package:my_garage_hero_iq/device/connection_controller.dart';
 import 'package:my_garage_hero_iq/obd/live_data_controller.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
+
 import 'package:my_garage_hero_iq/vehicle/battery/battery_assessment.dart';
 import 'package:my_garage_hero_iq/vehicle/battery/battery_test_controller.dart';
 import 'package:my_garage_hero_iq/vehicle/battery/battery_test_store.dart';
@@ -262,7 +263,6 @@ void main() {
     }) => BatteryTestResult(
       id: 'r',
       testedAt: DateTime(2026, 10, 26, 15, 41),
-      simulated: false,
       vehicleName: 'Work ute',
       resting: rest == null
           ? null
@@ -327,8 +327,7 @@ void main() {
       const tip = BatteryAssessment.jumpStarterTip;
       expect(
         tip,
-        "Keep your Boost N' Inflate IQ charged – it can jump-start "
-        'this car.',
+        'Keep a charged jump starter handy in case the car won’t start.',
       );
       expect(tip, isNot(contains(r'$')));
       expect(tip, isNot(contains('!')));
@@ -378,14 +377,6 @@ void main() {
       expect(text, contains('Charging at idle: 14.1 V'));
       expect(text, contains('Under load: 13.8 V'));
       expect(text, contains('not a load test'));
-      expect(text, isNot(contains('SIMULATED')));
-      final demo = BatteryTestResult(
-        id: 'd',
-        testedAt: DateTime(2026),
-        simulated: true,
-        resting: r.resting,
-      );
-      expect(BatteryAssessment.shareText(demo), contains('SIMULATED'));
     });
   });
 
@@ -394,7 +385,6 @@ void main() {
         BatteryTestResult(
           id: id,
           testedAt: at,
-          simulated: false,
           vehicleId: vehicle,
           resting: const RestingReading(
             volts: 12.6,
@@ -415,6 +405,25 @@ void main() {
           ),
         );
 
+    test('practice results from older versions are never shown', () async {
+      final disk = MemoryDocumentStore();
+      final store = BatteryTestStore(disk);
+      await store.load();
+      await store.save(r('real', 'a', DateTime(2026, 1, 1)));
+      final doc = await disk.read(BatteryTestStore.key) as Map;
+      final item = Map<String, dynamic>.from((doc['items'] as List).single);
+      await disk.write(BatteryTestStore.key, {
+        ...doc,
+        'items': [
+          item,
+          {...item, 'id': 'demo', 'simulated': true},
+        ],
+      });
+      final again = BatteryTestStore(disk);
+      await again.load();
+      expect(again.all.map((x) => x.id), ['real']);
+    });
+
     test('save, list, latest, delete – and a round trip', () async {
       final disk = MemoryDocumentStore();
       final store = BatteryTestStore(disk);
@@ -434,7 +443,6 @@ void main() {
       expect(back.resting!.volts, 12.6);
       expect(back.crank!.trace.map((s) => s.volts), [12.4, 10.3, 14.2]);
       expect(back.crank!.crankTime, const Duration(milliseconds: 1200));
-      expect(back.simulated, isFalse);
 
       await store.delete('2');
       expect(store.list('a').map((x) => x.id), ['1']);
@@ -593,7 +601,6 @@ void main() {
       await until(() => t.step == BatteryTestStep.results);
       await until(() => rig.store.all.isNotEmpty);
       final saved = rig.store.latest('ute-1')!;
-      expect(saved.simulated, isTrue);
       expect(saved.vehicleName, 'Work ute');
       expect(saved.crank!.trace, isNotEmpty);
       expect(t.saveFailed, isFalse);

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/ai_mechanic_service.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/core/errors/app_exception.dart';
 import 'package:my_garage_hero_iq/core/theme/app_theme.dart';
@@ -11,13 +10,13 @@ import 'package:my_garage_hero_iq/presentation/garage/care_format.dart';
 import 'package:my_garage_hero_iq/presentation/garage/vehicle_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/garage/vehicle_editor_screen.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
 import 'package:my_garage_hero_iq/vehicle/care/vehicle_care_repository.dart';
 import 'package:my_garage_hero_iq/vehicle/vehicle_repository.dart';
 import 'package:provider/provider.dart';
 
 import '../vehicle/care_car_support.dart';
-import 'app_flow_test.dart' show NoRadioGateway, settle, shutdown;
+import 'app_flow_test.dart' show NoRadioGateway, settle;
 import 'garage_flow_test.dart' show bootGarage, openTab, seededGarageStore;
 
 const _uteVin = 'MR0FB8CD3H0123456';
@@ -178,28 +177,6 @@ void main() {
     });
   });
 
-  testWidgets('the demo’s VIN is never offered as a real car’s', (
-    tester,
-  ) async {
-    final s = await _garage(tester);
-    unawaited(s.connection.connectSimulated(SimulationScenario.healthyDriving));
-    await settle(tester, steps: 40);
-    expect(s.connection.isReady && s.connection.isSimulated, isTrue);
-
-    unawaited(VehicleEditorScreen.open(_home(tester)));
-    await settle(tester, steps: 10);
-    await tester.scrollUntilVisible(
-      find.text(VehicleEditorScreen.demoVinNote),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    expect(find.text(VehicleEditorScreen.demoVinNote), findsOneWidget);
-    expect(find.text('Read VIN from vehicle'), findsNothing);
-    Navigator.of(tester.element(find.byType(VehicleEditorScreen))).pop();
-    await settle(tester, steps: 6);
-    await shutdown(tester, s);
-  });
-
   testWidgets('a VIN read that fails after the editor was closed is let go '
       'quietly', (tester) async {
     // A real scanner whose car is slow to answer, then drops the link.
@@ -222,7 +199,7 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          theme: AppTheme.dark(),
+          theme: AppTheme.light(),
           home: Builder(
             builder: (context) => Scaffold(
               body: Center(
@@ -388,7 +365,6 @@ void main() {
     final again = await AppServices.create(
       store: store,
       gateway: NoRadioGateway(),
-      aiService: const UnconfiguredAiMechanicService(),
     );
     addTearDown(again.dispose);
     await tester.pump();

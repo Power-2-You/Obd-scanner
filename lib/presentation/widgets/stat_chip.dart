@@ -46,9 +46,12 @@ class StatChip extends StatelessWidget {
     final chip = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 44),
       child: CustomPaint(
-        foregroundPainter: LitEdgePainter(borderRadius: r, fade: 24),
+        foregroundPainter: HairlinePainter(borderRadius: r),
         child: DecoratedBox(
-          decoration: BoxDecoration(gradient: Surfaces.raised, borderRadius: r),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceRaised,
+            borderRadius: r,
+          ),
           child: Padding(
             padding: compact
                 ? const EdgeInsets.fromLTRB(10, 8, 10, 8)
@@ -63,7 +66,7 @@ class StatChip extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (icon != null) ...[
-                    Icon(icon, size: 18, color: status ?? BrandColors.muted),
+                    Icon(icon, size: 18, color: status ?? AppColors.muted),
                     SizedBox(width: compact ? 6 : 10),
                   ],
                   Flexible(

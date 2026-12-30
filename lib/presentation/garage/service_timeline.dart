@@ -134,7 +134,7 @@ class _Entry extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: text.bodySmall?.copyWith(
-                              color: BrandColors.lightGrey,
+                              color: AppColors.body,
                             ),
                           ),
                         ),
@@ -151,7 +151,7 @@ class _Entry extends StatelessWidget {
 }
 
 /// The rail: a dot level with the entry's title, joined to its neighbours.
-/// The latest entry's dot is gold. Decorative.
+/// The latest entry's dot is filled. Decorative.
 class _RailPainter extends CustomPainter {
   const _RailPainter({
     required this.first,
@@ -169,7 +169,7 @@ class _RailPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final x = size.width / 2;
     final line = Paint()
-      ..color = BrandColors.track
+      ..color = AppColors.track
       ..strokeWidth = 2;
     if (!first) canvas.drawLine(Offset(x, 0), Offset(x, dotY), line);
     if (!last) canvas.drawLine(Offset(x, dotY), Offset(x, size.height), line);
@@ -177,13 +177,13 @@ class _RailPainter extends CustomPainter {
       canvas.drawCircle(
         Offset(x, dotY),
         9,
-        Paint()..color = BrandColors.yellow.withValues(alpha: 0.18),
+        Paint()..color = AppColors.accent.withValues(alpha: 0.18),
       );
     }
     canvas.drawCircle(
       Offset(x, dotY),
       lit ? 5 : 4,
-      Paint()..color = lit ? BrandColors.yellow : BrandColors.faint,
+      Paint()..color = lit ? AppColors.accent : AppColors.faint,
     );
   }
 

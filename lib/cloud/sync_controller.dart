@@ -256,7 +256,7 @@ class SyncController extends ChangeNotifier {
   static Map<String, Object?> _reportRow(DiagnosticReport r) => {
     'id': r.id,
     'created_at': r.createdAt.toUtc().toIso8601String(),
-    'is_simulated': r.isSimulated,
+    'is_simulated': false,
     'code_count': r.codeCount,
     'mil_on': r.milOn,
     'data': r.toJson(),
@@ -265,6 +265,7 @@ class SyncController extends ChangeNotifier {
   static DiagnosticReport? _reportFromRow(Map<String, Object?> r) {
     try {
       final data = Map<String, dynamic>.from(r['data']! as Map);
+      if (!DiagnosticReport.isFromCar(data)) return null;
       return DiagnosticReport.fromJson(data);
     } catch (_) {
       return null;

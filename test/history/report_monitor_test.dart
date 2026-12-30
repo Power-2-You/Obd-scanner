@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/cloud/sync_controller.dart';
@@ -16,7 +14,9 @@ import 'package:my_garage_hero_iq/obd/live_data_controller.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
 import 'package:my_garage_hero_iq/obd/trip_computer.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
+
 import 'package:my_garage_hero_iq/vehicle/health_score.dart';
 
 import '../obd/test_support.dart';
@@ -28,11 +28,6 @@ import 'report_rig.dart';
 /// permanent codes the car keeps, and where the trip's fuel figures came
 /// from – even once the engine is off.
 void main() {
-  final brand = ReportPdfBrand(
-    mark: File('assets/brand/mgh_icon_gold.png').readAsBytesSync(),
-    wordmark: File('assets/brand/mgh_wordmark_white.png').readAsBytesSync(),
-  );
-
   group('The light comes on after a clean scan', () {
     /// A complete, clean scan 20 minutes ago with the light off; live data
     /// now reads the light on with one stored code.
@@ -98,9 +93,7 @@ void main() {
       expect(text, contains('Check-engine light: ON'));
       expect(text, contains('Note: $note'));
 
-      final pdf = pdfText(
-        await ReportPdf.build(report, brand: brand, compress: false),
-      );
+      final pdf = pdfText(await ReportPdf.build(report, compress: false));
       expect(pdf, contains('came on after the last scan at'));
 
       final back = DiagnosticReport.fromJson(report.toJson());
@@ -137,8 +130,7 @@ void main() {
       final r = DiagnosticReport(
         id: 'r',
         createdAt: DateTime(2026, 1, 1, 9),
-        dataOrigin: 'live',
-        scannerName: 'IQ',
+        scannerName: 'OBDII',
         faultScan: FaultScanState.complete,
         scannedAt: DateTime(2026, 1, 1, 8, 59),
         reportedDtcCount: 0,
@@ -163,9 +155,7 @@ void main() {
       final text = ReportBuilder.toText(report);
       expect(text, contains('Permanent codes: P0420'));
       expect(text, contains(ReportContent.permanentNote));
-      final pdf = pdfText(
-        await ReportPdf.build(report, brand: brand, compress: false),
-      );
+      final pdf = pdfText(await ReportPdf.build(report, compress: false));
       expect(pdf, contains('Permanent codes: P0420'));
 
       // Never "no trouble codes" while one is kept.

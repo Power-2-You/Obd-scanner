@@ -48,7 +48,7 @@ class DtcGuidance {
   bool get furtherDiagnosisRequired => true;
 
   static const String diagnosisNote =
-      'A trouble code shows which system or circuit failed a self-test. '
+      'A code shows which system or circuit failed a self-test. '
       'It does not identify the failed part, so further diagnosis is needed '
       'before replacing anything.';
 
@@ -205,7 +205,7 @@ class DtcGuidance {
         ],
         safetyNote:
             'Not usually a safety issue, but check for other codes '
-            'first – they are a common cause.',
+            'first. They are a common cause.',
       );
     }
     if (r('P0440', 'P0457')) {
@@ -289,8 +289,8 @@ class DtcGuidance {
           'Battery terminals',
         ],
         safetyNote:
-            'A charging fault can leave you stranded. The IQ jump '
-            'starter can help you start, but the cause still needs fixing.',
+            'A charging fault can leave you stranded. A jump start '
+            'can get you going, but the cause still needs fixing.',
       );
     }
     if (r('P0600', 'P0699')) {
@@ -303,7 +303,7 @@ class DtcGuidance {
           'Control module',
         ],
         safetyNote:
-            'Have a workshop check this – module faults can affect '
+            'Have a workshop check this. Module faults can affect '
             'several systems.',
       );
     }
@@ -352,7 +352,7 @@ class DtcGuidance {
         commonAreas: ['Affected body system', 'Wiring and connectors'],
         safetyNote:
             'Body codes include airbag (SRS) faults. If the airbag '
-            'warning light is on, airbags may not deploy – inspect promptly.',
+            'warning light is on, airbags may not deploy. Inspect promptly.',
       );
     }
     return const DtcGuidance(

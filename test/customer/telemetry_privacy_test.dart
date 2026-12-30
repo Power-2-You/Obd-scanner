@@ -95,7 +95,7 @@ void main() {
     await repo.linkAccount(userId: 'user-1', email: 'tom@example.com');
     await repo.updateDetails(firstName: 'Tom');
     await repo.saveAnswer('main_use', ['commute']);
-    await repo.registerProduct(productName: 'IQ');
+    await repo.registerProduct(productName: 'Scanner');
     await repo.setConsent(CommunicationKind.personalisedOffers, true);
     await repo.snoozeQuestion('car_care');
     await repo.dismissNudge();

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/ai_mechanic_service.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/dtc/dtc.dart';
@@ -133,13 +132,7 @@ Future<MemoryDocumentStore> seededGarageStore({
         workshop: 'Smith’s Auto, Penrith',
         notes: 'Front pads replaced, fluid checked.',
       ),
-      record(
-        'tyres',
-        'tyrePressure',
-        _day(n, -5),
-        km: 132650,
-        workshop: 'DIY with the IQ',
-      ),
+      record('tyres', 'tyrePressure', _day(n, -5), km: 132650, workshop: 'DIY'),
     ],
     'reminders': [
       if (withReminders) ...[
@@ -229,9 +222,8 @@ Future<AppServices> bootGarage(
   final services = await AppServices.create(
     store: store,
     gateway: NoRadioGateway(),
-    aiService: const UnconfiguredAiMechanicService(),
   );
-  await tester.pumpWidget(MghApp(services: services, showSplash: false));
+  await tester.pumpWidget(MghApp(services: services));
   await tester.pump();
   return services;
 }
@@ -240,8 +232,7 @@ Future<AppServices> bootGarage(
 DiagnosticReport uteReport(DateTime now, {int daysAgo = 2}) => DiagnosticReport(
   id: 'report-ute-$daysAgo',
   createdAt: now.subtract(Duration(days: daysAgo)),
-  dataOrigin: 'live',
-  scannerName: 'Boost N’ Inflate IQ',
+  scannerName: 'OBDII',
   vehicleId: 'ute',
   vehicle: const {
     'make': 'Toyota',

@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../../ai/fault_format.dart';
+import '../../mechanic/fault_format.dart';
 import '../../dtc/cleared_history.dart';
 import '../../obd/readiness.dart';
 
@@ -77,7 +77,7 @@ class UsedCarCheck {
 
   /// [readiness] is the monitor status to judge by; [sinceCleared] what the
   /// car reported about the time since its codes were cleared; [codes] how
-  /// many fault codes the scan found, as the Faults tab lists them
+  /// many fault codes the scan found, as the Codes tab lists them
   /// (permanent ones included). [permanent] is the permanent codes the
   /// car reported (empty: it reported none; null: it didn't report them),
   /// and [listed] the codes the scan also read as stored or pending. Missing
@@ -219,7 +219,7 @@ class UsedCarCheck {
         final String facts;
         if (counters == null) {
           facts =
-              '${_capitalise(_unfinished)} – what you’d expect for a few days '
+              '${_capitalise(_unfinished)}, what you’d expect for a few days '
               'after the codes are cleared. Your car doesn’t report how far '
               'it’s been driven since then.';
         } else {
@@ -235,7 +235,7 @@ class UsedCarCheck {
       case UsedCarVerdict.testsUnfinished:
         return 'Your car reports $counters $since, but $_unfinished. A test '
             'that stays unfinished that long can point to a fault in that '
-            'system – worth having checked.';
+            'system, worth having checked.';
       case UsedCarVerdict.noSign:
         final tests = notReady == null
             ? '. It didn’t report its self-tests, so this rests on those '
@@ -261,7 +261,7 @@ class UsedCarCheck {
     // Permanent codes with nothing stored or pending to match have their own
     // question, next.
     if (codes > unmatchedPermanent.length)
-      'What’s been done about the fault codes listed above?',
+      'What’s been done about the codes listed above?',
     if (unmatchedPermanent case [final one])
       'Was the fault behind $one repaired, and has the car been driven '
           'enough since for its self-tests to confirm it?'
@@ -271,7 +271,7 @@ class UsedCarCheck {
           'them?',
     ...switch (verdict) {
       UsedCarVerdict.recentlyCleared || UsedCarVerdict.cantTell => [
-        'When were the fault codes last cleared, and why?',
+        'When were the codes last cleared, and why?',
         'Has the battery been changed, or any repairs done, in the last few '
             'weeks?',
         if (verdict == UsedCarVerdict.recentlyCleared)

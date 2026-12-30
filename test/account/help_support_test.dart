@@ -46,7 +46,7 @@ void main() {
     expect(u.host, 'mygaragehero.com');
     expect(u.path, '/pages/contact');
     expect(u.queryParameters, {
-      'utm_source': 'garage_hero_iq_app',
+      'utm_source': 'obd2_scanner_app',
       'utm_medium': 'app',
       'utm_campaign': 'support',
     });
@@ -77,20 +77,23 @@ void main() {
           ChangeNotifierProvider<ConsentRepository>.value(value: consent),
           ChangeNotifierProvider<SyncController>.value(value: sync),
         ],
-        child: MaterialApp(theme: AppTheme.dark(), home: const AccountScreen()),
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const AccountScreen(),
+        ),
       ),
     );
     await tester.pump();
 
     expect(find.text('Help & support'), findsOneWidget);
     expect(find.text('Opens our contact page in your browser'), findsOneWidget);
-    expect(find.text('Scanner diagnostics'), findsOneWidget);
+    expect(find.text('Connection log'), findsOneWidget);
     final row = find.ancestor(
       of: find.text('Help & support'),
       matching: find.byType(ListTile),
     );
     expect(tester.getSize(row).height, greaterThanOrEqualTo(44));
-    // It says it leaves the app, like the Shop row.
+    // It says it leaves the app.
     expect(
       find.descendant(of: row, matching: find.byIcon(Icons.north_east_rounded)),
       findsOneWidget,
@@ -109,7 +112,7 @@ void main() {
       'a word', (tester) async {
     // Measured with a real typeface: the blocky test font draws every letter
     // a full square wide, so no word longer than a few letters would fit.
-    await loadScreenshotFonts();
+    await tester.runAsync(loadScreenshotFonts);
     tester.view.physicalSize = const Size(640, 1136);
     tester.view.devicePixelRatio = 2;
     tester.platformDispatcher.textScaleFactorTestValue = 2;
@@ -139,17 +142,21 @@ void main() {
           ChangeNotifierProvider<ConsentRepository>.value(value: consent),
           ChangeNotifierProvider<SyncController>.value(value: sync),
         ],
-        child: MaterialApp(theme: AppTheme.dark(), home: const AccountScreen()),
+        child: MaterialApp(
+          theme: AppTheme.light(),
+          home: const AccountScreen(),
+        ),
       ),
     );
     await tester.pump();
 
     for (final title in [
-      'Your profile',
+      'Your details',
+      'Scanner warranty details',
       'Data & privacy',
       'Help & support',
-      'Scanner diagnostics',
-      'Shop My Garage Hero',
+      'Connection log',
+      'Shop',
     ]) {
       final row = find.text(title);
       await tester.scrollUntilVisible(
@@ -180,7 +187,7 @@ void main() {
     account.dispose();
   });
 
-  testWidgets('Account › Scanner diagnostics opens the diagnostics screen', (
+  testWidgets('Settings › Connection log opens the connection log', (
     tester,
   ) async {
     useView(tester, height: 2000);
@@ -190,13 +197,13 @@ void main() {
       shopService: FakeShop(),
     );
     await s.settings.completeOnboarding();
-    await tester.pumpWidget(MghApp(services: s, showSplash: false));
+    await tester.pumpWidget(MghApp(services: s));
     await tester.pump(const Duration(milliseconds: 300));
 
     AccountScreen.open(tester.element(find.byType(Scaffold).first));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
-    await tester.tap(find.text('Scanner diagnostics'));
+    await tester.tap(find.text('Connection log'));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.byType(DeveloperScreen), findsOneWidget);
@@ -211,7 +218,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         home: Scaffold(body: ListView(children: const [ConnectTips()])),
       ),
     );
@@ -240,14 +247,14 @@ void main() {
     useView(tester);
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         home: Scaffold(body: ListView(children: const [ConnectTips()])),
       ),
     );
     await tester.pump();
     // CFBundleDisplayName in ios/Runner/Info.plist.
     expect(
-      find.textContaining('Settings › Garage Hero IQ › Bluetooth'),
+      find.textContaining('Settings › OBD2 Scanner › Bluetooth'),
       findsOneWidget,
     );
     expect(find.textContaining('My Garage Hero IQ ›'), findsNothing);

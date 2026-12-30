@@ -56,7 +56,7 @@ class RemindersScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
                 vehicle.displayName,
-                style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+                style: text.bodyMedium?.copyWith(color: AppColors.muted),
               ),
             ),
             const SizedBox(height: Space.l),
@@ -119,7 +119,7 @@ class RemindersScreen extends StatelessWidget {
             const InfoNote(
               icon: Icons.notifications_off_outlined,
               text:
-                  'Reminders show in the app – on your dashboard and this '
+                  'Reminders show in the app, on the Scan tab and this '
                   'vehicle’s page. You won’t get phone notifications.',
             ),
             const SizedBox(height: Space.s),

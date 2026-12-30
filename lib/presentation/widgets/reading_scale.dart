@@ -27,7 +27,7 @@ class TypicalBand {
 }
 
 /// The scale a reading lives on: its full range and, optionally, the band
-/// that is typical. Shared by `RangeBar`, `MetricTile` and `LiveLineChart`.
+/// that is typical. Shared by `RangeBar`, `MetricRow` and `LiveLineChart`.
 @immutable
 class ReadingScale {
   const ReadingScale({required this.min, required this.max, this.typical})
@@ -63,8 +63,8 @@ enum MetricStatus {
   /// The status colour, or null for [normal].
   Color? get color => switch (this) {
     MetricStatus.normal => null,
-    MetricStatus.caution => BrandColors.caution,
-    MetricStatus.alert => BrandColors.danger,
+    MetricStatus.caution => AppColors.caution,
+    MetricStatus.alert => AppColors.danger,
   };
 
   /// What VoiceOver says after the value, or null for [normal].

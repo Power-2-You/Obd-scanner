@@ -38,10 +38,6 @@ class BatteryResultView extends StatelessWidget {
         Space.xxl,
       ),
       children: [
-        if (r.simulated) ...[
-          const SimulatedBanner(),
-          const SizedBox(height: Space.l),
-        ],
         Reveal(
           child: _Hero(result: r, summary: summary),
         ),
@@ -50,19 +46,10 @@ class BatteryResultView extends StatelessWidget {
           const InfoNote(
             live: true,
             icon: Icons.error_outline_rounded,
-            color: BrandColors.danger,
+            color: AppColors.danger,
             text:
                 'Couldn’t keep this result on your phone. You can still '
                 'share it.',
-          ),
-        ],
-        const SectionHeader(title: 'Checks'),
-        Reveal(index: 1, child: _Checks(result: r)),
-        if (crank != null && crank.trace.length > 1) ...[
-          const SectionHeader(title: 'Starting dip'),
-          Reveal(
-            index: 2,
-            child: MghCard(child: CrankTrace(reading: crank)),
           ),
         ],
         const SectionHeader(title: 'What to do next'),
@@ -72,7 +59,16 @@ class BatteryResultView extends StatelessWidget {
         ),
         if (summary.suggestJumpStarter) ...[
           const SizedBox(height: Space.m),
-          const Reveal(index: 4, child: _JumpStarterNote()),
+          const InfoNote(text: BatteryAssessment.jumpStarterTip),
+        ],
+        const SectionHeader(title: 'Checks'),
+        Reveal(index: 1, child: _Checks(result: r)),
+        if (crank != null && crank.trace.length > 1) ...[
+          const SectionHeader(title: 'Starting dip'),
+          Reveal(
+            index: 2,
+            child: MghCard(child: CrankTrace(reading: crank)),
+          ),
         ],
         const SizedBox(height: Space.xl),
         const InfoNote(text: BatteryAssessment.limits),
@@ -95,7 +91,7 @@ class _Hero extends StatelessWidget {
     final band = rest == null ? null : ChargeBand.of(rest.volts);
     final percent = band?.percent;
     final ringColor = rest == null
-        ? BrandColors.muted
+        ? AppColors.muted
         : batteryStatusColor(BatteryAssessment.resting(rest).status);
     final ring = ScoreRing(
       value: percent?.toDouble(),
@@ -115,22 +111,17 @@ class _Hero extends StatelessWidget {
       children: [
         Semantics(
           header: true,
-          child: Text(summary.headline, style: text.titleLarge),
+          child: Text(summary.headline, style: text.headlineSmall),
         ),
         const SizedBox(height: Space.xs),
         Text(
-          car == null || car.isEmpty ? when : '$car · $when',
+          car == null || car.isEmpty ? when : '$car, $when',
           style: text.bodySmall,
         ),
-        if (r.simulated) ...[
-          const SizedBox(height: Space.s),
-          const Pill('Simulated', icon: Icons.science_outlined),
-        ],
       ],
     );
     // Large text: the ring sits above the words rather than squeeze them.
     return MghCard(
-      tone: CardTone.emphasis,
       child: largeText(context)
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,7 +162,7 @@ class _RingCentre extends StatelessWidget {
                   text: p == null ? '–' : '$p',
                   style: text.numeral(
                     24,
-                    color: p == null ? BrandColors.muted : BrandColors.white,
+                    color: p == null ? AppColors.muted : AppColors.ink,
                   ),
                 ),
                 if (p != null) TextSpan(text: '%', style: text.unit(12)),
@@ -286,32 +277,6 @@ class _CheckRow extends StatelessWidget {
   }
 }
 
-/// The calm tie-in to the jump starter, shown when the battery looks low or
-/// weak: no prices, no hard sell.
-class _JumpStarterNote extends StatelessWidget {
-  const _JumpStarterNote();
-
-  @override
-  Widget build(BuildContext context) {
-    return MghCard(
-      padding: const EdgeInsets.all(Space.l),
-      child: Row(
-        children: [
-          const ExcludeSemantics(child: IqBadge()),
-          const SizedBox(width: Space.m),
-          Expanded(
-            child: Text(
-              BatteryAssessment.jumpStarterTip,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: BrandColors.lightGrey),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Opens the share sheet with a plain-text copy of [result]. Nothing leaves
 /// the phone unless the person picks somewhere to send it.
 Future<void> shareBatteryResult(
@@ -327,7 +292,7 @@ Future<void> shareBatteryResult(
     await SharePlus.instance.share(
       ShareParams(
         text: BatteryAssessment.shareText(result),
-        subject: 'Battery & charging test',
+        subject: 'Battery test',
         sharePositionOrigin: origin,
       ),
     );

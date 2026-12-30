@@ -6,9 +6,8 @@ import '../../core/settings/settings_repository.dart';
 import '../widgets/design_system.dart';
 import 'onboarding_pages.dart';
 
-/// First run: four pages – the promise and the live dashboard, what the app
-/// does for you, your data, and Bluetooth – then straight on to connecting
-/// (or exploring first).
+/// First run: what the app does, then Bluetooth and what stays on the phone –
+/// then straight on to connecting the scanner (or looking around first).
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -19,7 +18,7 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final _pages = PageController();
   int _page = 0;
-  static const _lastPage = 3;
+  static const _lastPage = 1;
 
   @override
   void dispose() {
@@ -52,87 +51,53 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     if (_page < _lastPage) _go(_page + 1, Motion.base);
   }
 
-  // It jumps to the last page, not out of onboarding.
-  void _skip() => _go(_lastPage, Motion.slow);
-
   @override
   Widget build(BuildContext context) {
     final last = _page == _lastPage;
-    return Scaffold(
-      body: MghBackdrop(
-        intensity: 1.5,
-        child: SafeArea(
+    return PopScope(
+      // Android's back button returns to the first page.
+      canPop: _page == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _go(0, Motion.base);
+      },
+      child: Scaffold(
+        body: SafeArea(
           child: Column(
             children: [
-              _TopBar(showSkip: !last, onSkip: _skip),
               Expanded(
                 child: PageView(
                   controller: _pages,
                   onPageChanged: (i) => setState(() => _page = i),
-                  children: [
-                    IntroPage(play: _page == 0),
-                    FeaturesPage(play: _page == 1),
-                    PrivacyPage(play: _page == 2),
-                    BluetoothPage(play: _page == 3),
-                  ],
+                  children: const [IntroPage(), SetupPage()],
                 ),
-              ),
-              Padding(
-                // Short phones (iPhone SE) give the page a little more room.
-                padding: EdgeInsets.symmetric(
-                  vertical: MediaQuery.sizeOf(context).height < 700
-                      ? Space.m
-                      : Space.l,
-                ),
-                child: _Dots(count: _lastPage + 1, index: _page),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  Space.xl,
-                  0,
-                  Space.xl,
+                  Space.screen,
+                  Space.l,
+                  Space.screen,
                   Space.s,
                 ),
                 child: Column(
                   children: [
+                    _Dots(count: _lastPage + 1, index: _page),
+                    const SizedBox(height: Space.l),
                     FilledButton(
                       onPressed: last ? () => _finish() : _next,
-                      child: AnimatedSwitcher(
-                        duration: Motion.quick,
-                        child: last
-                            ? const Row(
-                                key: ValueKey('final'),
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.bluetooth_searching, size: 20),
-                                  SizedBox(width: Space.s),
-                                  Flexible(
-                                    child: Text(
-                                      'Connect My IQ',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                ],
-                              )
-                            : const Text('Continue', key: ValueKey('next')),
-                      ),
+                      child: Text(last ? 'Connect scanner' : 'Continue'),
                     ),
-                    // Reserved on every page so the main button never moves.
-                    SizedBox(
-                      height: 52,
-                      child: AnimatedSwitcher(
-                        duration: Motion.quick,
-                        child: last
-                            ? TextButton(
-                                key: const ValueKey('explore'),
-                                onPressed: () => _finish(openConnect: false),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: BrandColors.muted,
-                                ),
-                                child: const Text('Explore the app first'),
-                              )
-                            : const SizedBox.shrink(key: ValueKey('none')),
+                    const SizedBox(height: Space.xs),
+                    // Its space is kept on the first page too, so the main
+                    // button never moves under a finger.
+                    Visibility.maintain(
+                      visible: last,
+                      child: TextButton(
+                        onPressed: () => _finish(openConnect: false),
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.muted,
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        child: const Text('Look around first'),
                       ),
                     ),
                   ],
@@ -140,62 +105,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.showSkip, required this.onSkip});
-  final bool showSkip;
-  final VoidCallback onSkip;
-
-  // A fixed-height bar: its label stops growing at 130% so it cannot push the
-  // brand off the screen; the page itself follows the system text size.
-  @override
-  Widget build(BuildContext context) =>
-      MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: _bar());
-
-  Widget _bar() {
-    return SizedBox(
-      height: 56,
-      child: Padding(
-        padding: const EdgeInsets.only(left: Space.xl, right: Space.m),
-        child: Row(
-          children: [
-            // The page header's signature: mark, lettering and the IQ badge,
-            // read once as the brand. It keeps one size on every page and
-            // shrinks only if it must.
-            Expanded(
-              child: Semantics(
-                label: 'My Garage Hero IQ',
-                excludeSemantics: true,
-                child: const Align(
-                  alignment: Alignment.centerLeft,
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: BrandWordmark(size: 0.9),
-                  ),
-                ),
-              ),
-            ),
-            AnimatedSwitcher(
-              duration: Motion.quick,
-              child: showSkip
-                  ? TextButton(
-                      key: const ValueKey('skip'),
-                      onPressed: onSkip,
-                      style: TextButton.styleFrom(
-                        foregroundColor: BrandColors.muted,
-                        minimumSize: const Size(64, 44),
-                      ),
-                      // It jumps to the last page, not out of onboarding.
-                      child: const Text('Skip intro'),
-                    )
-                  : const SizedBox.shrink(key: ValueKey('no-skip')),
-            ),
-          ],
         ),
       ),
     );
@@ -224,9 +133,7 @@ class _Dots extends StatelessWidget {
                 width: i == index ? 18 : 6,
                 height: 6,
                 decoration: BoxDecoration(
-                  color: i == index
-                      ? BrandColors.yellow
-                      : BrandColors.surfaceHigh,
+                  color: i == index ? AppColors.accent : AppColors.surfaceHigh,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),

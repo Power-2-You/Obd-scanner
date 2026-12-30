@@ -4,17 +4,14 @@ import 'package:flutter/foundation.dart';
 
 /// How the phone talks to the scanner hardware.
 enum TransportKind {
-  /// In-app simulated ELM327 + vehicle. Never presented as real data.
-  simulated('Simulated scanner'),
-
   /// ELM327-compatible adapter over a documented BLE serial (UART) profile.
   bleElm327('Bluetooth LE (ELM327 serial profile)'),
 
   /// ELM327-compatible adapter over Wi-Fi TCP.
   wifiElm327('Wi-Fi TCP (ELM327)'),
 
-  /// Boost N' Inflate IQ specific adapter – pending protocol verification.
-  iq('Boost N\' Inflate IQ adapter');
+  /// Our own scanner's adapter – pending protocol verification.
+  iq('OBD2 scanner adapter');
 
   const TransportKind(this.label);
   final String label;
@@ -116,7 +113,7 @@ abstract interface class ObdTransport {
   Stream<Uint8List> get incoming;
 
   /// True only when the open link is a confirmed ELM327-style serial channel
-  /// (documented BLE profile, TCP socket to an ELM327 endpoint, or simulator).
+  /// (documented BLE profile, or TCP socket to an ELM327 endpoint).
   bool get carriesElmSerial;
 
   Future<void> open({Duration timeout});

@@ -24,8 +24,8 @@ class ConsentCopy {
   static const contributeTitle = 'Share anonymous fault data';
   static const contributeBody =
       'After a scan on a real car, send the fault codes plus make, model and '
-      'year – nothing that identifies you or your car. Demo scans are never '
-      'sent. This helps us make better guidance for your model.';
+      'year – nothing that identifies you or your car. This helps us make '
+      'better guidance for your model.';
 
   static const backupTitle = 'Back up to my account';
   static const backupBody =
@@ -81,7 +81,7 @@ class ConsentSwitch extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.only(top: 2),
-                child: Icon(icon, color: BrandColors.muted, size: 20),
+                child: Icon(icon, color: AppColors.muted, size: 20),
               ),
               const SizedBox(width: Space.l),
               Expanded(
@@ -100,7 +100,7 @@ class ConsentSwitch extends StatelessWidget {
                       child: Text(
                         body,
                         style: const TextStyle(
-                          color: BrandColors.muted,
+                          color: AppColors.muted,
                           fontSize: 13,
                           height: 1.4,
                         ),

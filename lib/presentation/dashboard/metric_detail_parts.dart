@@ -36,25 +36,11 @@ class NowCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    categoryIcon(info.category),
-                    size: 15,
-                    color: BrandColors.muted,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(info.category.label, style: text.labelMedium),
-                  ),
-                ],
-              ),
-              const SizedBox(height: Space.xs),
               Semantics(
                 header: true,
-                child: Text(info.title, style: text.titleLarge),
+                child: Text(info.title, style: text.titleMedium),
               ),
-              const SizedBox(height: Space.l),
+              const SizedBox(height: Space.s),
               _Value(now: now),
               const SizedBox(height: Space.m),
               _Pills(now: now, info: info),
@@ -229,7 +215,7 @@ class _Value extends StatelessWidget {
     if (v.text != null) {
       return Text(
         v.text!,
-        style: text.headlineSmall?.copyWith(color: BrandColors.white),
+        style: text.headlineSmall?.copyWith(color: AppColors.ink),
       );
     }
     final value = v.value;
@@ -269,30 +255,27 @@ class _Value extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          headline,
-          style: text.titleLarge?.copyWith(color: BrandColors.lightGrey),
-        ),
+        Text(headline, style: text.titleLarge?.copyWith(color: AppColors.body)),
         if (now.last != null) ...[
           const SizedBox(height: Space.xs),
           Text(
             'Last reading ${now.last}${age == null ? '' : ' ($age)'}. '
             'It’s no longer current.',
-            style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+            style: text.bodyMedium?.copyWith(color: AppColors.muted),
           ),
         ],
         if (now.connected && now.reason != null && now.reason != headline) ...[
           const SizedBox(height: Space.xs),
           Text(
             now.reason!,
-            style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+            style: text.bodyMedium?.copyWith(color: AppColors.muted),
           ),
         ],
         if (!now.connected && now.last == null) ...[
           const SizedBox(height: Space.xs),
           Text(
-            'Connect your IQ to see this reading live.',
-            style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+            'Connect your OBD2 scanner to see this reading live.',
+            style: text.bodyMedium?.copyWith(color: AppColors.muted),
           ),
         ],
       ],
@@ -324,16 +307,16 @@ class _Pills extends StatelessWidget {
         // the catalogue only means that no limit was crossed.
         catalog.MetricStatus.typical => const Pill(
           'Nothing unusual',
-          color: BrandColors.success,
+          color: AppColors.success,
         ),
         catalog.MetricStatus.unusual => const Pill(
           'Unusual',
-          color: BrandColors.caution,
+          color: AppColors.caution,
           icon: Icons.warning_amber_rounded,
         ),
         catalog.MetricStatus.alert => const Pill(
           'Alert',
-          color: BrandColors.danger,
+          color: AppColors.danger,
           icon: Icons.warning_amber_rounded,
         ),
         _ => const SizedBox.shrink(),
@@ -356,7 +339,7 @@ class _LivePill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: BrandColors.yellowSoft,
+        color: AppColors.accentSoft,
         borderRadius: BorderRadius.circular(Radii.pill),
       ),
       child: Row(
@@ -368,7 +351,7 @@ class _LivePill extends StatelessWidget {
             'Live',
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
               fontWeight: FontWeight.w700,
-              color: BrandColors.yellow,
+              color: AppColors.accent,
             ),
           ),
         ],
@@ -413,7 +396,7 @@ class SessionChart extends StatelessWidget {
                     gapAfter: s.gapAfter,
                     emptyText: s.connected
                         ? 'No readings yet'
-                        : 'Connect your IQ to chart this reading',
+                        : 'Connect your OBD2 scanner to chart this reading',
                   ),
                   if (s.stats != null) ...[
                     const SizedBox(height: Space.l),
@@ -612,7 +595,7 @@ class TripBreakdown extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SectionHeader(title: 'This trip', icon: Icons.route_rounded),
+            const SectionHeader(title: 'This trip'),
             MghCard(
               padding: const EdgeInsets.symmetric(horizontal: Space.l),
               child: Column(
@@ -622,7 +605,7 @@ class TripBreakdown extends StatelessWidget {
                     InfoRow(
                       label: MetricCatalog.forKey(v.key)?.title ?? v.label,
                       value: v.estimated ? '≈ ${v.display}' : v.display,
-                      valueColor: v.hasValue ? null : BrandColors.muted,
+                      valueColor: v.hasValue ? null : AppColors.muted,
                       onTap: v.key == current
                           ? null
                           : () => MetricDetailScreen.open(context, v.key),
@@ -695,10 +678,7 @@ class HowCalculated extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader(
-          title: 'How it’s calculated',
-          icon: Icons.functions_rounded,
-        ),
+        const SectionHeader(title: 'How it’s calculated'),
         MghCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -778,7 +758,7 @@ class _Paragraph extends StatelessWidget {
           header: true,
           child: Text(
             title,
-            style: text.titleSmall?.copyWith(color: BrandColors.white),
+            style: text.titleSmall?.copyWith(color: AppColors.ink),
           ),
         ),
         const SizedBox(height: Space.xs),

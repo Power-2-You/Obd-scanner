@@ -18,9 +18,9 @@ class BatteryIntroView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (phase, busy, simulated, linked) = context
-        .select<ConnectionController, (ConnectionPhase, bool, bool, bool)>(
-          (c) => (c.phase, c.isBusy, c.isSimulated, c.session != null),
+    final (phase, busy, linked) = context
+        .select<ConnectionController, (ConnectionPhase, bool, bool)>(
+          (c) => (c.phase, c.isBusy, c.session != null),
         );
     final usable =
         linked &&
@@ -33,20 +33,13 @@ class BatteryIntroView extends StatelessWidget {
         Space.xxl,
       ),
       children: [
-        if (simulated && usable) ...[
-          const SimulatedBanner(),
-          const SizedBox(height: Space.l),
-        ],
         const Reveal(child: _Overview()),
         if (_connectionNote(phase, busy, usable) case final note?) ...[
           const SizedBox(height: Space.l),
           note,
         ],
         const _LastTest(),
-        const SectionHeader(
-          title: 'Before you start',
-          icon: Icons.health_and_safety_outlined,
-        ),
+        const SectionHeader(title: 'Before you start'),
         const Reveal(index: 2, child: _Safety()),
         const _Earlier(),
         const SizedBox(height: Space.xl),
@@ -60,14 +53,14 @@ class BatteryIntroView extends StatelessWidget {
       return const InfoNote(
         live: true,
         icon: Icons.bluetooth_searching_rounded,
-        text: 'Connecting to your IQ…',
+        text: 'Connecting to your scanner…',
       );
     }
     if (phase == ConnectionPhase.noVehicle && ok) {
       return const InfoNote(
         icon: Icons.key_outlined,
         text:
-            'Your car isn’t answering – the ignition may be off. That’s fine: '
+            'Your car isn’t answering. The ignition may be off, and that’s fine: '
             'the scanner reads the battery at the port. Checks that need the '
             'car itself, like engine speed, are left out.',
       );
@@ -76,7 +69,7 @@ class BatteryIntroView extends StatelessWidget {
       return const InfoNote(
         icon: Icons.link_off_rounded,
         text:
-            'Connect your IQ to run the test. It reads the battery through '
+            'Connect your OBD2 scanner to run the test. It reads the battery through '
             'your car’s diagnostic port.',
       );
     }
@@ -97,40 +90,23 @@ class _Overview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    const well = _IconWell(Icons.battery_charging_full_rounded);
-    final words = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          header: true,
-          child: Text('Test your battery and charging', style: text.titleLarge),
-        ),
-        const SizedBox(height: Space.xs),
-        Text(
-          'Four quick checks, parked – about two minutes.',
-          style: text.bodySmall,
-        ),
-      ],
-    );
     return MghCard(
-      tone: CardTone.emphasis,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Large text: the icon sits above the words rather than squeeze
-          // them.
-          if (largeText(context)) ...[
-            const Align(alignment: Alignment.centerLeft, child: well),
-            const SizedBox(height: Space.l),
-            words,
-          ] else
-            Row(
-              children: [
-                well,
-                const SizedBox(width: Space.l),
-                Expanded(child: words),
-              ],
+          Semantics(
+            header: true,
+            child: Text(
+              'Test your battery and charging',
+              style: text.headlineSmall,
             ),
+          ),
+          const SizedBox(height: Space.xs),
+          Text(
+            'Four quick checks while you’re parked. It takes about two '
+            'minutes.',
+            style: text.bodyMedium?.copyWith(color: AppColors.muted),
+          ),
           const SizedBox(height: Space.xl),
           for (final (i, (title, detail)) in _steps.indexed) ...[
             if (i > 0) const SizedBox(height: Space.l),
@@ -147,7 +123,7 @@ class _Overview extends StatelessWidget {
                         Text(
                           title,
                           style: text.titleSmall?.copyWith(
-                            color: BrandColors.white,
+                            color: AppColors.ink,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -165,30 +141,6 @@ class _Overview extends StatelessWidget {
   }
 }
 
-class _IconWell extends StatelessWidget {
-  const _IconWell(this.icon);
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: 52,
-    child: CustomPaint(
-      foregroundPainter: const LitEdgePainter(
-        borderRadius: BorderRadius.all(Radius.circular(26)),
-        color: BrandColors.litEdgeStrong,
-        fade: 24,
-      ),
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: Surfaces.raised,
-        ),
-        child: Icon(icon, color: BrandColors.yellow, size: 26),
-      ),
-    ),
-  );
-}
-
 class _Number extends StatelessWidget {
   const _Number(this.n);
   final int n;
@@ -202,7 +154,7 @@ class _Number extends StatelessWidget {
       height: d,
       alignment: Alignment.center,
       decoration: const BoxDecoration(
-        color: BrandColors.surfaceHigh,
+        color: AppColors.surfaceHigh,
         shape: BoxShape.circle,
       ),
       child: MediaQuery.withClampedTextScaling(
@@ -210,7 +162,7 @@ class _Number extends StatelessWidget {
         child: Text(
           '$n',
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: BrandColors.lightGrey,
+            color: AppColors.body,
             fontWeight: FontWeight.w600,
             fontFeatures: AppTheme.tabular,
           ),
@@ -237,7 +189,7 @@ class _Safety extends StatelessWidget {
     ),
     (
       Icons.phone_iphone_rounded,
-      'Stay parked for the whole test – never use your phone while driving.',
+      'Stay parked for the whole test. Never use your phone while driving.',
     ),
   ];
 
@@ -252,14 +204,12 @@ class _Safety extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, size: 20, color: BrandColors.muted),
+                Icon(icon, size: 20, color: AppColors.muted),
                 const SizedBox(width: Space.m),
                 Expanded(
                   child: Text(
                     line,
-                    style: text.bodyMedium?.copyWith(
-                      color: BrandColors.lightGrey,
-                    ),
+                    style: text.bodyMedium?.copyWith(color: AppColors.body),
                   ),
                 ),
               ],
@@ -300,7 +250,7 @@ class _LastTest extends StatelessWidget {
     final store = context.read<BatteryTestStore>();
     final text = Theme.of(context).textTheme;
     final summary = BatteryAssessment.summarise(r);
-    final when = DateFormat('EEE d MMM yyyy · h:mm\u00a0a').format(r.testedAt);
+    final when = DateFormat('EEE d MMM yyyy, h:mm\u00a0a').format(r.testedAt);
     Color? tint(StepVerdict v) =>
         v.status == BatteryStatus.caution || v.status == BatteryStatus.alert
         ? batteryStatusColor(v.status)
@@ -308,7 +258,7 @@ class _LastTest extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader(title: 'Last test', icon: Icons.history_rounded),
+        const SectionHeader(title: 'Last test'),
         Reveal(
           index: 1,
           child: MergeSemantics(
@@ -327,16 +277,12 @@ class _LastTest extends StatelessWidget {
                       const SizedBox(width: Space.s),
                       const Icon(
                         Icons.chevron_right_rounded,
-                        color: BrandColors.faint,
+                        color: AppColors.faint,
                       ),
                     ],
                   ),
                   const SizedBox(height: Space.xs),
                   Text(when, style: text.bodySmall),
-                  if (r.simulated) ...[
-                    const SizedBox(height: Space.s),
-                    const Pill('Simulated', icon: Icons.science_outlined),
-                  ],
                   const SizedBox(height: Space.l),
                   FactChips([
                     if (r.resting case final rest?)
@@ -412,10 +358,10 @@ class _HistoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final summary = BatteryAssessment.summarise(result);
-    final when = DateFormat('EEE d MMM yyyy · h:mm\u00a0a')
+    final when = DateFormat('EEE d MMM yyyy, h:mm\u00a0a')
         .format(result.testedAt);
     final headline = text.bodyMedium?.copyWith(
-      color: BrandColors.white,
+      color: AppColors.ink,
       fontWeight: FontWeight.w600,
     );
     // The dot sits level with the headline's first line at any text size.
@@ -445,10 +391,6 @@ class _HistoryRow extends StatelessWidget {
                       Text(summary.headline, style: headline),
                       const SizedBox(height: 2),
                       Text(when, style: text.bodySmall),
-                      if (result.simulated) ...[
-                        const SizedBox(height: Space.xs),
-                        const Pill('Simulated', icon: Icons.science_outlined),
-                      ],
                     ],
                   ),
                 ),
@@ -459,7 +401,7 @@ class _HistoryRow extends StatelessWidget {
                   ),
                   child: const Icon(
                     Icons.chevron_right_rounded,
-                    color: BrandColors.faint,
+                    color: AppColors.faint,
                   ),
                 ),
               ],

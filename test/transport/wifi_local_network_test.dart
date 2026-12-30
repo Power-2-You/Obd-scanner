@@ -51,7 +51,7 @@ void main() {
       expect(
         e.userMessage,
         contains(
-          'Settings › Privacy & Security › Local Network › Garage Hero IQ',
+          'Settings › Privacy & Security › Local Network › OBD2 Scanner',
         ),
       );
       expect(e.detail, contains('No route to host'), reason: 'kept for logs');
@@ -91,13 +91,13 @@ void main() {
       shopService: FakeShop(),
     );
     await s.settings.completeOnboarding();
-    await tester.pumpWidget(MghApp(services: s, showSplash: false));
+    await tester.pumpWidget(MghApp(services: s));
     await tester.pump(const Duration(milliseconds: 300));
 
     ConnectScreen.open(tester.element(find.byType(Scaffold).first));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
-    final wifi = find.text('Wi-Fi scanner (advanced)');
+    final wifi = find.text('Use a Wi-Fi scanner');
     await tester.ensureVisible(wifi);
     await tester.pump();
     await tester.tap(wifi);

@@ -20,8 +20,7 @@ class FlakyStore extends MemoryDocumentStore {
 DiagnosticReport report(String id, {int minute = 0}) => DiagnosticReport(
   id: id,
   createdAt: DateTime(2026, 1, 1, 9, minute),
-  dataOrigin: 'live',
-  scannerName: 'IQ',
+  scannerName: 'OBDII',
   storedCodes: const [
     DiagnosticTroubleCode(code: 'P0301', status: DtcStatus.stored),
   ],
@@ -71,6 +70,21 @@ void main() {
         expect(repo.quarantinedCount, 0);
       },
     );
+
+    test('practice reports from older versions are dropped for good', () async {
+      final store = MemoryDocumentStore();
+      await store.write('reports', [
+        goodJson('real'),
+        {...goodJson('demo'), 'dataOrigin': 'simulated'},
+        {...goodJson('unknown')}..remove('dataOrigin'),
+      ]);
+      final repo = HistoryRepository(store);
+      await repo.load();
+      expect(repo.reports.map((r) => r.id), ['real']);
+      expect(repo.quarantinedCount, 0);
+      final saved = await store.read('reports') as Map;
+      expect(saved['items'], hasLength(1));
+    });
 
     test('saved files carry a schemaVersion and round-trip', () async {
       final store = MemoryDocumentStore();

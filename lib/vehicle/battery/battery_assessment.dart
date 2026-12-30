@@ -84,7 +84,7 @@ class BatteryAssessment {
   /// The calm tie-in to the jump starter, shown when the battery looks low
   /// or weak.
   static const jumpStarterTip =
-      "Keep your Boost N' Inflate IQ charged – it can jump-start this car.";
+      'Keep a charged jump starter handy in case the car won’t start.';
 
   /// Added to a resting verdict measured while the car answered: its
   /// ignition was on, and its modules were drawing current.
@@ -541,12 +541,6 @@ class BatteryAssessment {
     );
     // A no-break space keeps "AM"/"PM" with its time if a message wraps.
     b.writeln(DateFormat('EEEE d MMMM yyyy, h:mm\u00a0a').format(r.testedAt));
-    if (r.simulated) {
-      b.writeln(
-        'SIMULATED – from the app’s built-in demo scanner, not a real '
-        'vehicle.',
-      );
-    }
     b
       ..writeln()
       ..writeln(s.headline)
@@ -577,7 +571,7 @@ class BatteryAssessment {
     b
       ..writeln()
       ..writeln(
-        'Measured with My Garage Hero IQ at the car’s diagnostic port. '
+        'Measured with an OBD2 scanner at the car’s diagnostic port. '
         '$limits',
       );
     return b.toString().trimRight();

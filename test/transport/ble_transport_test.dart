@@ -12,8 +12,9 @@ import 'package:my_garage_hero_iq/transport/ble/ble_gateway.dart';
 import 'package:my_garage_hero_iq/transport/ble/ble_profiles.dart';
 import 'package:my_garage_hero_iq/transport/iq/iq_adapter.dart';
 import 'package:my_garage_hero_iq/transport/obd_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_elm327.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_elm327.dart';
+import '../support/simulator/simulated_vehicle.dart';
 
 import 'fake_ble.dart';
 
@@ -123,27 +124,6 @@ void main() {
       throwsA(isA<TransportException>()),
     );
     expect(gw.writes, isEmpty);
-  });
-
-  test('inspectOnly never writes', () async {
-    final gw = FakeBleGateway(
-      services: [
-        svc('FFF0', {
-          'FFF1': ['notify'],
-          'FFF2': ['write'],
-        }),
-      ],
-    );
-    final t = BleElmTransport(
-      gateway: gw,
-      deviceId: 'dev',
-      deviceName: 'X',
-      log: DiagnosticLog(),
-    );
-    final services = await t.inspectOnly();
-    expect(services, hasLength(1));
-    expect(gw.writes, isEmpty);
-    expect(t.state, LinkState.disconnected);
   });
 
   test('IQ adapter is unverified and refuses to be used', () {

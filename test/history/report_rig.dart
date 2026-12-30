@@ -1,4 +1,3 @@
-import 'package:my_garage_hero_iq/ai/ai_models.dart';
 import 'package:my_garage_hero_iq/core/settings/settings_repository.dart';
 import 'package:my_garage_hero_iq/core/telemetry/diagnostic_log.dart';
 import 'package:my_garage_hero_iq/core/telemetry/telemetry.dart';
@@ -13,14 +12,15 @@ import 'package:my_garage_hero_iq/obd/live_data_controller.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
 import 'package:my_garage_hero_iq/obd/trip_computer.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
+
 import 'package:my_garage_hero_iq/vehicle/health_score.dart';
 import 'package:my_garage_hero_iq/vehicle/vehicle.dart';
 
 import '../obd/test_support.dart';
 
-/// A connected demo scanner on one simulator scenario: the real session,
+/// A connected scanner on one simulator scenario: the real session,
 /// fault scan and live-data controllers, with no Bluetooth and no delays.
 class ScenarioRig {
   ScenarioRig(this.connection, this.faults, this.live);
@@ -114,15 +114,10 @@ Vehicle sampleVehicle({String? vin = 'JTFST22P800012345'}) => Vehicle(
 );
 
 /// A hand-built schema-2 report with every part filled in, for screens.
-DiagnosticReport richReport({
-  String dataOrigin = 'simulated',
-  TripSummary? trip,
-  bool withAi = false,
-}) => DiagnosticReport(
+DiagnosticReport richReport({TripSummary? trip}) => DiagnosticReport(
   id: 'rich-1',
   createdAt: DateTime(2026, 10, 26, 14, 30),
-  dataOrigin: dataOrigin,
-  scannerName: 'Demo IQ (simulated)',
+  scannerName: 'OBDII',
   scannerFamily: 'ELM327 v1.5',
   protocol: 'ISO 15765-4 CAN (11 bit, 500 kbaud)',
   vehicleId: 'v-hilux',
@@ -259,28 +254,6 @@ DiagnosticReport richReport({
       ),
     ),
   ),
-  aiQuestion: withAi ? 'Is it safe to keep driving?' : null,
-  aiAnswer: withAi
-      ? AiMechanicAnswer(
-          summary: 'A cylinder 1 misfire is the main concern.',
-          possibleCauses: const [
-            PossibleCause(
-              cause: 'Worn spark plug',
-              likelihood: 'common',
-              reasoning: 'Frequent cause.',
-            ),
-          ],
-          nextChecks: const [
-            NextCheck(step: 'Inspect the coil', who: 'workshop', why: 'Swap'),
-          ],
-          safetyLevel: SafetyLevel.driveWithCaution,
-          safetyNotes: const ['Avoid heavy load.'],
-          costOutlook: 'Usually modest.',
-          unknowns: const [],
-          disclaimer: AiMechanicAnswer.standardDisclaimer,
-          generatedAt: DateTime(2026),
-        )
-      : null,
 );
 
 /// What a report written by the previous version of the app looks like on
@@ -290,7 +263,7 @@ Map<String, dynamic> legacyJson() => {
   'id': 'legacy-1',
   'createdAt': '2026-05-01T09:00:00.000',
   'dataOrigin': 'live',
-  'scannerName': 'IQ',
+  'scannerName': 'OBDII',
   'vehicleId': 'v1',
   'vehicle': {
     'id': 'v1',

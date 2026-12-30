@@ -6,8 +6,9 @@ import 'package:my_garage_hero_iq/dtc/dtc.dart';
 import 'package:my_garage_hero_iq/dtc/fault_scan_controller.dart';
 import 'package:my_garage_hero_iq/obd/readiness.dart';
 import 'package:my_garage_hero_iq/presentation/faults/used_car_check.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_elm327.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_elm327.dart';
+import '../support/simulator/simulated_vehicle.dart';
 
 import '../obd/simulator_data_test.dart' show ready;
 import '../obd/test_support.dart';
@@ -324,7 +325,7 @@ void main() {
         'the codes wouldn’t hide it.',
       );
       expect(check.isCaution, isTrue);
-      expect(check.askTheSeller.first, contains('fault codes listed above'));
+      expect(check.askTheSeller.first, contains('codes listed above'));
       expect(check.askTheSeller.join(), isNot(contains('Was the fault')));
     });
 
@@ -350,7 +351,7 @@ void main() {
       expect(check.askTheSeller, [
         'Was the fault behind P0420 repaired, and has the car been driven '
             'enough since for its self-tests to confirm it?',
-        'When were the fault codes last cleared, and why?',
+        'When were the codes last cleared, and why?',
         'Has the battery been changed, or any repairs done, in the last few '
             'weeks?',
         'Can I scan it again after it’s been driven for a few more days?',
@@ -365,7 +366,7 @@ void main() {
         listed: ['P0301'],
       );
       expect(check.askTheSeller.take(2), [
-        'What’s been done about the fault codes listed above?',
+        'What’s been done about the codes listed above?',
         'Was the fault behind P0420 repaired, and has the car been driven '
             'enough since for its self-tests to confirm it?',
       ]);

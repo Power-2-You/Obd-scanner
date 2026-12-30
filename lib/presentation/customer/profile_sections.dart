@@ -28,10 +28,7 @@ class ProductsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SectionHeader(
-          title: 'Your products',
-          icon: Icons.inventory_2_outlined,
-        ),
+        const SectionHeader(title: 'Your products'),
         MghCard(
           padding: EdgeInsets.zero,
           child: Column(
@@ -78,7 +75,7 @@ class _Muted extends StatelessWidget {
   Widget build(BuildContext context) => Text(
     text,
     style: Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(color: BrandColors.muted),
+        ?.copyWith(color: AppColors.muted),
   );
 }
 
@@ -103,7 +100,7 @@ class _ProductRow extends StatelessWidget {
     return parts.isEmpty
         ? '${reaches ? 'Registered' : 'Added'} '
               '${_day.format(product.registeredAt)}'
-        : parts.join(' · ');
+        : parts.join('\n');
   }
 
   @override
@@ -120,14 +117,14 @@ class _ProductRow extends StatelessWidget {
       );
     } else {
       thumb = ColoredBox(
-        color: BrandColors.surfaceRaised,
+        color: AppColors.surfaceRaised,
         child: Center(
-          child: product.productName == iqProductName
-              ? const MghMark(size: 26)
+          child: product.productName == scannerProductName
+              ? const ObdPort(width: 32)
               : const Icon(
                   Icons.inventory_2_outlined,
                   size: 22,
-                  color: BrandColors.muted,
+                  color: AppColors.muted,
                 ),
         ),
       );
@@ -158,19 +155,19 @@ class _ProductRow extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(color: BrandColors.white),
+                        ?.copyWith(color: AppColors.ink),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     _meta,
-                    maxLines: 2,
+                    maxLines: 4,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: BrandColors.faint),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.faint),
           ],
         ),
       ),
@@ -202,14 +199,14 @@ class _TapRow extends StatelessWidget {
             children: [
               SizedBox(
                 width: 44,
-                child: Icon(icon, size: 22, color: BrandColors.yellow),
+                child: Icon(icon, size: 22, color: AppColors.accent),
               ),
               const SizedBox(width: Space.l),
               Expanded(
                 child: Text(
                   label,
                   style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(color: BrandColors.white),
+                      ?.copyWith(color: AppColors.ink),
                 ),
               ),
             ],
@@ -236,7 +233,6 @@ class AnswersSection extends StatelessWidget {
       children: [
         SectionHeader(
           title: 'About you',
-          icon: Icons.chat_bubble_outline_rounded,
           // Shares the row with the title, so neither is squeezed out at
           // large text sizes.
           trailing: Flexible(
@@ -308,8 +304,8 @@ class _QuestionRow extends StatelessWidget {
                           fontSize: labels == null ? 15 : 13,
                           height: 1.35,
                           color: labels == null
-                              ? BrandColors.lightGrey
-                              : BrandColors.muted,
+                              ? AppColors.body
+                              : AppColors.muted,
                         ),
                       ),
                       if (labels != null && labels.isNotEmpty) ...[
@@ -320,7 +316,7 @@ class _QuestionRow extends StatelessWidget {
                             fontSize: 16,
                             height: 1.35,
                             fontWeight: FontWeight.w500,
-                            color: BrandColors.white,
+                            color: AppColors.ink,
                           ),
                         ),
                       ],
@@ -334,13 +330,10 @@ class _QuestionRow extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: BrandColors.muted,
+                      color: AppColors.muted,
                     ),
                   ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: BrandColors.faint,
-                ),
+                const Icon(Icons.chevron_right_rounded, color: AppColors.faint),
               ],
             ),
           ),
@@ -444,7 +437,7 @@ class _QuestionSheetState extends State<_QuestionSheet> {
               child: TextButton(
                 onPressed: _clear,
                 style: TextButton.styleFrom(
-                  foregroundColor: BrandColors.lightGrey,
+                  foregroundColor: AppColors.body,
                   minimumSize: const Size(44, 44),
                 ),
                 child: const Text('Clear answer'),

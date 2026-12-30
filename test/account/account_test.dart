@@ -79,20 +79,19 @@ void main() {
         cloudGateway: cloud ? FakeCloud() : null,
       );
       await s.settings.completeOnboarding();
-      await tester.pumpWidget(MghApp(services: s, showSplash: false));
+      await tester.pumpWidget(MghApp(services: s));
       await tester.pump(const Duration(milliseconds: 500));
       return s;
     }
 
-    testWidgets('guest can open Account and sees the sign-up offer', (
+    testWidgets('guest can open Settings and sees the sign-up offer', (
       tester,
     ) async {
       final s = await boot(tester);
-      await tester.tap(find.bySemanticsLabel('Account').first);
+      await tester.tap(find.bySemanticsLabel('Settings').first);
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
-      expect(find.text('Guest'), findsOneWidget);
-      expect(find.text('Keep your garage safe'), findsOneWidget);
       expect(find.text('Create account'), findsOneWidget);
+      expect(find.text('Sign in'), findsOneWidget);
       await finish(tester, s);
     });
 
@@ -100,7 +99,7 @@ void main() {
       tester,
     ) async {
       final s = await boot(tester);
-      await tester.tap(find.bySemanticsLabel('Account').first);
+      await tester.tap(find.bySemanticsLabel('Settings').first);
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
       await tester.ensureVisible(find.text('Create account'));
       await tester.pump();
@@ -124,8 +123,6 @@ void main() {
       await tester.tap(find.text('Not now'));
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
       expect(s.consent.allows(ConsentKind.cloudBackup), isFalse);
-      // The page is still scrolled down to the sign-up button; the header
-      // with the address is back at the top.
       await tester.scrollUntilVisible(
         find.text('tom@example.com'),
         -200,
@@ -137,7 +134,7 @@ void main() {
 
     testWidgets('validation blocks a short password', (tester) async {
       final s = await boot(tester);
-      await tester.tap(find.bySemanticsLabel('Account').first);
+      await tester.tap(find.bySemanticsLabel('Settings').first);
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
       await tester.ensureVisible(find.text('Create account'));
       await tester.pump();
@@ -159,10 +156,12 @@ void main() {
       tester,
     ) async {
       final s = await boot(tester, cloud: false);
-      await tester.tap(find.bySemanticsLabel('Account').first);
+      await tester.tap(find.bySemanticsLabel('Settings').first);
       await tester.pumpAndSettle(const Duration(milliseconds: 100));
-      expect(find.text('Your data stays on this phone'), findsOneWidget);
-      expect(find.textContaining('Deleting the app removes'), findsOneWidget);
+      expect(
+        find.textContaining('Everything stays on this phone'),
+        findsOneWidget,
+      );
       expect(
         find.textContaining(RegExp('coming soon', caseSensitive: false)),
         findsNothing,
@@ -172,7 +171,7 @@ void main() {
       expect(find.text('Create account'), findsNothing);
       // The rest of the page is still there.
       await tester.scrollUntilVisible(find.text('Data & privacy'), 200);
-      expect(find.text('Your profile'), findsOneWidget);
+      expect(find.text('Your details'), findsOneWidget);
       await finish(tester, s);
     });
   });

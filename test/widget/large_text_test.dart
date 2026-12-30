@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/ai_mechanic_service.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
+import 'package:my_garage_hero_iq/presentation/account/account_screen.dart';
 import 'package:my_garage_hero_iq/presentation/connect/connect_screen.dart';
 import 'package:my_garage_hero_iq/presentation/customer/customer_profile_screen.dart';
 import 'package:my_garage_hero_iq/presentation/customer/register_product_screen.dart';
@@ -16,6 +16,7 @@ import 'package:my_garage_hero_iq/presentation/shop/product_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/shop/shop_screen.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 
+import '../support/simulator/simulated_transport.dart';
 import '../screenshots/screenshot_support.dart' show loadScreenshotFonts;
 import 'app_flow_test.dart' show NoRadioGateway, settle, shutdown;
 import 'shop_ui_test.dart' show FakeShop;
@@ -42,10 +43,9 @@ void main() {
       final s = await AppServices.create(
         store: MemoryDocumentStore(),
         gateway: NoRadioGateway(),
-        aiService: const UnconfiguredAiMechanicService(),
         shopService: FakeShop(),
       );
-      await tester.pumpWidget(MghApp(services: s, showSplash: false));
+      await tester.pumpWidget(MghApp(services: s));
       await tester.pump();
 
       // tester.takeException() only returns the one-line summary; the
@@ -92,29 +92,37 @@ void main() {
 
       // Every onboarding page, scrolled to its end.
       await step('onboarding page 1');
-      for (var page = 2; page <= 4; page++) {
+      for (var page = 2; page <= 2; page++) {
         await tester.tap(find.text('Continue'));
         await step('onboarding page $page');
         await tester.drag(find.byType(Scrollable).last, const Offset(0, -900));
         await step('onboarding page $page, scrolled');
       }
-      await tester.tap(find.text('Explore the app first'));
+      await tester.tap(find.text('Look around first'));
       await settle(tester, steps: 10);
       await step('home');
 
-      for (final tab in ['Faults', HomeTabs.mechanicLabel, 'Shop', 'Garage']) {
+      for (final tab in HomeTabs.labels) {
         await tester.tap(find.text(tab).last);
         await step('$tab tab');
       }
+      final shell = tester.element(find.byType(HomeShell));
 
-      // The shop's catalogue down to its footer, one product, then back.
-      await tester.tap(find.text('Shop').last);
-      await step('Shop tab with products');
+      // Settings, then the shop's catalogue down to its footer, one product,
+      // and back.
+      unawaited(AccountScreen.open(shell));
+      await step('settings');
+      await tester.drag(scrollOf(AccountScreen), const Offset(0, -2400));
+      await step('settings, scrolled');
+      await back();
+      unawaited(ShopScreen.open(shell));
+      await settle(tester, steps: 10);
+      await step('shop with products');
       final shopList = scrollOf(ShopScreen);
       await tester.drag(shopList, const Offset(0, -900));
-      await step('Shop tab, scrolled');
+      await step('shop, scrolled');
       await tester.drag(shopList, const Offset(0, -6000));
-      await step('Shop tab, footer');
+      await step('shop, footer');
       await tester.drag(shopList, const Offset(0, 9000));
       await settle(tester, steps: 6);
       await scrollToAndTap(find.text("Boost N' Inflate Pro").first);
@@ -123,12 +131,9 @@ void main() {
       await tester.drag(scrollOf(ProductDetailScreen), const Offset(0, -2000));
       await step('product detail, scrolled');
       await back();
+      await back();
 
-      await tester.tap(find.text('Dashboard').last);
-      await step('Dashboard tab');
-
-      // Your profile and registering a product.
-      final shell = tester.element(find.byType(HomeShell));
+      // Your details and registering a product.
       unawaited(CustomerProfileScreen.open(shell));
       await step('profile');
       await tester.drag(
@@ -141,23 +146,17 @@ void main() {
       await step('register a product');
       await back();
 
-      // Connect: no radio here, so the demo leads; its scenarios; connected.
+      // Connect: no radio here; then connected.
       unawaited(ConnectScreen.open(shell));
       await step('connect');
-      await scrollToAndTap(find.text('Try the demo IQ'));
-      await step('demo scenarios');
-      // The sheet's list builds lazily, so scroll the scenario into being.
-      await tester.scrollUntilVisible(
-        find.text('Check-engine light on'),
-        200,
-        scrollable: find.byType(Scrollable).last,
-      );
-      await scrollToAndTap(find.text('Check-engine light on'));
+      unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));
       await settle(tester, steps: 30);
-      await step('demo connected');
+      await step('connected');
       await scrollToAndTap(find.text('Done'));
       await settle(tester, steps: 10);
-      await step('dashboard with live data');
+      await step('scan tab, connected');
+      await tester.tap(find.text(HomeTabs.labels[HomeTabs.live]).last);
+      await step('live data');
 
       // The live-data line keeps every word: where the update rate cannot
       // share its row, it moves under the status.
@@ -171,7 +170,7 @@ void main() {
       final status = find.descendant(
         of: bar,
         matching: find.textContaining(
-          RegExp(r'^(Live · updated|Waiting|Paused)'),
+          RegExp(r'^(Live, updated|Waiting|Paused)'),
         ),
       );
       expect(
@@ -189,7 +188,7 @@ void main() {
         );
       }
 
-      await tester.tap(find.text('Faults').last);
+      await tester.tap(find.text(HomeTabs.labels[HomeTabs.codes]).last);
       await settle(tester, steps: 4);
       await scrollToAndTap(find.text('Scan for codes'));
       await settle(tester, steps: 30);

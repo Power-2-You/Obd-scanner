@@ -5,7 +5,7 @@ import '../../vehicle/care/vehicle_care_repository.dart';
 import '../widgets/design_system.dart';
 
 /// Numbers, dates and wording shared by the garage's care screens, so a
-/// reminder reads the same on the dashboard, the vehicle page and in a sheet.
+/// reminder reads the same on the Scan tab, the vehicle page and in a sheet.
 class CareFormat {
   const CareFormat._();
 
@@ -94,8 +94,8 @@ class CareFormat {
   /// Status colour: only for a status that needs attention. Never the only
   /// signal – [statusLabel] says it in words.
   static Color? statusColor(ReminderStatus s) => switch (s) {
-    ReminderStatus.overdue => BrandColors.danger,
-    ReminderStatus.dueSoon => BrandColors.caution,
+    ReminderStatus.overdue => AppColors.danger,
+    ReminderStatus.dueSoon => AppColors.caution,
     ReminderStatus.ok || ReminderStatus.unknown => null,
   };
 

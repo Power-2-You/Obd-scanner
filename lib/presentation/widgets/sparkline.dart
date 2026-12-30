@@ -5,17 +5,17 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 
-/// A tiny trend line under a reading: gold at low alpha, a faint fill
-/// beneath and a dot on the latest sample. Points are joined with straight
+/// A tiny trend line beside a reading: a plain line with a dot on the latest
+/// sample. Points are joined with straight
 /// lines (no curve fitting), so it never suggests a value that was not read.
-/// Draws nothing for fewer than two points. Decorative: the tile that holds
+/// Draws nothing for fewer than two points. Decorative: the row that holds
 /// it speaks the value.
 class Sparkline extends StatelessWidget {
   const Sparkline({
     super.key,
     required this.values,
     this.height = 18,
-    this.color = BrandColors.yellow,
+    this.color = AppColors.accent,
     this.showLatest = true,
   });
 
@@ -49,7 +49,7 @@ class Sparkline extends StatelessWidget {
 class SparklinePainter extends CustomPainter {
   const SparklinePainter({
     required this.values,
-    this.color = BrandColors.yellow,
+    this.color = AppColors.accent,
     this.showLatest = true,
   });
 
@@ -80,20 +80,6 @@ class SparklinePainter extends CustomPainter {
       final p = at(i);
       i == 0 ? line.moveTo(p.dx, p.dy) : line.lineTo(p.dx, p.dy);
     }
-    final last = at(values.length - 1);
-    final fill = Path.from(line)
-      ..lineTo(last.dx, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(
-      fill,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [color.withValues(alpha: 0.16), color.withValues(alpha: 0)],
-        ).createShader(Offset.zero & size),
-    );
     canvas.drawPath(
       line,
       Paint()
@@ -104,6 +90,7 @@ class SparklinePainter extends CustomPainter {
         ..color = color.withValues(alpha: 0.6),
     );
     if (showLatest) {
+      final last = at(values.length - 1);
       canvas.drawCircle(last, 2.2, Paint()..color = color);
     }
   }

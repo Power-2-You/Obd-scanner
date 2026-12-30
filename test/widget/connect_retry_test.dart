@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/ai_mechanic_service.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/core/errors/app_exception.dart';
@@ -61,18 +60,17 @@ void main() {
     final s = await AppServices.create(
       store: MemoryDocumentStore(),
       gateway: radio,
-      aiService: const UnconfiguredAiMechanicService(),
     );
     await s.settings.completeOnboarding();
-    // An IQ that connected before, and is not the one about to fail.
+    // A scanner that connected before, and is not the one about to fail.
     await s.settings.rememberDevice(
       const SavedDevice(
         kind: TransportKind.bleElm327,
-        id: 'REMEMBERED-IQ',
-        name: 'IQ',
+        id: 'REMEMBERED',
+        name: 'Vgate',
       ),
     );
-    await tester.pumpWidget(MghApp(services: s, showSplash: false));
+    await tester.pumpWidget(MghApp(services: s));
     await settle(tester, steps: 6);
     unawaited(ConnectScreen.open(tester.element(find.byType(Scaffold).first)));
     await settle(tester, steps: 12);

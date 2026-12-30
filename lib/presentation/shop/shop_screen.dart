@@ -6,15 +6,20 @@ import '../../obd/live_data_controller.dart';
 import '../../obd/pids.dart';
 import '../../shop/product.dart';
 import '../../shop/shop_controller.dart';
-import '../account/account_screen.dart';
-import '../customer/profile_nudge.dart';
+import '../customer/email_capture_card.dart';
 import '../widgets/design_system.dart';
 import 'featured_carousel.dart';
 import 'product_detail_screen.dart';
 import 'product_widgets.dart';
 
+/// The My Garage Hero shop, opened from Settings. Buying happens on the
+/// website.
 class ShopScreen extends StatefulWidget {
   const ShopScreen({super.key});
+
+  static Future<void> open(BuildContext context) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const ShopScreen()));
 
   @override
   State<ShopScreen> createState() => _ShopScreenState();
@@ -23,6 +28,20 @@ class ShopScreen extends StatefulWidget {
 class _ShopScreenState extends State<ShopScreen> {
   bool _searching = false;
   final _search = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    // Loads the catalogue, or refreshes one that has aged, and starts from
+    // the whole range rather than an earlier visit's search. After the
+    // frame, because both notify.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final shop = context.read<ShopController>();
+      if (shop.query.isNotEmpty) shop.setQuery('');
+      shop.start();
+    });
+  }
 
   @override
   void dispose() {
@@ -48,11 +67,10 @@ class _ShopScreenState extends State<ShopScreen> {
   @override
   Widget build(BuildContext context) {
     final shop = context.watch<ShopController>();
-    // This tab stays mounted behind the others, so it watches only what it
-    // shows: whether a real car is connected, and the suggestion itself –
-    // not every reading, which arrive twice per polling cycle.
+    // Watches only what it shows: whether a car is connected, and the
+    // suggestion itself, not every reading.
     final realCar = context.select<ConnectionController, bool>(
-      (c) => c.isReady && !c.isSimulated,
+      (c) => c.isReady,
     );
     final pick = context.select<LiveDataController, ShopPick?>(
       (live) => realCar ? _pickFor(shop, live) : null,
@@ -66,8 +84,6 @@ class _ShopScreenState extends State<ShopScreen> {
         shop.category == ShopCategory.all;
     final hasLead = showFeatured || pick != null;
     final reduced = Motion.reduced(context);
-    // The tab bar floats over the page (the Scaffold extends its body under
-    // it), so the end of the list keeps clear of it.
     final bottomBar = MediaQuery.paddingOf(context).bottom;
     final searchField = _searching
         ? Padding(
@@ -90,43 +106,31 @@ class _ShopScreenState extends State<ShopScreen> {
           )
         : const SizedBox(width: double.infinity);
 
-    return SafeArea(
-      bottom: false,
-      child: RefreshIndicator(
-        color: BrandColors.yellow,
-        backgroundColor: BrandColors.surfaceRaised,
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Shop'),
+        actions: [
+          IconButton(
+            tooltip: _searching ? 'Close search' : 'Search',
+            onPressed: () => setState(() {
+              _searching = !_searching;
+              if (!_searching) {
+                _search.clear();
+                shop.setQuery('');
+              }
+            }),
+            icon: Icon(_searching ? Icons.close_rounded : Icons.search_rounded),
+          ),
+          const SizedBox(width: Space.xs),
+        ],
+      ),
+      body: RefreshIndicator(
+        color: AppColors.accent,
+        backgroundColor: AppColors.surface,
         onRefresh: () => shop.refresh(force: true),
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            SliverPadding(
-              padding: TabHeader.margin,
-              sliver: SliverToBoxAdapter(
-                child: TabHeader(
-                  title: 'Shop',
-                  // Under the title at full width, so the web address never
-                  // breaks at large text sizes.
-                  subtitle: 'Genuine gear from mygaragehero.com',
-                  actions: [
-                    IconButton(
-                      tooltip: _searching ? 'Close search' : 'Search',
-                      color: BrandColors.muted,
-                      onPressed: () => setState(() {
-                        _searching = !_searching;
-                        if (!_searching) {
-                          _search.clear();
-                          shop.setQuery('');
-                        }
-                      }),
-                      icon: Icon(
-                        _searching ? Icons.close_rounded : Icons.search_rounded,
-                      ),
-                    ),
-                    const AccountButton(),
-                  ],
-                ),
-              ),
-            ),
             SliverToBoxAdapter(
               // AnimatedSize cannot run with a zero duration, so under Reduce
               // Motion the field simply appears.
@@ -157,7 +161,7 @@ class _ShopScreenState extends State<ShopScreen> {
                   child: Center(
                     child: EmptyState(
                       icon: Icons.storefront_outlined,
-                      title: 'The shop is taking a breather',
+                      title: 'The shop didn’t load',
                       message: shop.error ?? 'Pull down to try again.',
                       action: FilledButton.icon(
                         onPressed: () => shop.refresh(force: true),
@@ -277,7 +281,7 @@ class _ShopScreenState extends State<ShopScreen> {
 }
 
 /// The categories as the app's filter chips: one row that scrolls edge to
-/// edge, the chosen category in gold.
+/// edge.
 class _CategoryBar extends StatelessWidget {
   const _CategoryBar({required this.shop});
   final ShopController shop;
@@ -292,8 +296,7 @@ class _CategoryBar extends StatelessWidget {
   }
 }
 
-/// One suggestion, shown only when the car's own readings justify it – the
-/// screen's emphasis card, because it is about your car.
+/// One suggestion, shown only when the car's own readings justify it.
 class _ForYourCar extends StatelessWidget {
   const _ForYourCar({required this.pick, required this.onTap});
   final ShopPick pick;
@@ -333,7 +336,7 @@ class _ForYourCar extends StatelessWidget {
                         const Icon(
                           Icons.battery_charging_full_rounded,
                           size: 15,
-                          color: BrandColors.muted,
+                          color: AppColors.muted,
                         ),
                         const SizedBox(width: Space.xs),
                         Flexible(
@@ -351,9 +354,7 @@ class _ForYourCar extends StatelessWidget {
                       pick.product.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: text.titleMedium?.copyWith(
-                        color: BrandColors.white,
-                      ),
+                      style: text.titleMedium?.copyWith(color: AppColors.ink),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -365,7 +366,7 @@ class _ForYourCar extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: BrandColors.faint),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.faint),
             ],
           ),
         ),
@@ -374,8 +375,7 @@ class _ForYourCar extends StatelessWidget {
   }
 }
 
-/// Email sign-up, the official lockup, a quiet link to the website and the
-/// payment-safety note.
+/// Email sign-up, a quiet link to the website and the payment-safety note.
 class _Footer extends StatelessWidget {
   const _Footer({required this.shop});
   final ShopController shop;
@@ -385,16 +385,14 @@ class _Footer extends StatelessWidget {
     return Column(
       children: [
         const EmailCaptureCard(source: 'shop'),
-        const SizedBox(height: Space.xl),
-        const MghLockup(width: 104),
-        const SizedBox(height: Space.s),
+        const SizedBox(height: Space.l),
         TextButton.icon(
           onPressed: () {
             Haptics.tap();
             shop.openStore();
           },
           style: TextButton.styleFrom(
-            foregroundColor: BrandColors.lightGrey,
+            foregroundColor: AppColors.body,
             minimumSize: const Size(44, 44),
           ),
           icon: const Icon(Icons.open_in_new_rounded, size: 16),
@@ -405,8 +403,8 @@ class _Footer extends StatelessWidget {
         ),
         const SizedBox(height: Space.xs),
         Text(
-          'Prices in AUD. You check out securely on our website – '
-          'the app never handles payment details.',
+          'Prices in AUD. You check out on our website. The app never '
+          'handles payment details.',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall,
         ),

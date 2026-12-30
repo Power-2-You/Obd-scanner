@@ -9,8 +9,8 @@ import '../screenshots/screenshot_support.dart' show loadScreenshotFonts;
 import 'app_flow_test.dart' show boot, settle;
 
 void main() {
-  testWidgets('every tab: one title size, and the account button where the '
-      'dashboard has it', (tester) async {
+  testWidgets('every tab: one title size, and the settings button in '
+      'the same place', (tester) async {
     final s = await boot(tester);
     await s.settings.completeOnboarding();
     await settle(tester, steps: 6);
@@ -20,24 +20,23 @@ void main() {
     final width = tester.getSize(find.byType(HomeShell)).width;
     expect(home.right, width - Space.l);
 
-    for (final (tab, heading) in [
-      ('Faults', 'Fault codes'),
-      (HomeTabs.mechanicLabel, 'Mechanic guide'),
-      ('Shop', 'Shop'),
-      ('Garage', 'Garage'),
-    ]) {
+    for (final i in [HomeTabs.codes, HomeTabs.garage]) {
+      final tab = HomeTabs.labels[i];
       await tester.tap(find.text(tab).last);
       await settle(tester, steps: 6);
       expect(account(), home, reason: tab);
-      final title = tester.widget<Text>(
-        find
-            .descendant(
-              of: find.byType(TabHeader),
-              matching: find.text(heading),
-            )
-            .hitTestable(),
+      // The header of the tab on screen: the one round the button just seen.
+      final header = find.ancestor(
+        of: find.byType(AccountButton).hitTestable().first,
+        matching: find.byType(TabHeader),
       );
-      expect(title.style?.fontSize, 28, reason: tab);
+      final title = tester.widget<Text>(
+        find.descendant(
+          of: header,
+          matching: find.text(tester.widget<TabHeader>(header).title),
+        ),
+      );
+      expect(title.style?.fontSize, 30, reason: tab);
     }
   });
 
@@ -54,7 +53,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.dark(),
+          theme: AppTheme.light(),
           home: MediaQuery(
             data: MediaQueryData(
               size: Size(width, 600),
@@ -64,7 +63,7 @@ void main() {
               body: Padding(
                 padding: TabHeader.margin,
                 child: TabHeader(
-                  title: 'Mechanic guide',
+                  title: 'Diagnostic reports',
                   subtitle: 'Plain-English answers from your scan.',
                   actions: [
                     // As wide as the pill saying "Connected", and the
@@ -81,7 +80,7 @@ void main() {
     }
 
     RenderParagraph title(WidgetTester tester) =>
-        tester.renderObject<RenderParagraph>(find.text('Mechanic guide'));
+        tester.renderObject<RenderParagraph>(find.text('Diagnostic reports'));
 
     void wholeWords(WidgetTester tester) {
       final p = title(tester);
@@ -96,7 +95,7 @@ void main() {
     testWidgets('beside the actions on a roomy phone', (tester) async {
       await pump(tester, width: 430);
       wholeWords(tester);
-      final heading = tester.getRect(find.text('Mechanic guide'));
+      final heading = tester.getRect(find.text('Diagnostic reports'));
       final account = tester.getRect(find.byKey(const Key('account')));
       expect(heading.top, lessThan(account.bottom));
       expect(account.right, 430 - Space.l);

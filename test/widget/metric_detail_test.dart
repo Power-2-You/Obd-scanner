@@ -3,10 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
-import 'package:my_garage_hero_iq/presentation/dashboard/dashboard_screen.dart';
+import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/metric_detail_screen.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/design_system.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 import 'app_flow_test.dart' show boot, settle, shutdown;
 
@@ -25,7 +26,7 @@ void main() {
   }
 
   Future<void> open(WidgetTester tester, String key) async {
-    final context = tester.element(find.byType(DashboardScreen));
+    final context = tester.element(find.byType(HomeShell));
     unawaited(MetricDetailScreen.open(context, key));
     await settle(tester, steps: 10);
   }
@@ -81,7 +82,7 @@ void main() {
     expect(detail(find.text('What’s typical')), findsOneWidget);
     await scrollTo(tester, header('Related readings'));
     final oil = detail(
-      find.byWidgetPredicate((w) => w is MetricTile && w.label == 'Oil temp'),
+      find.byWidgetPredicate((w) => w is MetricRow && w.label == 'Oil temp'),
     );
     await scrollTo(tester, oil);
     await tester.tap(oil);
@@ -119,7 +120,7 @@ void main() {
     await open(tester, 'oil_temp');
     expect(detail(find.text('Not supported by vehicle')), findsOneWidget);
     expect(
-      detail(find.text('Shown on the dashboard when a vehicle reports it.')),
+      detail(find.text('It shows on Live data once a vehicle reports it.')),
       findsOneWidget,
     );
     expect(detail(find.byType(LiveLineChart)), findsNothing);
@@ -192,14 +193,14 @@ void main() {
     await open(tester, 'coolant_temp');
     expect(detail(find.text('Not connected')), findsOneWidget);
     expect(
-      detail(find.text('Connect your IQ to see this reading live.')),
+      detail(find.text('Connect your OBD2 scanner to see this reading live.')),
       findsOneWidget,
     );
     final chart = tester.widget<LiveLineChart>(
       detail(find.byType(LiveLineChart)),
     );
     expect(chart.points, isEmpty);
-    expect(chart.emptyText, 'Connect your IQ to chart this reading');
+    expect(chart.emptyText, 'Connect your OBD2 scanner to chart this reading');
     await scrollTo(tester, detail(find.text('What it is')));
     await shutdown(tester, s);
   });

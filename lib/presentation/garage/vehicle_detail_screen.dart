@@ -45,7 +45,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: BrandColors.surfaceRaised,
+        backgroundColor: AppColors.surfaceRaised,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppTheme.radius),
         ),
@@ -58,12 +58,12 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            style: TextButton.styleFrom(foregroundColor: BrandColors.muted),
+            style: TextButton.styleFrom(foregroundColor: AppColors.muted),
             child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: BrandColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: const Text('Remove'),
           ),
         ],
@@ -181,7 +181,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                       child: Text(
                         'No saved reports for this vehicle yet.',
                         style: text.bodyMedium?.copyWith(
-                          color: BrandColors.muted,
+                          color: AppColors.muted,
                         ),
                       ),
                     )
@@ -225,7 +225,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
                                         ? Icons.visibility_off_outlined
                                         : Icons.visibility_outlined,
                                     size: 20,
-                                    color: BrandColors.muted,
+                                    color: AppColors.muted,
                                   ),
                                 ),
                         ),
@@ -240,7 +240,7 @@ class _VehicleDetailScreenState extends State<VehicleDetailScreen> {
               child: TextButton.icon(
                 onPressed: _delete,
                 style: TextButton.styleFrom(
-                  foregroundColor: BrandColors.danger,
+                  foregroundColor: AppColors.danger,
                   minimumSize: const Size(44, 48),
                 ),
                 icon: const Icon(Icons.delete_outline_rounded, size: 20),
@@ -274,7 +274,7 @@ class _DetailRow extends StatelessWidget {
             flex: 2,
             child: Text(
               label,
-              style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+              style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
           ),
           const SizedBox(width: Space.m),
@@ -285,7 +285,7 @@ class _DetailRow extends StatelessWidget {
               textAlign: TextAlign.end,
               style: text.bodyMedium?.copyWith(
                 fontWeight: has ? FontWeight.w600 : FontWeight.w400,
-                color: has ? BrandColors.white : BrandColors.muted,
+                color: has ? AppColors.ink : AppColors.muted,
                 fontFeatures: AppTheme.tabular,
               ),
             ),

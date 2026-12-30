@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/cloud/cloud_gateway.dart';
 import 'package:my_garage_hero_iq/customer/customer_models.dart';
 import 'package:my_garage_hero_iq/presentation/account/legal_links.dart';
-import 'package:my_garage_hero_iq/presentation/customer/profile_nudge.dart';
+import 'package:my_garage_hero_iq/presentation/customer/email_capture_card.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/common.dart';
 
 import 'customer_ui_support.dart';

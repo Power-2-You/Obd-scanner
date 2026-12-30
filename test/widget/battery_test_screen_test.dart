@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
+import 'package:my_garage_hero_iq/presentation/battery/battery_result_screen.dart';
 import 'package:my_garage_hero_iq/presentation/battery/battery_test_screen.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_transport.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
+
 import 'package:my_garage_hero_iq/vehicle/battery/battery_test_store.dart';
 
 import 'app_flow_test.dart' show boot, settle, shutdown;
@@ -58,7 +60,7 @@ void main() {
   SimulatedVehicle car(AppServices s) =>
       (s.connection.transport! as SimulatedTransport).device.vehicle;
 
-  testWidgets('the whole test in demo mode: guided, labelled, saved and '
+  testWidgets('the whole test guided, saved and '
       'removable', (tester) async {
     final semantics = tester.ensureSemantics();
     final s = await start(tester);
@@ -66,7 +68,6 @@ void main() {
     await openTest(tester);
 
     expect(find.text('Test your battery and charging'), findsOneWidget);
-    expect(find.textContaining('Simulated data'), findsOneWidget);
     expect(find.text('Before you start'), findsOneWidget);
     await tap(tester, 'Start test');
     expect(s.live.polling, isFalse, reason: 'paused while the test runs');
@@ -111,14 +112,12 @@ void main() {
     await tap(tester, 'See results');
     await settle(tester, steps: 8);
     expect(find.text('Battery and charging look healthy'), findsOneWidget);
-    expect(find.text('Simulated'), findsOneWidget);
-    expect(find.textContaining('Simulated data'), findsOneWidget);
     expect(find.text('Share result'), findsOneWidget);
     expect(s.live.polling, isTrue, reason: 'live data handed back');
     expect(car(s).batteryTest, isNull);
     for (final below in [
-      find.text('Starting dip'),
       find.textContaining('Nothing to do now'),
+      find.text('Starting dip'),
       find.textContaining('not a load test'),
     ]) {
       await tester.scrollUntilVisible(
@@ -134,7 +133,6 @@ void main() {
     final kept = BatteryTestStore(s.store);
     await kept.load();
     final saved = kept.latest(s.vehicles.active!.id)!;
-    expect(saved.simulated, isTrue);
     expect(saved.resting!.volts, 12.6);
     expect(saved.load, isNotNull);
 
@@ -150,12 +148,12 @@ void main() {
     expect(find.text('Earlier tests'), findsNothing, reason: 'only one');
     await tap(tester, 'Battery and charging look healthy');
     await settle(tester, steps: 8);
-    expect(find.text('Battery test'), findsOneWidget);
+    expect(find.byType(BatteryResultScreen), findsOneWidget);
     await tester.tap(find.byTooltip('Delete'));
     await settle(tester, steps: 4);
     await tester.tap(find.text('Delete'));
     await settle(tester, steps: 8);
-    expect(find.text('Battery test'), findsNothing);
+    expect(find.byType(BatteryResultScreen), findsNothing);
     expect(find.text('Last test'), findsNothing);
     expect(find.text('Battery and charging look healthy'), findsNothing);
     await kept.load();
@@ -164,20 +162,19 @@ void main() {
     await shutdown(tester, s);
   });
 
-  testWidgets('not connected: explains and offers Connect or the demo', (
-    tester,
-  ) async {
+  testWidgets('not connected: explains and offers Connect', (tester) async {
     final s = await start(tester, scenario: null);
     await openTest(tester);
     expect(find.text('Start test'), findsNothing);
-    expect(find.text('Connect My IQ'), findsOneWidget);
-    expect(find.text('Try the demo IQ'), findsOneWidget);
-    expect(find.textContaining('Connect your IQ to run the test'), findsOne);
-    expect(find.textContaining('Simulated data'), findsNothing);
+    expect(find.text('Connect scanner'), findsOneWidget);
+    expect(
+      find.textContaining('Connect your OBD2 scanner to run the test'),
+      findsOne,
+    );
 
-    await tap(tester, 'Try the demo IQ');
+    await tap(tester, 'Connect scanner');
     await settle(tester, steps: 8);
-    expect(find.text('Connect your IQ'), findsOneWidget);
+    expect(find.text('Connect your OBD2 scanner'), findsOneWidget);
     await shutdown(tester, s);
   });
 
@@ -203,7 +200,7 @@ void main() {
     expect(s.live.polling, isFalse);
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     await settle(tester, steps: 6);
-    expect(find.text('Battery & charging'), findsNothing);
+    expect(find.byType(BatteryTestScreen), findsNothing);
     expect(s.live.polling, isTrue);
     expect(car(s).batteryTest, isNull);
     await shutdown(tester, s);

@@ -56,7 +56,7 @@ class FactRow extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Icon(icon, size: 20, color: BrandColors.muted),
+            child: Icon(icon, size: 20, color: AppColors.muted),
           ),
           const SizedBox(width: Space.l),
           Expanded(
@@ -68,7 +68,7 @@ class FactRow extends StatelessWidget {
                 Text(
                   body,
                   style: t.bodyMedium?.copyWith(
-                    color: BrandColors.muted,
+                    color: AppColors.muted,
                     height: 1.4,
                   ),
                 ),
@@ -114,7 +114,7 @@ class SettingsTile extends StatelessWidget {
       minVerticalPadding: Space.m,
       leading: _textFirst(context)
           ? null
-          : Icon(icon, size: 22, color: color ?? BrandColors.muted),
+          : Icon(icon, size: 22, color: color ?? AppColors.muted),
       title: Text(
         title,
         style: TextStyle(
@@ -127,7 +127,7 @@ class SettingsTile extends StatelessWidget {
           ? null
           : Text(
               subtitle!,
-              style: const TextStyle(color: BrandColors.muted, fontSize: 13),
+              style: const TextStyle(color: AppColors.muted, fontSize: 13),
             ),
       trailing:
           trailing ??
@@ -135,7 +135,7 @@ class SettingsTile extends StatelessWidget {
               ? null
               : const Icon(
                   Icons.chevron_right_rounded,
-                  color: BrandColors.faint,
+                  color: AppColors.faint,
                 )),
       onTap: onTap == null
           ? null

@@ -25,8 +25,7 @@ class FlakyStore extends MemoryDocumentStore {
 DiagnosticReport sample(FaultScanState state) => DiagnosticReport(
   id: 'r1',
   createdAt: DateTime(2026, 1, 1, 9),
-  dataOrigin: 'live',
-  scannerName: 'IQ',
+  scannerName: 'OBDII',
   faultScan: state,
   milOn: true,
   reportedDtcCount: 3,
@@ -53,7 +52,7 @@ Future<AppServices> pumpReport(
         ChangeNotifierProvider<VehicleRepository>.value(value: s.vehicles),
       ],
       child: MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         home: ReportScreen(report: report, saved: false),
       ),
     ),

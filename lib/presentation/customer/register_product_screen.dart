@@ -23,13 +23,17 @@ class RegisterProductScreen extends StatefulWidget {
   const RegisterProductScreen({
     super.key,
     this.product,
+    this.scanner = false,
     this.source = 'profile',
   });
 
   /// Set to edit (or remove) a product that is already on the list.
   final OwnedProduct? product;
 
-  /// Where the person came from (`profile`, `moment`, `nudge`). Goes into the
+  /// Starts with the scanner chosen.
+  final bool scanner;
+
+  /// Where the person came from (`profile`, `settings`). Goes into the
   /// non-personal product.registered counter.
   final String source;
 
@@ -43,15 +47,31 @@ class RegisterProductScreen extends StatefulWidget {
     ),
   );
 
+  /// The scanner's own details: the entry already on the list to change, or a
+  /// new one with the scanner chosen.
+  static Future<void> openScanner(BuildContext context) {
+    final saved = readOptional<CustomerRepository>(context)?.products
+        .where((p) => p.productName == scannerProductName)
+        .firstOrNull;
+    return Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => RegisterProductScreen(
+          product: saved,
+          scanner: true,
+          source: 'settings',
+        ),
+      ),
+    );
+  }
+
   @override
   State<RegisterProductScreen> createState() => _RegisterProductScreenState();
 }
 
-enum _Pick { none, iq, catalogue, other }
+enum _Pick { none, scanner, catalogue, other }
 
 class _RegisterProductScreenState extends State<RegisterProductScreen> {
   static final _dateFormat = DateFormat('d MMM yyyy');
-  static final _iqInTitle = RegExp(r'\bIQ\b');
 
   final _name = TextEditingController();
   final _serial = TextEditingController();
@@ -81,7 +101,10 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
     final p = widget.product;
     final shop = readOptional<ShopController>(context);
     if (shop != null && !shop.hasProducts) shop.start();
-    if (p == null) return;
+    if (p == null) {
+      if (widget.scanner) _pick = _Pick.scanner;
+      return;
+    }
     _serial.text = p.serialNumber ?? '';
     _order.text = p.orderNumber ?? '';
     _bought = p.purchaseDate;
@@ -91,8 +114,8 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
     if (fromShop != null) {
       _pick = _Pick.catalogue;
       _catalogueProduct = fromShop;
-    } else if (p.productName == iqProductName) {
-      _pick = _Pick.iq;
+    } else if (p.productName == scannerProductName) {
+      _pick = _Pick.scanner;
     } else {
       _pick = _Pick.other;
       _name.text = p.productName;
@@ -121,7 +144,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
   }
 
   String? get _resolvedName => switch (_pick) {
-    _Pick.iq => iqProductName,
+    _Pick.scanner => scannerProductName,
     _Pick.catalogue => _catalogueProduct?.title,
     _Pick.other => _name.text.trim().isEmpty ? null : _name.text.trim(),
     _Pick.none => null,
@@ -260,7 +283,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: BrandColors.danger),
+            style: TextButton.styleFrom(foregroundColor: AppColors.danger),
             child: const Text('Remove'),
           ),
         ],
@@ -294,7 +317,6 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
   Widget _form(BuildContext context, {required bool reaches}) {
     final shop = watchOptional<ShopController>(context);
     final products = _catalogue(shop);
-    final hasIqInShop = products.any((p) => _iqInTitle.hasMatch(p.title));
     final loading = shop != null && shop.loading && products.isEmpty;
     final repo = context.watch<CustomerRepository>();
     final consent = watchOptional<ConsentRepository>(context);
@@ -319,10 +341,10 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
                       'needed. Everything else is optional.'
                 : 'Keep your purchase details on this phone. Only the '
                       'product is needed. Everything else is optional.',
-            style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+            style: text.bodyMedium?.copyWith(color: AppColors.muted),
           ),
         ),
-        const SectionHeader(title: 'Product', icon: Icons.inventory_2_outlined),
+        const SectionHeader(title: 'Product'),
         SingleChildScrollView(
           key: _productKey,
           scrollDirection: Axis.horizontal,
@@ -330,13 +352,12 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (!hasIqInShop)
-                _Tile(
-                  title: iqProductName,
-                  selected: _pick == _Pick.iq,
-                  onTap: () => _choose(_Pick.iq),
-                  child: const Center(child: MghMark(size: 52)),
-                ),
+              _Tile(
+                title: scannerProductName,
+                selected: _pick == _Pick.scanner,
+                onTap: () => _choose(_Pick.scanner),
+                child: const Center(child: ObdPort(width: 76)),
+              ),
               if (loading)
                 for (var i = 0; i < 2; i++)
                   const Padding(
@@ -367,7 +388,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
                 child: const Center(
                   child: Icon(
                     Icons.edit_outlined,
-                    color: BrandColors.muted,
+                    color: AppColors.muted,
                     size: 28,
                   ),
                 ),
@@ -401,14 +422,11 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
           InfoNote(
             text: _missing!,
             icon: Icons.info_outline,
-            color: BrandColors.caution,
+            color: AppColors.caution,
             live: true,
           ),
         ],
-        const SectionHeader(
-          title: 'Purchase details',
-          icon: Icons.receipt_long_outlined,
-        ),
+        const SectionHeader(title: 'Purchase details'),
         TextField(
           controller: _serial,
           onTapOutside: dismissKeyboard,
@@ -438,7 +456,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
               OptionChip(
                 label: s.label,
                 selected: _from == s,
-                background: BrandColors.surfaceRaised,
+                background: AppColors.surface,
                 onTap: () => setState(() => _from = _from == s ? null : s),
               ),
           ],
@@ -476,7 +494,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
           InfoNote(
             text: _problem!,
             icon: Icons.info_outline,
-            color: BrandColors.caution,
+            color: AppColors.caution,
             live: true,
           ),
         ],
@@ -497,7 +515,7 @@ class _RegisterProductScreenState extends State<RegisterProductScreen> {
             child: TextButton(
               onPressed: _busy ? null : _remove,
               style: TextButton.styleFrom(
-                foregroundColor: BrandColors.danger,
+                foregroundColor: AppColors.danger,
                 minimumSize: const Size(44, 44),
               ),
               child: const Text('Remove this product'),
@@ -564,20 +582,19 @@ class _Tile extends StatelessWidget {
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(19),
                     border: Border.all(
-                      color: selected ? BrandColors.yellow : Colors.transparent,
+                      color: selected ? AppColors.accent : Colors.transparent,
                       width: 2,
                     ),
                   ),
                   child: CustomPaint(
-                    foregroundPainter: const LitEdgePainter(
+                    foregroundPainter: const HairlinePainter(
                       borderRadius: BorderRadius.all(Radius.circular(16)),
-                      fade: 24,
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       child: DecoratedBox(
                         decoration: const BoxDecoration(
-                          gradient: Surfaces.raised,
+                          color: AppColors.surfaceRaised,
                         ),
                         child: child,
                       ),
@@ -592,7 +609,7 @@ class _Tile extends StatelessWidget {
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     height: 1.3,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    color: selected ? BrandColors.white : BrandColors.muted,
+                    color: selected ? AppColors.ink : AppColors.muted,
                   ),
                 ),
               ],
@@ -628,12 +645,12 @@ class _Confirmation extends StatelessWidget {
       title = 'Registered';
       body =
           '${outcome.name} is on file. You can change or remove it any time '
-          'in Your profile.';
+          'in Settings, under Your details.';
     } else {
       title = 'Saved';
       body =
           '${outcome.name} is saved on this phone. You can change or remove it '
-          'any time in Your profile.';
+          'any time in Settings, under Your details.';
     }
     return CustomScrollView(
       slivers: [
@@ -659,7 +676,7 @@ class _Confirmation extends StatelessWidget {
                 Text(
                   body,
                   textAlign: TextAlign.center,
-                  style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+                  style: text.bodyMedium?.copyWith(color: AppColors.muted),
                 ),
                 const Spacer(),
                 const SizedBox(height: Space.xl),

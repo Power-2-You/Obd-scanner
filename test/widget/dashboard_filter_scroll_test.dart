@@ -7,9 +7,11 @@ import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/obd/metric_catalog.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/dashboard_screen.dart';
 import 'package:my_garage_hero_iq/presentation/widgets/design_system.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 import 'app_flow_test.dart' show boot, settle, shutdown;
+import 'live_tab_support.dart';
 
 /// Tapping a reading filter must not drag the dashboard about: when the
 /// chips sit mid-page the page stays put, and when they are pinned over the
@@ -22,6 +24,7 @@ void main() {
     await s.settings.acknowledgeLiveDataSafety();
     await settle(tester, steps: 4);
     unawaited(s.connection.connectSimulated(SimulationScenario.healthyDriving));
+    await openLiveData(tester);
     await settle(tester, steps: 40);
     expect(s.connection.isReady, isTrue);
     return s;

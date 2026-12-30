@@ -68,7 +68,7 @@ class LegalLink extends StatelessWidget {
           LegalLinks.open(uri);
         },
         style: TextButton.styleFrom(
-          foregroundColor: BrandColors.lightGrey,
+          foregroundColor: AppColors.body,
           minimumSize: const Size(44, 44),
           padding: const EdgeInsets.symmetric(horizontal: Space.s),
           // From the theme, so the link uses the app's typeface.
@@ -82,7 +82,7 @@ class LegalLink extends StatelessWidget {
         icon: const Icon(
           Icons.north_east_rounded,
           size: 14,
-          color: BrandColors.muted,
+          color: AppColors.muted,
         ),
         label: Text(label),
       ),

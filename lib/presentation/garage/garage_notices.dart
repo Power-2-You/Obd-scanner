@@ -282,7 +282,7 @@ class SavedDataNotice extends StatelessWidget {
 Widget _quiet(String label, VoidCallback onPressed) => TextButton(
   onPressed: onPressed,
   style: TextButton.styleFrom(
-    foregroundColor: BrandColors.muted,
+    foregroundColor: AppColors.muted,
     minimumSize: const Size(44, 44),
   ),
   child: Text(label),
@@ -321,15 +321,7 @@ class _NoticeCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ExcludeSemantics(
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: Surfaces.raised,
-                  ),
-                  child: Icon(icon, size: 20, color: BrandColors.lightGrey),
-                ),
+                child: Icon(icon, size: 22, color: AppColors.muted),
               ),
               const SizedBox(width: Space.m),
               Expanded(

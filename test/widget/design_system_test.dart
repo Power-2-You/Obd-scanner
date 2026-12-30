@@ -18,7 +18,7 @@ import 'app_flow_test.dart' show NoRadioGateway;
 /// the smallest phone.
 void main() {
   // One theme for every test: a new ThemeData would animate the change.
-  final theme = AppTheme.dark();
+  final theme = AppTheme.light();
 
   Future<void> show(
     WidgetTester tester,
@@ -64,26 +64,33 @@ void main() {
   group('theme', () {
     test('muted text stays above 4.5:1 on every surface tone', () {
       for (final bg in [
-        BrandColors.charcoal,
-        BrandColors.cardTop,
-        BrandColors.cardBottom,
-        BrandColors.raisedTop,
-        BrandColors.raisedBottom,
-        BrandColors.emphasisTop,
-        BrandColors.emphasisBottom,
-        BrandColors.sheet,
-        BrandColors.surfaceHigh,
+        AppColors.canvas,
+        AppColors.surface,
+        AppColors.surfaceRaised,
+        AppColors.surfaceHigh,
       ]) {
         expect(
-          contrast(BrandColors.muted, bg),
+          contrast(AppColors.muted, bg),
           greaterThanOrEqualTo(4.5),
           reason: 'muted on $bg',
         );
       }
       expect(
-        contrast(BrandColors.charcoal, BrandColors.yellow),
+        contrast(AppColors.onAccent, AppColors.accent),
         greaterThanOrEqualTo(4.5),
       );
+      // A status is words in its own colour, so it has to be readable too.
+      for (final status in [
+        AppColors.success,
+        AppColors.caution,
+        AppColors.danger,
+      ]) {
+        expect(
+          contrast(status, AppColors.surface),
+          greaterThanOrEqualTo(4.5),
+          reason: '$status on white',
+        );
+      }
     });
 
     test('text roles derive from the theme text styles', () {
@@ -93,34 +100,33 @@ void main() {
       expect(n.fontSize, 28);
       expect(n.fontFeatures, AppTheme.tabular);
       expect(n.letterSpacing, lessThan(0));
-      expect(t.unit(14).color, BrandColors.muted);
+      expect(t.unit(14).color, AppColors.muted);
       expect(t.labelMedium!.fontSize, 13);
       expect(t.titleSmall!.fontWeight, FontWeight.w600);
     });
 
-    test('radii and lit-edge surfaces are tokens', () {
+    test('radii and hairline surfaces are tokens', () {
       expect(AppTheme.radius, Radii.card);
       expect(AppTheme.radiusControl, Radii.control);
-      expect(theme.bottomSheetTheme.shape, isA<LitEdgeBorder>());
-      expect(theme.dialogTheme.shape, isA<LitEdgeBorder>());
-      expect(theme.snackBarTheme.shape, isA<LitEdgeBorder>());
-      expect(theme.popupMenuTheme.shape, isA<LitEdgeBorder>());
+      for (final shape in [
+        theme.bottomSheetTheme.shape,
+        theme.dialogTheme.shape,
+        theme.snackBarTheme.shape,
+        theme.popupMenuTheme.shape,
+      ]) {
+        expect(shape, isA<RoundedRectangleBorder>());
+      }
     });
 
-    test('LitEdgeBorder scales, lerps and copies', () {
-      const a = LitEdgeBorder(
-        borderRadius: BorderRadius.all(Radius.circular(10)),
-      );
-      final b = a.copyWith(edge: BrandColors.litEdgeGold);
-      expect(b.edge, BrandColors.litEdgeGold);
-      expect(a.scale(2), isA<LitEdgeBorder>());
-      final mid = a.lerpTo(b, 0.5)! as LitEdgeBorder;
-      expect(mid.edge, Color.lerp(a.edge, b.edge, 0.5));
+    test('a hairline repaints only when it changes', () {
+      const r = BorderRadius.all(Radius.circular(10));
+      const a = HairlinePainter(borderRadius: r);
+      expect(a.shouldRepaint(const HairlinePainter(borderRadius: r)), isFalse);
       expect(
-        a,
-        const LitEdgeBorder(
-          borderRadius: BorderRadius.all(Radius.circular(10)),
+        a.shouldRepaint(
+          const HairlinePainter(borderRadius: r, color: AppColors.ink),
         ),
+        isTrue,
       );
     });
   });
@@ -150,8 +156,8 @@ void main() {
       final edges = tester
           .widgetList<CustomPaint>(find.byType(CustomPaint))
           .map((p) => p.foregroundPainter)
-          .whereType<LitEdgePainter>();
-      expect(edges.map((p) => p.color), contains(BrandColors.litEdgeGold));
+          .whereType<HairlinePainter>();
+      expect(edges.map((p) => p.color), contains(AppColors.hairline));
     });
 
     testWidgets('presses scale, or dim under Reduce Motion', (tester) async {
@@ -242,14 +248,14 @@ void main() {
     });
   });
 
-  group('MetricTile', () {
+  group('MetricRow', () {
     testWidgets('reads "label, value unit, status"', (tester) async {
       final handle = tester.ensureSemantics();
       await show(
         tester,
         const SizedBox(
           height: 112,
-          child: MetricTile(
+          child: MetricRow(
             label: 'Oil temp',
             unit: '°C',
             value: 124,
@@ -271,16 +277,13 @@ void main() {
       final handle = tester.ensureSemantics();
       await show(
         tester,
-        const SizedBox(
-          height: 112,
-          child: MetricTile(
-            label: 'Fuel use',
-            unit: 'L/100 km',
-            value: 8.4,
-            decimals: 1,
-            calculated: true,
-            history: [9, 8.8, 8.4],
-          ),
+        const MetricRow(
+          label: 'Fuel use',
+          unit: 'L/100 km',
+          value: 8.4,
+          decimals: 1,
+          calculated: true,
+          history: [9, 8.8, 8.4],
         ),
       );
       expect(find.text('≈ calc'), findsOneWidget);
@@ -296,14 +299,11 @@ void main() {
       final handle = tester.ensureSemantics();
       await show(
         tester,
-        const SizedBox(
-          height: 112,
-          child: MetricTile(
-            label: 'Throttle',
-            unit: '%',
-            statusText: 'Out of date',
-            history: [12, 14, 13],
-          ),
+        const MetricRow(
+          label: 'Throttle',
+          unit: '%',
+          statusText: 'Out of date',
+          history: [12, 14, 13],
         ),
       );
       expect(find.text('Out of date'), findsOneWidget);
@@ -312,52 +312,51 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('legacy accent still tints and is spoken', (tester) async {
+    testWidgets('a status is said and shown in words, not only colour', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       var taps = 0;
       await show(
         tester,
-        SizedBox(
-          height: 112,
-          child: MetricTile(
-            icon: Icons.warning_rounded,
-            label: 'Check engine',
-            unit: 'codes',
-            value: 3,
-            accent: BrandColors.danger,
-            onTap: () => taps++,
-          ),
+        MetricRow(
+          label: 'Coolant',
+          unit: '°C',
+          value: 118,
+          status: MetricStatus.alert,
+          statusLabel: 'running hot',
+          onTap: () => taps++,
         ),
       );
       final node = tester.getSemantics(
-        find.bySemanticsLabel('Check engine, 3 codes, alert'),
+        find.bySemanticsLabel('Coolant, 118 °C, running hot'),
       );
       expect(node, isSemantics(isButton: true, hasTapAction: true));
-      await tester.tap(find.text('Check engine'));
+      expect(find.text('Running hot'), findsOneWidget);
+      expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
+      expect(tester.getSize(find.byType(MetricRow)).height, greaterThan(44));
+      await tester.tap(find.text('Coolant'));
       expect(taps, 1);
+      handle.dispose();
+    });
+
+    testWidgets('a reading in words is shown in words', (tester) async {
+      final handle = tester.ensureSemantics();
+      await show(tester, const MetricRow(label: 'Fuel type', text: 'Petrol'));
+      expect(find.text('Petrol'), findsOneWidget);
+      expect(find.bySemanticsLabel('Fuel type, Petrol'), findsOne);
       handle.dispose();
     });
 
     testWidgets('shows each reading as it arrives – no counting up', (
       tester,
     ) async {
-      Widget tile(double v) => SizedBox(
-        height: 112,
-        child: MetricTile(label: 'Coolant', unit: '°C', value: v),
-      );
+      Widget tile(double v) =>
+          MetricRow(label: 'Coolant', unit: '°C', value: v);
       await show(tester, tile(38));
       expect(find.text('38'), findsOneWidget);
       await show(tester, tile(45));
       expect(find.text('45'), findsOneWidget);
-    });
-
-    testWidgets('works without a fixed height (in a list)', (tester) async {
-      await show(
-        tester,
-        const MetricTile(label: 'Battery', unit: 'V', value: 12.6, decimals: 1),
-      );
-      expect(tester.takeException(), isNull);
-      expect(find.text('12.6'), findsOneWidget);
     });
   });
 
@@ -498,7 +497,7 @@ void main() {
         tester,
         const Row(
           children: [
-            ScoreRing(value: 92, color: BrandColors.success),
+            ScoreRing(value: 92, color: AppColors.success),
             ScoreRing(value: 5, max: 6, segments: 6),
             ScoreRing(value: null),
           ],
@@ -637,16 +636,6 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('simulated banner is slim but says so in full', (tester) async {
-      final handle = tester.ensureSemantics();
-      // Wide enough for the square test font to fit one line.
-      await show(tester, const SimulatedBanner(), size: const Size(900, 600));
-      expect(find.textContaining('Simulated data'), findsOneWidget);
-      expect(find.bySemanticsLabel(SimulatedBanner.spokenText), findsOne);
-      expect(tester.getSize(find.byType(SimulatedBanner)).height, lessThan(48));
-      handle.dispose();
-    });
-
     testWidgets('empty state has a heading and its action', (tester) async {
       final handle = tester.ensureSemantics();
       await show(
@@ -654,7 +643,7 @@ void main() {
         EmptyState(
           icon: Icons.history_rounded,
           title: 'No trips yet',
-          message: 'Drive with the IQ connected.',
+          message: 'Drive with the scanner connected.',
           action: FilledButton(onPressed: () {}, child: const Text('Connect')),
         ),
       );
@@ -665,29 +654,21 @@ void main() {
       expect(find.text('Connect'), findsOneWidget);
       handle.dispose();
     });
-
-    testWidgets('glass blurs only when asked', (tester) async {
-      await show(tester, const GlassPanel(child: Text('Glass')));
-      expect(find.byType(BackdropFilter), findsOneWidget);
-      await show(tester, const GlassPanel(blur: 0, child: Text('Glass')));
-      expect(find.byType(BackdropFilter), findsNothing);
-    });
   });
 
-  group('FloatingNavBar', () {
-    Widget bar(int index, ValueChanged<int> onSelect) => FloatingNavBar(
+  group('AppTabBar', () {
+    Widget bar(int index, ValueChanged<int> onSelect) => AppTabBar(
       index: index,
       onSelect: onSelect,
       items: const [
-        NavItem('Dashboard', Icons.speed_outlined, Icons.speed),
+        NavItem('Scan', Icons.cable_outlined, Icons.cable),
         NavItem(
-          'Faults',
-          Icons.warning_amber_outlined,
-          Icons.warning,
+          'Codes',
+          Icons.error_outline_rounded,
+          Icons.error_rounded,
           badge: true,
         ),
-        NavItem('AI Mechanic', Icons.auto_awesome_outlined, Icons.auto_awesome),
-        NavItem('Shop', Icons.storefront_outlined, Icons.storefront_rounded),
+        NavItem('Live data', Icons.speed_outlined, Icons.speed),
         NavItem('Garage', Icons.garage_outlined, Icons.garage),
       ],
     );
@@ -702,44 +683,31 @@ void main() {
         bottomBar: bar(0, (i) => tapped = i),
       );
       expect(
-        tester.getSemantics(find.bySemanticsLabel('Dashboard')),
+        tester.getSemantics(find.bySemanticsLabel('Scan')),
         isSemantics(isButton: true, isSelected: true),
       );
       expect(
-        tester.getSemantics(find.bySemanticsLabel('Faults')),
+        tester.getSemantics(find.bySemanticsLabel('Codes')),
         isSemantics(isSelected: false, value: 'Needs attention'),
       );
       await tester.tap(find.text('Garage'));
-      expect(tapped, 4);
+      expect(tapped, 3);
       handle.dispose();
     });
 
-    testWidgets('the gold pill glides, or jumps under Reduce Motion', (
-      tester,
-    ) async {
-      await show(tester, const SizedBox(), bottomBar: bar(1, (_) {}));
-      expect(
-        tester
-            .widget<AnimatedPositioned>(find.byType(AnimatedPositioned))
-            .duration,
-        Motion.base,
-      );
-      await show(
-        tester,
-        const SizedBox(),
-        bottomBar: bar(1, (_) {}),
-        reduceMotion: true,
-      );
-      expect(
-        tester
-            .widget<AnimatedPositioned>(find.byType(AnimatedPositioned))
-            .duration,
-        Duration.zero,
-      );
+    testWidgets('the active tab is told apart by its icon and weight, not '
+        'colour alone', (tester) async {
+      await show(tester, const SizedBox(), bottomBar: bar(2, (_) {}));
+      expect(find.byIcon(Icons.speed), findsOneWidget);
+      expect(find.byIcon(Icons.speed_outlined), findsNothing);
+      expect(find.byIcon(Icons.garage_outlined), findsOneWidget);
+      FontWeight? weight(String l) =>
+          tester.widget<Text>(find.text(l)).style?.fontWeight;
+      expect(weight('Live data'), isNot(weight('Garage')));
     });
   });
 
-  group('HealthCard', () {
+  group('HealthRow', () {
     testWidgets('score, how it was worked out, and the details sheet', (
       tester,
     ) async {
@@ -754,9 +722,12 @@ void main() {
           batteryV: 14.1,
         ),
       );
-      await show(tester, HealthCard(health: health));
-      expect(find.text('Looking healthy'), findsOneWidget);
-      expect(find.text('Calculated from 3 live checks'), findsOneWidget);
+      await show(tester, HealthRow(health: health));
+      expect(find.text('100 / 100'), findsOneWidget);
+      expect(
+        find.text('Looking healthy. Worked out from 3 live checks.'),
+        findsOneWidget,
+      );
       expect(
         find.bySemanticsLabel(
           RegExp(
@@ -766,10 +737,10 @@ void main() {
         ),
         findsOne,
       );
-      await tester.tap(find.text('Looking healthy'));
+      await tester.tap(find.text('Vehicle health'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text('Score 100/100 from 3 checks.'), findsOneWidget);
+      expect(find.text('Score 100 out of 100, from 3 checks.'), findsOneWidget);
       handle.dispose();
     });
   });
@@ -849,7 +820,7 @@ void main() {
           alignment: Alignment.centerLeft,
           child: Pill(
             'Check-engine light on',
-            color: BrandColors.danger,
+            color: AppColors.danger,
             icon: Icons.error_outline_rounded,
           ),
         ),
@@ -873,21 +844,20 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('estimated tiles say so, and say "estimated"', (tester) async {
+    testWidgets('estimated readings say so, and say "estimated"', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await show(
         tester,
-        const SizedBox(
-          height: 112,
-          child: MetricTile(
-            label: 'Fuel flow',
-            unit: 'L/h',
-            value: 3.1,
-            decimals: 1,
-            calculated: true,
-            estimated: true,
-            history: [2.9, 3.0, 3.1],
-          ),
+        const MetricRow(
+          label: 'Fuel flow',
+          unit: 'L/h',
+          value: 3.1,
+          decimals: 1,
+          calculated: true,
+          estimated: true,
+          history: [2.9, 3.0, 3.1],
         ),
       );
       expect(find.text('≈ est.'), findsOneWidget);
@@ -1035,7 +1005,7 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('the health card puts its ring above the words at 200% text', (
+    testWidgets('the health line puts its score under the title at 200% text', (
       tester,
     ) async {
       final health = HealthScore.compute(
@@ -1048,16 +1018,19 @@ void main() {
           batteryV: 12.9,
         ),
       );
-      await show(tester, HealthCard(health: health), text: 2, size: small);
+      await show(tester, HealthRow(health: health), text: 2, size: small);
       expect(tester.takeException(), isNull);
-      final ring = tester.getRect(find.byType(ScoreRing));
+      final figure = find.textContaining('/ 100');
+      final score = tester.getRect(figure);
       final heading = tester.getRect(find.text('Vehicle health'));
-      expect(heading.top, greaterThanOrEqualTo(ring.bottom));
-      expect(heading.left, ring.left);
+      expect(score.top, greaterThanOrEqualTo(heading.bottom));
+      expect(score.left, heading.left);
+      // What needs a look is named, not left behind the tap.
+      expect(find.textContaining('Check-engine light is on'), findsOneWidget);
       // Every word is shown: nothing is cut to two lines.
       for (final p in tester.renderObjectList<RenderParagraph>(
         find.descendant(
-          of: find.byType(HealthCard),
+          of: find.byType(HealthRow),
           matching: find.byType(RichText),
         ),
       )) {
@@ -1065,10 +1038,10 @@ void main() {
       }
 
       // Beside the words at standard text.
-      await show(tester, HealthCard(health: health));
+      await show(tester, HealthRow(health: health));
       expect(
-        tester.getRect(find.text('Vehicle health')).left,
-        greaterThan(tester.getRect(find.byType(ScoreRing)).right),
+        tester.getRect(figure).left,
+        greaterThan(tester.getRect(find.text('Vehicle health')).right),
       );
     });
 
@@ -1106,26 +1079,9 @@ void main() {
   });
 
   group('motion', () {
-    testWidgets('live dots and the backdrop hold still under Reduce Motion', (
-      tester,
-    ) async {
+    testWidgets('live dots hold still under Reduce Motion', (tester) async {
       await show(tester, const LiveDot(), reduceMotion: true);
       await tester.pump(const Duration(seconds: 1));
-      expect(tester.hasRunningAnimations, isFalse);
-
-      await show(
-        tester,
-        const SizedBox(
-          height: 200,
-          child: MghBackdrop(intensity: 1.5, child: SizedBox()),
-        ),
-        reduceMotion: true,
-      );
-      expect(tester.hasRunningAnimations, isFalse);
-      await show(
-        tester,
-        const SizedBox(height: 200, child: MghBackdrop(child: SizedBox())),
-      );
       expect(tester.hasRunningAnimations, isFalse);
     });
   });
@@ -1150,21 +1106,19 @@ void main() {
         size: const Size(320, 568),
         text: 2,
         reduceMotion: reduceMotion,
-        bottomBar: FloatingNavBar(
+        bottomBar: AppTabBar(
           index: 2,
           onSelect: (_) {},
           items: const [
-            NavItem('Dashboard', Icons.speed_outlined, Icons.speed),
-            NavItem('Faults', Icons.warning_amber_outlined, Icons.warning),
-            NavItem('AI Mechanic', Icons.auto_awesome, Icons.auto_awesome),
-            NavItem('Shop', Icons.storefront_outlined, Icons.storefront),
+            NavItem('Scan', Icons.cable_outlined, Icons.cable),
+            NavItem('Codes', Icons.error_outline, Icons.error, badge: true),
+            NavItem('Live data', Icons.speed_outlined, Icons.speed),
             NavItem('Garage', Icons.garage_outlined, Icons.garage),
           ],
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SimulatedBanner(),
             const SectionHeader(
               title: 'Engine & electrical',
               icon: Icons.bolt_rounded,
@@ -1197,49 +1151,42 @@ void main() {
               ),
             ),
             const SizedBox(height: Space.m),
-            GridView(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                mainAxisSpacing: Space.m,
-                crossAxisSpacing: Space.m,
-                mainAxisExtent: 112 * 2,
-              ),
-              children: const [
-                MetricTile(
-                  label: 'Coolant temperature',
-                  unit: '°C',
-                  value: 92,
-                  categoryIcon: Icons.thermostat_rounded,
-                  scale: ReadingScale(
-                    min: -40,
-                    max: 130,
-                    typical: TypicalBand(80, 105),
+            const MghCard(
+              padding: EdgeInsets.zero,
+              child: Column(
+                children: [
+                  MetricRow(
+                    label: 'Coolant temperature',
+                    unit: '°C',
+                    value: 92,
+                    scale: ReadingScale(
+                      min: -40,
+                      max: 130,
+                      typical: TypicalBand(80, 105),
+                    ),
                   ),
-                ),
-                MetricTile(
-                  label: 'Fuel use',
-                  unit: 'L/100 km',
-                  value: 18.4,
-                  decimals: 1,
-                  calculated: true,
-                  status: MetricStatus.caution,
-                  history: [9, 12, 18.4],
-                ),
-                MetricTile(
-                  label: 'Intake air',
-                  unit: '°C',
-                  statusText: 'Not supported by vehicle',
-                ),
-                MetricTile(
-                  icon: Icons.warning_rounded,
-                  label: 'Check engine',
-                  unit: 'codes',
-                  value: 3,
-                  accent: BrandColors.danger,
-                ),
-              ],
+                  MetricRow(
+                    label: 'Fuel use',
+                    unit: 'L/100 km',
+                    value: 18.4,
+                    decimals: 1,
+                    calculated: true,
+                    status: MetricStatus.caution,
+                    history: [9, 12, 18.4],
+                  ),
+                  MetricRow(
+                    label: 'Intake air',
+                    unit: '°C',
+                    statusText: 'Not supported by vehicle',
+                  ),
+                  CheckRow(
+                    title: 'Emissions self-tests',
+                    value: '5 of 8',
+                    detail: 'Not finished yet: Catalytic converter',
+                    onTap: _noop,
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: Space.m),
             MghCard(
@@ -1263,7 +1210,7 @@ void main() {
               spacing: Space.s,
               runSpacing: Space.s,
               children: [
-                ScoreRing(value: 92, color: BrandColors.success),
+                ScoreRing(value: 92, color: AppColors.success),
                 ScoreRing(value: 5, max: 6, segments: 6, caption: 'ready'),
                 StatChip(
                   icon: Icons.battery_charging_full_rounded,
@@ -1301,7 +1248,7 @@ void main() {
                 ],
               ),
             ),
-            HealthCard(
+            HealthRow(
               health: HealthScore.compute(
                 const HealthInputs(
                   milOn: true,
@@ -1316,9 +1263,9 @@ void main() {
             const EmptyState(
               icon: Icons.history_rounded,
               title: 'No trips yet',
-              message: 'Drive with the IQ connected and trips appear here.',
+              message:
+                  'Drive with the scanner connected and trips appear here.',
             ),
-            const GlassPanel(child: Text('Floating')),
           ],
         ),
       );

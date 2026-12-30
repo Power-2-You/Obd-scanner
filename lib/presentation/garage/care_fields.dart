@@ -58,7 +58,7 @@ class CareSheetBody extends StatelessWidget {
               padding: inset.copyWith(top: Space.s),
               child: Text(
                 intro!,
-                style: text.bodyMedium?.copyWith(color: BrandColors.muted),
+                style: text.bodyMedium?.copyWith(color: AppColors.muted),
               ),
             ),
           const SizedBox(height: Space.l),
@@ -82,7 +82,7 @@ class SheetLabel extends StatelessWidget {
       child: Text(
         text,
         style: Theme.of(context).textTheme.titleSmall
-            ?.copyWith(color: BrandColors.muted),
+            ?.copyWith(color: AppColors.muted),
       ),
     ),
   );
@@ -157,7 +157,7 @@ class CareDateField extends StatelessWidget {
               child: Text(
                 shown,
                 style: text.bodyLarge?.copyWith(
-                  color: v == null ? BrandColors.muted : BrandColors.white,
+                  color: v == null ? AppColors.muted : AppColors.ink,
                 ),
               ),
             ),
@@ -170,7 +170,7 @@ class CareDateField extends StatelessWidget {
                 tooltip: 'Clear $label',
                 onPressed: () => onChanged(null),
                 icon: const Icon(Icons.close_rounded, size: 18),
-                color: BrandColors.muted,
+                color: AppColors.muted,
               ),
             ),
         ],
@@ -229,7 +229,7 @@ class CareNumberField extends StatelessWidget {
       onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
       onChanged: onChanged,
       style: const TextStyle(
-        color: BrandColors.white,
+        color: AppColors.ink,
         fontFeatures: AppTheme.tabular,
       ),
       decoration: InputDecoration(
@@ -288,12 +288,12 @@ class ServiceTypeField extends StatelessWidget {
           ),
           child: Row(
             children: [
-              Icon(serviceIcon(value), size: 20, color: BrandColors.lightGrey),
+              Icon(serviceIcon(value), size: 20, color: AppColors.body),
               const SizedBox(width: Space.m),
               Expanded(
                 child: Text(
                   value.label,
-                  style: text.bodyLarge?.copyWith(color: BrandColors.white),
+                  style: text.bodyLarge?.copyWith(color: AppColors.ink),
                 ),
               ),
             ],
@@ -367,7 +367,7 @@ class _TypeOption extends StatelessWidget {
               ),
               if (selected) ...[
                 const SizedBox(width: Space.s),
-                const Icon(Icons.check_rounded, color: BrandColors.yellow),
+                const Icon(Icons.check_rounded, color: AppColors.accent),
               ],
             ],
           ),
@@ -387,7 +387,7 @@ class SaveError extends StatelessWidget {
     child: InfoNote(
       live: true,
       icon: Icons.error_outline_rounded,
-      color: BrandColors.danger,
+      color: AppColors.danger,
       text: 'Could not save on this phone. Please try again.',
     ),
   );

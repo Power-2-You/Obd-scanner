@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/config/app_config.dart';
 import '../../vehicle/care/vehicle_care_repository.dart';
 import '../../vehicle/vehicle.dart';
 import '../widgets/design_system.dart';
@@ -16,7 +15,7 @@ import 'service_timeline.dart';
 import 'tyre_pressure_sheet.dart';
 
 /// The top of a vehicle's page: its name, the odometer (the number that
-/// leads), and the page's one gold action, "Log a service".
+/// leads), and the page's main action, "Log a service".
 class VehicleHeaderCard extends StatelessWidget {
   const VehicleHeaderCard({
     super.key,
@@ -36,7 +35,7 @@ class VehicleHeaderCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     // At large text the pill drops under the name instead of squeezing it.
     final pillBelow = MediaQuery.textScalerOf(context).scale(10) > 13;
-    const pill = Pill('Active', color: BrandColors.yellow);
+    const pill = Pill('Active', color: AppColors.success);
     return MghCard(
       tone: CardTone.emphasis,
       child: Column(
@@ -62,7 +61,7 @@ class VehicleHeaderCard extends StatelessWidget {
                         child: Text(
                           vehicle.subtitle,
                           style: text.bodyMedium?.copyWith(
-                            color: BrandColors.muted,
+                            color: AppColors.muted,
                           ),
                         ),
                       ),
@@ -95,11 +94,7 @@ class VehicleHeaderCard extends StatelessWidget {
           const SizedBox(height: Space.m),
           if (active)
             Text(
-              // Without the AI proxy the tab is the built-in mechanic guide.
-              AppConfig.aiConfigured
-                  ? 'Used for reports, battery tests and AI mechanic '
-                        'questions.'
-                  : 'Used for reports, battery tests and the mechanic guide.',
+              'Used for scans, reports and battery tests.',
               textAlign: TextAlign.center,
               style: text.bodySmall,
             )
@@ -182,7 +177,7 @@ class OdometerReadout extends StatelessWidget {
                       Text(
                         'Not added',
                         style: text.titleLarge?.copyWith(
-                          color: BrandColors.muted,
+                          color: AppColors.muted,
                         ),
                       )
                     else
@@ -216,13 +211,13 @@ class OdometerReadout extends StatelessWidget {
                         if (old && !large)
                           const Pill(
                             'May be out of date',
-                            color: BrandColors.caution,
+                            color: AppColors.caution,
                           )
                         else if (old)
                           Text(
                             'May be out of date',
                             style: text.bodySmall?.copyWith(
-                              color: BrandColors.caution,
+                              color: AppColors.caution,
                             ),
                           ),
                       ],
@@ -234,7 +229,7 @@ class OdometerReadout extends StatelessWidget {
               Icon(
                 km == null ? Icons.add_rounded : Icons.edit_outlined,
                 size: 20,
-                color: BrandColors.muted,
+                color: AppColors.muted,
               ),
             ],
           ),
@@ -268,8 +263,6 @@ class UpNextSection extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _IconWell(Icons.event_repeat_rounded),
-                const SizedBox(width: Space.m),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -341,7 +334,7 @@ class UpNextSection extends StatelessWidget {
 }
 
 /// The placard's recommended pressures in psi and kPa, when they were last
-/// checked, and a pointer to the IQ's inflator.
+/// checked, and a way to log a check.
 class TyrePressureSection extends StatelessWidget {
   const TyrePressureSection({super.key, required this.vehicle});
   final Vehicle vehicle;
@@ -388,15 +381,9 @@ class TyrePressureSection extends StatelessWidget {
                     const SizedBox(height: Space.m),
                     Text(
                       'Recommended cold pressures, from the placard on the '
-                      'driver’s door jamb.',
+                      'driver’s door jamb. Check them before you’ve driven '
+                      'far.',
                       style: text.bodySmall,
-                    ),
-                    const SizedBox(height: Space.l),
-                    const InfoNote(
-                      icon: Icons.tire_repair_rounded,
-                      text:
-                          'Your IQ can inflate to these. Check the tyres '
-                          'cold – before you’ve driven far.',
                     ),
                     const Divider(height: Space.xl),
                     // One line normally; the action wraps under at large
@@ -429,13 +416,10 @@ class TyrePressureSection extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const _IconWell(Icons.tire_repair_rounded),
-                        const SizedBox(width: Space.m),
                         Expanded(
                           child: Text(
                             'Add the pressures from the placard inside the '
-                            'driver’s door, so they’re here when you top up '
-                            'with your IQ.',
+                            'driver’s door, so they’re here when you top up.',
                             style: text.bodyMedium,
                           ),
                         ),
@@ -477,7 +461,7 @@ class _Pressure extends StatelessWidget {
           if (v == null)
             Text(
               'Not added',
-              style: text.titleMedium?.copyWith(color: BrandColors.muted),
+              style: text.titleMedium?.copyWith(color: AppColors.muted),
             )
           else ...[
             FittedBox(
@@ -553,8 +537,6 @@ class _ServiceHistorySectionState extends State<ServiceHistorySection> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _IconWell(Icons.history_rounded),
-                const SizedBox(width: Space.m),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -622,23 +604,4 @@ class _ServiceHistorySectionState extends State<ServiceHistorySection> {
       ],
     );
   }
-}
-
-/// A quiet round icon well that leads a prompt.
-class _IconWell extends StatelessWidget {
-  const _IconWell(this.icon);
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: 40,
-      height: 40,
-      decoration: const BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: Surfaces.raised,
-      ),
-      child: Icon(icon, size: 20, color: BrandColors.lightGrey),
-    ),
-  );
 }

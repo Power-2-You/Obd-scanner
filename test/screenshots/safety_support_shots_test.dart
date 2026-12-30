@@ -8,9 +8,11 @@ import 'package:my_garage_hero_iq/presentation/dashboard/dashboard_screen.dart';
 import 'package:my_garage_hero_iq/presentation/dashboard/trip_card.dart';
 import 'package:my_garage_hero_iq/presentation/developer/developer_screen.dart';
 import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 import '../widget/app_flow_test.dart' show boot, settle, shutdown;
+import '../widget/live_tab_support.dart';
 import 'screenshot_support.dart';
 
 /// Renders the live dashboard's "only when parked" notices and the scanner
@@ -37,6 +39,7 @@ void main() {
     await s.vehicles.add(make: 'Toyota', model: 'Corolla', year: 2015);
     await settle(tester, steps: 4);
     unawaited(s.connection.connectSimulated(scenario));
+    await openLiveData(tester);
     await settle(tester, steps: 30);
     return s;
   }
@@ -68,6 +71,7 @@ void main() {
     dashboardScroll(tester).jumpTo(0);
     await settle(tester, steps: 4);
     await tester.ensureVisible(find.text('Got it'));
+    await settle(tester, steps: 2);
     await tester.tap(find.text('Got it'));
     await settle(tester, steps: 8);
     dashboardScroll(tester).jumpTo(0);
@@ -119,11 +123,9 @@ void main() {
       scenario: SimulationScenario.checkEngine,
     );
     unawaited(
-      Navigator.of(tester.element(find.byType(HomeShell))).push(
-        MaterialPageRoute<void>(
-          builder: (_) => const DeveloperScreen(developerTools: false),
-        ),
-      ),
+      Navigator.of(
+        tester.element(find.byType(HomeShell)),
+      ).push(MaterialPageRoute<void>(builder: (_) => const DeveloperScreen())),
     );
     await settle(tester, steps: 10);
     await captureScreen(tester, 'support-status$suffix');

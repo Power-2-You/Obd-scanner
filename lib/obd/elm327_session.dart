@@ -148,15 +148,27 @@ class DtcReadResult {
   bool get answered => respondingModules.isNotEmpty;
 }
 
+/// What the vehicle said to a request to clear its codes. A refusal is
+/// thrown instead; see [Elm327Session.clearDtcs].
+enum ClearDtcsReply {
+  /// At least one module confirmed (positive response 44).
+  accepted,
+
+  /// No usable answer. The codes may or may not have been cleared, so read
+  /// them again before saying either.
+  unconfirmed,
+}
+
 /// Drives an ELM327-compatible interpreter through identification,
-/// initialisation and read-only OBD-II requests.
+/// initialisation and OBD-II requests.
 ///
 /// Guarantees:
 ///  * Nothing except `ATZ` (and, for unbranded banners, `ATI` / `ATE0`) is
 ///    sent until the device identifies itself as, or behaves as, an
 ///    ELM327-compatible interpreter.
 ///  * No OBD request is sent until initialisation has completed.
-///  * Only read-only services are used (see CommandPolicy).
+///  * Every service used is read-only (see CommandPolicy) except
+///    [clearDtcs], which runs only when it is called.
 class Elm327Session {
   Elm327Session({required this.channel, required this.log});
 
@@ -204,7 +216,7 @@ class Elm327Session {
     return id;
   }
 
-  /// The supplier document for the IQ's OBD module ("OBD 产品通信协议") lists
+  /// The supplier document for the scanner's OBD module ("OBD 产品通信协议") lists
   /// the ELM327 AT command set but not the module's version string, and
   /// unbranded modules often print something other than "ELM327". When the
   /// ATZ banner is not a known brand, confirm ELM327 behaviour instead:
@@ -806,6 +818,81 @@ class Elm327Session {
       respondingModules: modules,
       problems: problems,
       rawStatus: reply.status,
+    );
+  }
+
+  /// Asks the vehicle to clear its codes (mode 04). This also erases the
+  /// freeze frame, turns the check-engine light off and resets the emissions
+  /// self-tests. Permanent codes stay.
+  ///
+  /// Sent once and never repeated. Throws [ObdException] when every module
+  /// that answered turned it down ([ObdFailure.conditionsNotCorrect] or
+  /// [ObdFailure.rejected]) or the scanner doesn't know the request
+  /// ([ObdFailure.unsupported]), and [TransportException] when the link
+  /// fails. When only some modules agree this is [ClearDtcsReply.accepted]:
+  /// reading the codes again shows what is left.
+  Future<ClearDtcsReply> clearDtcs() async {
+    _requireReady();
+    final ElmReply reply;
+    try {
+      reply = await channel.sendClearCodes(
+        timeout: const Duration(seconds: 10),
+        accept: _answers(0x44),
+      );
+    } on ObdException catch (e) {
+      if (e.failure != ObdFailure.timeout) rethrow;
+      log.warn(LogCategory.decode, 'Clear codes: no answer in time');
+      return ClearDtcsReply.unconfirmed;
+    }
+    if (reply.status == ElmStatus.unknownCommand) {
+      throw ObdException(
+        ObdFailure.unsupported,
+        'This scanner can’t clear codes.',
+        detail: reply.status.description,
+      );
+    }
+    final refusals = <int>[];
+    if (reply.isOk) {
+      for (final m in _parse(reply).messages) {
+        if (m.data.isEmpty) continue;
+        if (m.data[0] == 0x44) {
+          log.info(LogCategory.decode, 'Codes cleared by ${m.ecuLabel}');
+          return ClearDtcsReply.accepted;
+        }
+        // 7F 04 <reason>. 78 means "still working on it", not a refusal.
+        if (m.data.length >= 3 &&
+            m.data[0] == 0x7F &&
+            m.data[1] == 0x04 &&
+            m.data[2] != 0x78) {
+          refusals.add(m.data[2]);
+        }
+      }
+    }
+    if (refusals.isEmpty) {
+      log.warn(
+        LogCategory.decode,
+        'Clear codes not confirmed: ${reply.status.name}',
+      );
+      return ClearDtcsReply.unconfirmed;
+    }
+    final detail = refusals
+        .map(
+          (r) => '7F 04 ${r.toRadixString(16).padLeft(2, '0').toUpperCase()}',
+        )
+        .join(', ');
+    log.warn(LogCategory.decode, 'Clear codes refused: $detail');
+    if (refusals.contains(0x22)) {
+      throw ObdException(
+        ObdFailure.conditionsNotCorrect,
+        'Your car won’t clear its codes right now. Turn the engine off, '
+        'leave the ignition on, and try again.',
+        detail: detail,
+      );
+    }
+    throw ObdException(
+      ObdFailure.rejected,
+      'Your car turned down the request to clear its codes.',
+      detail: detail,
     );
   }
 

@@ -5,7 +5,6 @@ import '../../account/account_controller.dart';
 import '../../account/auth_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../motion/reveal.dart';
-import '../widgets/brand.dart';
 import '../widgets/common.dart';
 import '../widgets/haptics.dart';
 import 'legal_links.dart';
@@ -107,7 +106,7 @@ class _AuthScreenState extends State<AuthScreen> {
     final account = context.watch<AccountController>();
     final t = Theme.of(context).textTheme;
     final quiet = TextButton.styleFrom(
-      foregroundColor: BrandColors.muted,
+      foregroundColor: AppColors.muted,
       minimumSize: const Size(44, 48),
     );
     return Scaffold(
@@ -130,7 +129,6 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
             ),
             const SizedBox(height: Space.s),
-            const Reveal(child: Center(child: MghLockup(width: 148))),
             const SizedBox(height: Space.xl),
             Reveal(
               index: 1,
@@ -149,7 +147,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         : 'Sign in to restore your garage and reports.',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      color: BrandColors.muted,
+                      color: AppColors.muted,
                       height: 1.45,
                     ),
                   ),
@@ -205,7 +203,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               _obscure
                                   ? Icons.visibility_outlined
                                   : Icons.visibility_off_outlined,
-                              color: BrandColors.muted,
+                              color: AppColors.muted,
                             ),
                           ),
                         ),
@@ -235,8 +233,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     ? Icons.error_outline
                     : Icons.mark_email_read_outlined,
                 color: account.error != null
-                    ? BrandColors.danger
-                    : BrandColors.success,
+                    ? AppColors.danger
+                    : AppColors.success,
                 live: true,
               ),
             ],
@@ -257,7 +255,7 @@ class _AuthScreenState extends State<AuthScreen> {
                 'policy.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: BrandColors.muted,
+                  color: AppColors.muted,
                   fontSize: 13,
                   height: 1.4,
                 ),

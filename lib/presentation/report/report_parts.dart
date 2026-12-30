@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../ai/ai_models.dart';
 import '../../dtc/dtc.dart';
 import '../../dtc/dtc_guidance.dart';
 import '../../history/diagnostic_report.dart';
@@ -10,12 +9,12 @@ import '../widgets/category_icons.dart';
 import '../widgets/design_system.dart';
 import 'report_section.dart';
 
-/// Same colours as the Faults tab: gold to check soon, orange to inspect
+/// Same colours as the Codes tab: ink to check soon, orange to inspect
 /// promptly, red to stop.
 Color _guidanceColor(GuidanceLevel l) => switch (l) {
-  GuidanceLevel.checkSoon => BrandColors.yellow,
-  GuidanceLevel.inspectPromptly => BrandColors.caution,
-  GuidanceLevel.stopAndInspect => BrandColors.danger,
+  GuidanceLevel.checkSoon => AppColors.accent,
+  GuidanceLevel.inspectPromptly => AppColors.caution,
+  GuidanceLevel.stopAndInspect => AppColors.danger,
 };
 
 /// The check-engine light, every code with its guidance, the permanent
@@ -29,7 +28,7 @@ class FaultCodesCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final r = report;
     final codes = [...r.storedCodes, ...r.pendingCodes];
-    final note = text.bodyMedium?.copyWith(color: BrandColors.muted);
+    final note = text.bodyMedium?.copyWith(color: AppColors.muted);
     return MghCard(
       padding: const EdgeInsets.symmetric(horizontal: Space.l),
       child: Column(
@@ -39,7 +38,7 @@ class FaultCodesCard extends StatelessWidget {
             InfoRow(
               label: 'Check-engine light',
               value: r.milOn! ? 'On' : 'Off',
-              valueColor: r.milOn! ? BrandColors.caution : BrandColors.success,
+              valueColor: r.milOn! ? AppColors.caution : AppColors.success,
             ),
           if (codes.isEmpty)
             Padding(
@@ -56,7 +55,7 @@ class FaultCodesCard extends StatelessWidget {
             InfoRow(
               label: 'Permanent codes',
               value: p,
-              valueColor: r.permanentCodes.isEmpty ? null : BrandColors.caution,
+              valueColor: r.permanentCodes.isEmpty ? null : AppColors.caution,
               detail: r.permanentCodes.isEmpty
                   ? null
                   : ReportContent.permanentNote,
@@ -67,7 +66,7 @@ class FaultCodesCard extends StatelessWidget {
               child: InfoNote(
                 text: n,
                 icon: Icons.warning_amber_rounded,
-                color: BrandColors.caution,
+                color: AppColors.caution,
               ),
             ),
         ]),
@@ -119,15 +118,12 @@ class _CodeRow extends StatelessWidget {
               dtc.description ?? 'Description not available',
               style: text.bodyMedium?.copyWith(
                 color: dtc.description == null
-                    ? BrandColors.muted
-                    : BrandColors.lightGrey,
+                    ? AppColors.muted
+                    : AppColors.body,
               ),
             ),
             const SizedBox(height: 2),
-            Text(
-              '${dtc.status.label} · ${dtc.ecuLabel}',
-              style: text.bodySmall,
-            ),
+            Text('${dtc.status.label}, ${dtc.ecuLabel}', style: text.bodySmall),
           ],
         ),
       ),
@@ -213,7 +209,7 @@ class ReadingsCard extends StatelessWidget {
                           ? Icons.more_horiz_rounded
                           : categoryIcon(g.category!),
                       size: 16,
-                      color: BrandColors.muted,
+                      color: AppColors.muted,
                     ),
                     const SizedBox(width: Space.s),
                     Expanded(
@@ -230,90 +226,6 @@ class ReadingsCard extends StatelessWidget {
             ),
             ...divided([for (final f in g.facts) FactRow(f)]),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-/// The AI's words, clearly marked as interpretation and never as a diagnosis.
-class AiExplanationCard extends StatelessWidget {
-  const AiExplanationCard({super.key, required this.report});
-  final DiagnosticReport report;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final a = report.aiAnswer!;
-    final safetyColor = switch (a.safetyLevel) {
-      SafetyLevel.okToDrive => BrandColors.success,
-      SafetyLevel.driveWithCaution => BrandColors.caution,
-      SafetyLevel.avoidDriving => BrandColors.danger,
-      SafetyLevel.stopSafely => BrandColors.danger,
-      SafetyLevel.unknown => BrandColors.muted,
-    };
-    return MghCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.auto_awesome,
-                size: 14,
-                color: BrandColors.muted,
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'AI interpretation · not a diagnosis',
-                  style: text.bodySmall,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: Space.m),
-          if (report.aiQuestion != null) ...[
-            Text(
-              '“${report.aiQuestion}”',
-              style: text.bodyMedium?.copyWith(
-                color: BrandColors.muted,
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-            const SizedBox(height: Space.m),
-          ],
-          Text(
-            a.summary,
-            style: text.bodyLarge?.copyWith(color: BrandColors.white),
-          ),
-          const SizedBox(height: Space.l),
-          Row(
-            children: [
-              ExcludeSemantics(
-                child: Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: safetyColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Safety: ${a.safetyLevel.label}',
-                  style: text.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: BrandColors.white,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: Space.m),
-          Text(a.disclaimer, style: text.bodySmall),
         ],
       ),
     );
@@ -343,7 +255,7 @@ class NextStepsCard extends StatelessWidget {
                     child: Text(
                       '${i + 1}',
                       style: text.bodyMedium?.copyWith(
-                        color: BrandColors.muted,
+                        color: AppColors.muted,
                         fontWeight: FontWeight.w600,
                         fontFeatures: AppTheme.tabular,
                       ),

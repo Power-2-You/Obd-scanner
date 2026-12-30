@@ -5,9 +5,9 @@ import '../../core/privacy/consent_repository.dart';
 import '../../customer/customer_sync.dart';
 import '../widgets/design_system.dart';
 
-/// The one product the app is built around. Offered first when registering,
-/// and used to recognise it in lists.
-const iqProductName = "Boost N' Inflate IQ";
+/// What the person's own scanner is called on their product list. Offered
+/// first when registering.
+const scannerProductName = 'OBD2 scanner';
 
 /// Reads a provider without throwing when it is not there. Screens that ask
 /// for personal information are placed on other people's pages, and some of
@@ -40,35 +40,6 @@ bool productsReachUs(BuildContext context) {
 void dismissKeyboard(PointerDownEvent _) =>
     FocusManager.instance.primaryFocus?.unfocus();
 
-/// A thin progress ring around a child (usually the house mark): the design
-/// system's [ScoreRing] in gold, the one accent, for the one number that
-/// matters.
-class CompletenessRing extends StatelessWidget {
-  const CompletenessRing({
-    super.key,
-    required this.percent,
-    this.size = 44,
-    this.child,
-  });
-
-  /// 0 to 100.
-  final int percent;
-  final double size;
-  final Widget? child;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = percent.clamp(0, 100);
-    return ScoreRing(
-      value: p.toDouble(),
-      size: size,
-      strokeWidth: 3,
-      center: child ?? const SizedBox.shrink(),
-      semanticLabel: 'Profile $p% complete',
-    );
-  }
-}
-
 /// A quiet, tappable answer. Selected is shown by tint, weight and a tick, so
 /// colour is never the only cue.
 class OptionChip extends StatelessWidget {
@@ -77,7 +48,7 @@ class OptionChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.background = BrandColors.surfaceHigh,
+    this.background = AppColors.surfaceHigh,
   });
 
   final String label;
@@ -94,7 +65,7 @@ class OptionChip extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 44),
         child: Material(
           color: selected
-              ? BrandColors.yellow.withValues(alpha: 0.16)
+              ? AppColors.accent.withValues(alpha: 0.16)
               : background,
           borderRadius: BorderRadius.circular(12),
           child: InkWell(
@@ -117,7 +88,7 @@ class OptionChip extends StatelessWidget {
                     const Icon(
                       Icons.check_rounded,
                       size: 16,
-                      color: BrandColors.yellow,
+                      color: AppColors.accent,
                     ),
                     const SizedBox(width: Space.xs + 2),
                   ],
@@ -130,9 +101,7 @@ class OptionChip extends StatelessWidget {
                         fontWeight: selected
                             ? FontWeight.w600
                             : FontWeight.w500,
-                        color: selected
-                            ? BrandColors.yellow
-                            : BrandColors.lightGrey,
+                        color: selected ? AppColors.accent : AppColors.body,
                       ),
                     ),
                   ),
@@ -204,7 +173,7 @@ class PickerField extends StatelessWidget {
                   onPressed: onClear,
                   icon: const Icon(Icons.close_rounded, size: 18),
                 )
-              : Icon(icon, color: BrandColors.faint),
+              : Icon(icon, color: AppColors.faint),
         ),
         child: Text(
           hasValue ? value! : hint,
@@ -212,7 +181,7 @@ class PickerField extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 16,
-            color: hasValue ? BrandColors.white : BrandColors.muted,
+            color: hasValue ? AppColors.ink : AppColors.muted,
           ),
         ),
       ),
@@ -240,12 +209,12 @@ class PopCheck extends StatelessWidget {
           height: size,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: BrandColors.success.withValues(alpha: 0.14),
+            color: AppColors.success.withValues(alpha: 0.14),
           ),
           child: Icon(
             Icons.check_rounded,
             size: size * 0.54,
-            color: BrandColors.success,
+            color: AppColors.success,
           ),
         ),
       ),
@@ -256,8 +225,8 @@ class PopCheck extends StatelessWidget {
 /// Two buttons of equal size, side by side. "Not now" is never smaller,
 /// fainter or further away than "yes".
 ///
-/// By default "yes" is the gold primary action. Pass [tonal] when the screen
-/// already has its own gold primary action: both choices are then the same
+/// By default "yes" is the primary action. Pass [tonal] when the screen
+/// already has its own primary action: both choices are then the same
 /// quiet tonal button, so neither is pushed.
 ///
 /// Above 150 % text the two stack, each the full width, so their words are
@@ -285,8 +254,8 @@ class EqualChoice extends StatelessWidget {
     final size = Size.fromHeight(height);
     final quiet = FilledButton.styleFrom(
       minimumSize: size,
-      backgroundColor: BrandColors.surfaceHigh,
-      foregroundColor: BrandColors.white,
+      backgroundColor: AppColors.surfaceHigh,
+      foregroundColor: AppColors.ink,
     );
     final yes = FilledButton(
       style: tonal ? quiet : FilledButton.styleFrom(minimumSize: size),
@@ -381,7 +350,7 @@ class SheetOptionRow extends StatelessWidget {
                       fontSize: 16,
                       height: 1.3,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: selected ? BrandColors.yellow : BrandColors.white,
+                      color: selected ? AppColors.accent : AppColors.ink,
                     ),
                   ),
                 ),
@@ -389,7 +358,7 @@ class SheetOptionRow extends StatelessWidget {
                   const Icon(
                     Icons.check_rounded,
                     size: 20,
-                    color: BrandColors.yellow,
+                    color: AppColors.accent,
                   ),
               ],
             ),

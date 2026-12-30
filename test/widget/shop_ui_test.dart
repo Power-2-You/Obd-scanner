@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,6 +9,7 @@ import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/core/errors/app_exception.dart';
 import 'package:my_garage_hero_iq/shop/product.dart';
 import 'package:my_garage_hero_iq/shop/shop_service.dart';
+import 'package:my_garage_hero_iq/presentation/shop/shop_screen.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 
 import 'app_flow_test.dart' show NoRadioGateway;
@@ -47,7 +49,7 @@ void main() {
       shopService: shop,
     );
     await s.settings.completeOnboarding();
-    await tester.pumpWidget(MghApp(services: s, showSplash: false));
+    await tester.pumpWidget(MghApp(services: s));
     await tester.pump(const Duration(milliseconds: 300));
     return s;
   }
@@ -57,21 +59,32 @@ void main() {
     s.dispose();
   }
 
-  testWidgets('Shop tab shows live products, categories and the website note', (
+  testWidgets('the Shop shows live products, categories and the website note', (
     tester,
   ) async {
     final s = await boot(tester, FakeShop());
-    await tester.tap(find.text('Shop'));
+    unawaited(ShopScreen.open(tester.element(find.byType(Scaffold).first)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('Genuine gear from mygaragehero.com'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
     expect(find.text('Jump starters'), findsOneWidget);
     expect(find.textContaining("Boost N' Inflate Pro"), findsWidgets);
 
     await tester.tap(find.text('Jump starters'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Bluetooth Car Charger'), findsNothing);
+    await tester.drag(
+      find.byType(CustomScrollView).last,
+      const Offset(0, -6000),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(
+      find.textContaining('never handles payment details'),
+      findsOneWidget,
+    );
     await end(tester, s);
   });
 
@@ -79,7 +92,9 @@ void main() {
     tester,
   ) async {
     final s = await boot(tester, FakeShop());
-    await tester.tap(find.text('Shop'));
+    unawaited(ShopScreen.open(tester.element(find.byType(Scaffold).first)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('Jump starters'));
@@ -88,7 +103,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.textContaining('Buy on mygaragehero.com'), findsOneWidget);
+    expect(
+      find.textContaining(RegExp(r'^Buy for .* on our website$')),
+      findsOneWidget,
+    );
     expect(
       find.textContaining('never sees your payment details'),
       findsOneWidget,
@@ -100,10 +118,12 @@ void main() {
     tester,
   ) async {
     final s = await boot(tester, FakeShop(true));
-    await tester.tap(find.text('Shop'));
+    unawaited(ShopScreen.open(tester.element(find.byType(Scaffold).first)));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('The shop is taking a breather'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('The shop didn’t load'), findsOneWidget);
     expect(find.text('Try again'), findsOneWidget);
     await end(tester, s);
   });

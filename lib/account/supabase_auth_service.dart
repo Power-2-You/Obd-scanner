@@ -8,9 +8,14 @@ import 'auth_service.dart';
 
 /// Supabase email/password accounts.
 class SupabaseAuthService implements AuthService {
-  SupabaseAuthService(this._client);
+  SupabaseAuthService(this._client, {this.timeout = defaultTimeout});
+
+  /// How long a sign-in or account call may take before the person is told
+  /// the server took too long (instead of the system's minute-plus wait).
+  static const Duration defaultTimeout = Duration(seconds: 20);
 
   final sb.SupabaseClient _client;
+  final Duration timeout;
 
   sb.GoTrueClient get _auth => _client.auth;
 
@@ -34,7 +39,7 @@ class SupabaseAuthService implements AuthService {
 
   Future<T> _guard<T>(Future<T> Function() run) async {
     try {
-      return await run();
+      return await run().timeout(timeout);
     } on sb.AuthException catch (e) {
       throw AccountException(_friendly(e), detail: e.message);
     } on TimeoutException {

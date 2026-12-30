@@ -7,11 +7,11 @@ import 'reading_scale.dart';
 export 'reading_scale.dart';
 
 /// Where a value sits on its scale: a slim track, the typical band shaded a
-/// little lighter, and a gold marker at the value. With no value (unknown,
+/// little lighter, and a marker at the value. With no value (unknown,
 /// stale, unsupported) there is no marker – the scale alone is shown.
 ///
 /// VoiceOver hears the value and whether it is within, below or above the
-/// typical band. Inside a `MetricTile` the tile speaks instead.
+/// typical band. Inside a `MetricRow` the row speaks instead.
 class RangeBar extends StatelessWidget {
   const RangeBar({
     super.key,
@@ -29,11 +29,11 @@ class RangeBar extends StatelessWidget {
   final String unit;
   final int decimals;
 
-  /// A status colour (caution / danger) for the marker. Null means gold.
+  /// A status colour (caution / danger) for the marker. Null means ink.
   final Color? status;
 
   /// Show min, max and the typical band's numbers under the bar (detail
-  /// pages). Off inside tiles.
+  /// pages). Off inside rows.
   final bool showLabels;
 
   /// What is measured, for VoiceOver ("Coolant").
@@ -74,7 +74,7 @@ class RangeBar extends StatelessWidget {
             ? null
             : scale.fraction(scale.typical!.high),
         marker: marker,
-        markerColor: status ?? BrandColors.yellow,
+        markerColor: status ?? AppColors.accent,
       ),
     );
     final bar = SizedBox(
@@ -167,7 +167,7 @@ class _RangePainter extends CustomPainter {
       cy + _track / 2,
       r,
     );
-    canvas.drawRRect(track, Paint()..color = BrandColors.track);
+    canvas.drawRRect(track, Paint()..color = AppColors.track);
 
     final lo = typicalLow;
     final hi = typicalHigh;
@@ -180,7 +180,7 @@ class _RangePainter extends CustomPainter {
           cy + _track / 2,
           r,
         ),
-        Paint()..color = const Color(0x40FFFFFF),
+        Paint()..color = const Color(0x4014171A),
       );
     }
 
@@ -188,7 +188,7 @@ class _RangePainter extends CustomPainter {
     if (m == null) return;
     final c = Offset(left + w * m, cy);
     // A ring in the card's colour cuts the marker out of the track.
-    canvas.drawCircle(c, 5.5, Paint()..color = BrandColors.cardBottom);
+    canvas.drawCircle(c, 5.5, Paint()..color = AppColors.surface);
     canvas.drawCircle(c, 3.75, Paint()..color = markerColor);
   }
 

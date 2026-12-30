@@ -8,7 +8,9 @@ import 'package:my_garage_hero_iq/obd/elm327_session.dart';
 import 'package:my_garage_hero_iq/obd/live_data_controller.dart';
 import 'package:my_garage_hero_iq/obd/pids.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
+
 import 'package:my_garage_hero_iq/vehicle/battery/battery_assessment.dart';
 import 'package:my_garage_hero_iq/vehicle/battery/battery_test_controller.dart';
 

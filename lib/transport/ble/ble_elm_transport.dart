@@ -70,7 +70,8 @@ class BleElmTransport extends BaseTransport {
       await _abort();
       throw TransportException(
         TransportFailure.connectFailed,
-        'Could not connect to $deviceName.',
+        'Couldn\'t connect to $deviceName. Make sure it is plugged in and '
+        'close to your phone, and that no other app is using it.',
         detail: '$e',
       );
     }
@@ -98,7 +99,8 @@ class BleElmTransport extends BaseTransport {
       await _abort();
       throw TransportException(
         TransportFailure.connectFailed,
-        'Connected, but could not read the device\'s services.',
+        'Connected, but the scanner didn\'t say how to talk to it. Unplug it '
+        'for 10 seconds, plug it back in and try again.',
         detail: '$e',
       );
     }
@@ -121,9 +123,9 @@ class BleElmTransport extends BaseTransport {
       await _abort();
       throw const TransportException(
         TransportFailure.unsupportedProfile,
-        'This device does not use a documented OBD-II Bluetooth profile, so '
-        'the app did not send it any data. Its service list has been saved '
-        'on the Developer screen for verification.',
+        'This device doesn\'t work like an OBD2 scanner the app knows, so '
+        'the app sent it nothing. If it is your scanner, contact us from '
+        'Can\'t connect? so we can add it.',
       );
     }
 
@@ -150,31 +152,12 @@ class BleElmTransport extends BaseTransport {
       await _abort();
       throw TransportException(
         TransportFailure.connectFailed,
-        'Could not subscribe to scanner data.',
+        'Connected, but the scanner won\'t send data. Unplug it for 10 '
+        'seconds, plug it back in and try again.',
         detail: '$e',
       );
     }
     setState(LinkState.connected);
-  }
-
-  /// Connects, enumerates the GATT table and disconnects. Never writes.
-  /// Used by the developer screen to capture details of unknown hardware.
-  Future<List<GattServiceInfo>> inspectOnly({
-    Duration timeout = const Duration(seconds: 15),
-  }) async {
-    setState(LinkState.connecting);
-    try {
-      await gateway.connect(deviceId, timeout: timeout);
-      final services = await gateway.discoverServices(deviceId);
-      _details = _details.copyWith(gattServices: services);
-      final match = BleProfiles.match(services);
-      if (match.matched) {
-        _details = _details.copyWith(profileName: match.profile!.name);
-      }
-      return services;
-    } finally {
-      await _abort();
-    }
   }
 
   @override

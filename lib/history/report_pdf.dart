@@ -8,21 +8,9 @@ import 'diagnostic_report.dart';
 import 'report_builder.dart';
 import 'report_content.dart';
 
-/// Logo images for the PDF masthead (PNG bytes). Without them the masthead
-/// spells the name out.
-class ReportPdfBrand {
-  const ReportPdfBrand({this.mark, this.wordmark});
-
-  /// The house-and-wrench mark (gold).
-  final Uint8List? mark;
-
-  /// The "MY GARAGE HERO" lettering (white, for the dark masthead).
-  final Uint8List? wordmark;
-}
-
 /// The report as a clean, printable A4 PDF for a mechanic or a buyer: the
 /// same words as the screen and the text share ([ReportContent]), laid out
-/// on white with the brand masthead. Simulated reports say so on every page.
+/// on white, vehicle and codes first.
 ///
 /// It uses the PDF standard fonts, so the app ships no font files; text is
 /// kept to the Latin-1 characters those fonts can draw (see [pdfSafe]).
@@ -32,10 +20,7 @@ class ReportPdf {
   static const _ink = PdfColor.fromInt(0xFF17191C);
   static const _muted = PdfColor.fromInt(0xFF5C636B); // 6:1 on white
   static const _hairline = PdfColor.fromInt(0xFFE2E4E7);
-  static const _panel = PdfColor.fromInt(0xFFF6F4EF);
-  static const _gold = PdfColor.fromInt(0xFFEBC565);
-  static const _goldDeep = PdfColor.fromInt(0xFFC79E3F);
-  static const _goldWash = PdfColor.fromInt(0xFFFBF3DC);
+  static const _panel = PdfColor.fromInt(0xFFF4F6F8);
   static const _good = PdfColor.fromInt(0xFF1D7A4C);
   static const _caution = PdfColor.fromInt(0xFFA65200);
   static const _alert = PdfColor.fromInt(0xFFC0332B);
@@ -49,7 +34,7 @@ class ReportPdf {
   };
 
   static PdfColor _guidance(GuidanceLevel l) => switch (l) {
-    GuidanceLevel.checkSoon => _goldDeep,
+    GuidanceLevel.checkSoon => _ink,
     GuidanceLevel.inspectPromptly => _caution,
     GuidanceLevel.stopAndInspect => _alert,
   };
@@ -58,7 +43,6 @@ class ReportPdf {
   /// [compress] is turned off only by tests that read the text back.
   static Future<Uint8List> build(
     DiagnosticReport r, {
-    ReportPdfBrand? brand,
     DateTime? generatedAt,
     @visibleForTesting bool compress = true,
   }) {
@@ -67,13 +51,9 @@ class ReportPdf {
     final doc = pw.Document(
       compress: compress,
       title: pdfSafe('Diagnostic report – ${r.vehicleName}'),
-      author: 'My Garage Hero IQ',
-      creator: 'My Garage Hero IQ',
-      subject: pdfSafe(
-        r.isSimulated
-            ? 'Simulated diagnostic report (demo scanner)'
-            : 'Vehicle diagnostic report, $made',
-      ),
+      author: 'My Garage Hero',
+      creator: 'My Garage Hero',
+      subject: pdfSafe('Vehicle diagnostic report, $made'),
       theme: pw.ThemeData.withFont(
         base: pw.Font.helvetica(),
         bold: pw.Font.helveticaBold(),
@@ -89,16 +69,17 @@ class ReportPdf {
         pageFormat: PdfPageFormat.a4,
         margin: const pw.EdgeInsets.fromLTRB(40, 36, 40, 32),
         maxPages: 20,
-        header: (ctx) => ctx.pageNumber == 1
-            ? _masthead(r, brand, made)
-            : _runningHead(r, made),
+        header: (ctx) =>
+            ctx.pageNumber == 1 ? _masthead(made) : _runningHead(r, made),
         footer: (ctx) => _footer(ctx, r, printed),
         build: (_) => [
-          if (r.isSimulated) _simulatedStrip(),
           ..._vehicle(r, c),
           _summaryTiles(r, c),
-          ..._section('Vehicle and scanner', _tiles(_vehicleFacts(r, c))),
           ..._faultCodes(r),
+          ..._section(
+            'Recommended next steps',
+            _numbered(ReportBuilder.nextSteps(r)),
+          ),
           if (r.recordsDetails) ...[
             ..._freezeFrame(r, c),
             ..._readiness(r, c),
@@ -120,11 +101,7 @@ class ReportPdf {
                   : '${ReportContent.tripNote} ${c.tripStarted}.',
             ),
           if (r.health != null) ..._health(r, c),
-          if (r.aiAnswer != null) ..._ai(r),
-          ..._section(
-            'Recommended next steps',
-            _numbered(ReportBuilder.nextSteps(r)),
-          ),
+          ..._section('Vehicle and scanner', _tiles(_vehicleFacts(r, c))),
           if (r.notes.isNotEmpty)
             ..._section('Notes', [
               for (final piece in _pieces(_noteText(r.notes)))
@@ -145,83 +122,33 @@ class ReportPdf {
 
   // ------------------------------------------------------------- chrome
 
-  static pw.Widget _masthead(
-    DiagnosticReport r,
-    ReportPdfBrand? brand,
-    String made,
-  ) {
-    final mark = brand?.mark;
-    final wordmark = brand?.wordmark;
-    return pw.Container(
-      margin: const pw.EdgeInsets.only(bottom: 16),
-      padding: const pw.EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: const pw.BoxDecoration(
-        color: _ink,
-        borderRadius: pw.BorderRadius.all(pw.Radius.circular(10)),
-      ),
-      child: pw.Row(
-        crossAxisAlignment: pw.CrossAxisAlignment.center,
-        children: [
-          if (mark != null) ...[
-            pw.Image(pw.MemoryImage(mark), width: 24, height: 24),
-            pw.SizedBox(width: 9),
-          ],
-          if (wordmark != null)
-            pw.Image(pw.MemoryImage(wordmark), height: 10)
-          else
-            pw.Text(
-              'MY GARAGE HERO',
-              style: pw.TextStyle(
-                color: PdfColors.white,
-                fontWeight: pw.FontWeight.bold,
-                fontSize: 11,
-                letterSpacing: 1,
-              ),
-            ),
-          pw.SizedBox(width: 7),
-          pw.Container(
-            padding: const pw.EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-            decoration: const pw.BoxDecoration(
-              color: _gold,
-              borderRadius: pw.BorderRadius.all(pw.Radius.circular(4)),
-            ),
-            child: pw.Text(
-              'IQ',
-              style: pw.TextStyle(
-                color: _ink,
-                fontWeight: pw.FontWeight.bold,
-                fontSize: 8,
-              ),
-            ),
+  /// What this is and when it was made, over a plain rule. No logo: the
+  /// document is about the car.
+  static pw.Widget _masthead(String made) => pw.Container(
+    margin: const pw.EdgeInsets.only(bottom: 16),
+    padding: const pw.EdgeInsets.only(bottom: 8),
+    decoration: const pw.BoxDecoration(
+      border: pw.Border(bottom: pw.BorderSide(color: _ink, width: 1.5)),
+    ),
+    child: pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.end,
+      children: [
+        pw.Text(
+          'OBD2 diagnostic report',
+          style: pw.TextStyle(
+            color: _ink,
+            fontWeight: pw.FontWeight.bold,
+            fontSize: 13,
           ),
-          pw.Spacer(),
-          pw.Column(
-            crossAxisAlignment: pw.CrossAxisAlignment.end,
-            children: [
-              pw.Text(
-                r.isSimulated
-                    ? 'Diagnostic report (simulated)'
-                    : 'Diagnostic report',
-                style: pw.TextStyle(
-                  color: PdfColors.white,
-                  fontWeight: pw.FontWeight.bold,
-                  fontSize: 11,
-                ),
-              ),
-              pw.SizedBox(height: 2),
-              pw.Text(
-                pdfSafe(made),
-                style: const pw.TextStyle(
-                  color: PdfColor.fromInt(0xFFC4C9CF),
-                  fontSize: 8.5,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
+        ),
+        pw.Spacer(),
+        pw.Text(
+          pdfSafe(made),
+          style: const pw.TextStyle(color: _muted, fontSize: 9),
+        ),
+      ],
+    ),
+  );
 
   static pw.Widget _runningHead(DiagnosticReport r, String made) =>
       pw.Container(
@@ -234,27 +161,16 @@ class ReportPdf {
           children: [
             pw.Expanded(
               child: pw.Text(
-                pdfSafe('${r.vehicleName} · diagnostic report · $made'),
+                pdfSafe('${r.vehicleName}, OBD2 diagnostic report, $made'),
                 style: const pw.TextStyle(color: _muted, fontSize: 8),
               ),
             ),
-            if (r.isSimulated)
-              pw.Text(
-                'SIMULATED DATA',
-                style: pw.TextStyle(
-                  color: _caution,
-                  fontSize: 8,
-                  fontWeight: pw.FontWeight.bold,
-                ),
-              ),
           ],
         ),
       );
 
   static pw.Widget _footer(pw.Context ctx, DiagnosticReport r, String printed) {
-    final note = r.isSimulated
-        ? 'Simulated data from the in-app demo scanner – not a real vehicle.'
-        : 'Not a substitute for inspection by a qualified mechanic.';
+    const note = 'Not a substitute for inspection by a qualified mechanic.';
     return pw.Container(
       margin: const pw.EdgeInsets.only(top: 12),
       padding: const pw.EdgeInsets.only(top: 6),
@@ -266,11 +182,8 @@ class ReportPdf {
         children: [
           pw.Expanded(
             child: pw.Text(
-              pdfSafe('My Garage Hero IQ · made $printed · $note'),
-              style: pw.TextStyle(
-                color: r.isSimulated ? _caution : _muted,
-                fontSize: 7.5,
-              ),
+              pdfSafe('$note Printed $printed. Made with My Garage Hero.'),
+              style: pw.TextStyle(color: _muted, fontSize: 7.5),
             ),
           ),
           pw.SizedBox(width: 12),
@@ -282,26 +195,6 @@ class ReportPdf {
       ),
     );
   }
-
-  static pw.Widget _simulatedStrip() => pw.Container(
-    margin: const pw.EdgeInsets.only(bottom: 14),
-    padding: const pw.EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-    decoration: const pw.BoxDecoration(
-      color: _goldWash,
-      borderRadius: pw.BorderRadius.all(pw.Radius.circular(6)),
-    ),
-    child: pw.Text(
-      pdfSafe(
-        'SIMULATED DATA – generated by the in-app demo scanner, not read '
-        'from a real vehicle.',
-      ),
-      style: pw.TextStyle(
-        color: _ink,
-        fontSize: 9.5,
-        fontWeight: pw.FontWeight.bold,
-      ),
-    ),
-  );
 
   // ------------------------------------------------------------ content
 
@@ -371,18 +264,11 @@ class ReportPdf {
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         tile(
-          'Health score',
-          h?.score == null ? '–' : '${h!.score}/100',
-          h?.headline ?? 'Not recorded',
-          _ink,
-        ),
-        pw.SizedBox(width: 8),
-        tile(
           'Fault codes',
           codes == null ? 'Not read' : '$codes',
           codes == null
               ? 'Result unknown'
-              : '${r.storedCodes.length} stored · ${r.pendingCodes.length} '
+              : '${r.storedCodes.length} stored, ${r.pendingCodes.length} '
                     'pending',
           codes != null && codes > 0 ? _caution : _ink,
         ),
@@ -390,7 +276,7 @@ class ReportPdf {
         tile(
           'Check-engine light',
           c.milSummary,
-          null,
+          r.milOn == null ? null : 'Reported by the car',
           r.milOn == true ? _caution : _ink,
         ),
         pw.SizedBox(width: 8),
@@ -400,6 +286,13 @@ class ReportPdf {
               ? 'Not reported'
               : '${readiness.readyCount} of ${readiness.fitted.length}',
           readiness == null || readiness.fitted.isEmpty ? null : 'ready',
+          _ink,
+        ),
+        pw.SizedBox(width: 8),
+        tile(
+          'Health score',
+          h?.score == null ? '–' : '${h!.score}/100',
+          h?.headline ?? 'Not recorded',
           _ink,
         ),
       ],
@@ -430,6 +323,7 @@ class ReportPdf {
       else if (!r.faultScan.pendingKnown)
         _para('Pending codes could not be read.', color: _ink),
       for (final code in codes) _codeRow(code),
+      if (codes.isNotEmpty) pw.SizedBox(height: 6),
       if (ReportContent(r).permanentSummary case final p?)
         _para(
           'Permanent codes: $p'
@@ -456,7 +350,7 @@ class ReportPdf {
               code.code,
               style: pw.TextStyle(
                 color: _ink,
-                fontSize: 11,
+                fontSize: 13,
                 fontWeight: pw.FontWeight.bold,
               ),
             ),
@@ -472,7 +366,7 @@ class ReportPdf {
                 pw.SizedBox(height: 2),
                 pw.Text(
                   pdfSafe(
-                    '${code.status.label} · ${code.ecuLabel} · '
+                    '${code.status.label}, ${code.ecuLabel}. '
                     '${g.safetyNote}',
                   ),
                   style: const pw.TextStyle(color: _muted, fontSize: 8),
@@ -516,7 +410,7 @@ class ReportPdf {
             ],
       intro: rd == null
           ? c.readinessMissing
-          : '${c.readinessSummary} · ${rd.ignition.label}',
+          : '${c.readinessSummary}. ${rd.ignition.label}',
     );
   }
 
@@ -584,23 +478,6 @@ class ReportPdf {
     ], intro: c.healthSummary);
   }
 
-  static List<pw.Widget> _ai(DiagnosticReport r) {
-    final a = r.aiAnswer!;
-    return _section('AI mechanic explanation (not a confirmed diagnosis)', [
-      if (r.aiQuestion != null)
-        _para('Question: “${r.aiQuestion}”', color: _muted),
-      _para(a.summary, color: _ink),
-      if (a.possibleCauses.isNotEmpty)
-        _para(
-          'Possible causes: ${a.possibleCauses.map((p) => '${p.cause} '
-              '(${p.likelihood.replaceAll('_', ' ')})').join('; ')}.',
-          color: _ink,
-        ),
-      _para('Safety: ${a.safetyLevel.label}', color: _ink),
-      _para(a.disclaimer),
-    ]);
-  }
-
   // ---------------------------------------------------------- building
 
   /// A heading, an optional intro and the body. The heading travels with
@@ -616,7 +493,7 @@ class ReportPdf {
         margin: const pw.EdgeInsets.only(top: 13, bottom: 5),
         padding: const pw.EdgeInsets.only(bottom: 3),
         decoration: const pw.BoxDecoration(
-          border: pw.Border(bottom: pw.BorderSide(color: _gold, width: 1.2)),
+          border: pw.Border(bottom: pw.BorderSide(color: _hairline, width: 1)),
         ),
         child: pw.Text(
           pdfSafe(title.toUpperCase()),

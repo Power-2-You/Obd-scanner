@@ -160,10 +160,10 @@ class ShopController extends ChangeNotifier {
 
   /// Shows the cache instantly, then refreshes in the background.
   ///
-  /// Called again – each time the Shop tab opens – it tries the store again
+  /// Called again – each time the Shop opens – it tries the store again
   /// if the catalogue on screen is not a recent one from the store (none, the
   /// bundled one, or out of date). [refresh] still respects the store's
-  /// rate-limit pause, so reopening the tab never hammers it.
+  /// rate-limit pause, so reopening it never hammers it.
   Future<void> start() async {
     if (_starting) return;
     if (_started) {

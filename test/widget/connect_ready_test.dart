@@ -2,22 +2,22 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/ai_mechanic_service.dart';
 import 'package:my_garage_hero_iq/app/app.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/presentation/connect/connect_screen.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
 import 'package:my_garage_hero_iq/transport/ble/ble_gateway.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_elm327.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_elm327.dart';
+import '../support/simulator/simulated_transport.dart';
 
 import '../transport/connection_harness.dart' show ConnectionHarness;
 import '../transport/fake_ble.dart';
-import 'app_flow_test.dart' show NoRadioGateway, settle;
+import 'app_flow_test.dart' show settle;
 
-/// Once a scanner is connected, the screen points to the dashboard – and,
-/// with a real car that may be about to drive off, says live data is for
-/// when it's parked.
+/// Once a scanner is connected, the screen offers the first scan – and, with
+/// a real car that may be about to drive off, says the app is for when it's
+/// parked.
 void main() {
   Future<AppServices> start(WidgetTester tester, BleGateway gateway) async {
     tester.view.physicalSize = const Size(1179, 2556);
@@ -26,10 +26,9 @@ void main() {
     final s = await AppServices.create(
       store: MemoryDocumentStore(),
       gateway: gateway,
-      aiService: const UnconfiguredAiMechanicService(),
     );
     await s.settings.completeOnboarding();
-    await tester.pumpWidget(MghApp(services: s, showSplash: false));
+    await tester.pumpWidget(MghApp(services: s));
     await settle(tester, steps: 6);
     return s;
   }
@@ -39,7 +38,9 @@ void main() {
     await settle(tester, steps: 12);
   }
 
-  testWidgets('a real scanner: see live data only when parked', (tester) async {
+  testWidgets('a real scanner: use it parked, and go straight to a scan', (
+    tester,
+  ) async {
     final radio = FakeBleGateway(
       services: elmProfileServices(),
       elm: SimulatedElm327(
@@ -59,35 +60,24 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(s.connection.isReady, isTrue);
-    expect(s.connection.isSimulated, isFalse);
     await openConnect(tester);
     expect(find.text('Your scanner is connected'), findsOneWidget);
-    expect(
-      find.text(
-        'Head to the dashboard to see live data – check it only when '
-        'parked, or let a passenger hold the phone.',
-      ),
-      findsOneWidget,
-    );
-    s.live.stop();
-    unawaited(s.connection.disconnect());
-    await settle(tester, steps: 10);
-  });
+    expect(find.textContaining('Use the app while parked'), findsOneWidget);
 
-  testWidgets('the demo scanner: just the way to the dashboard', (
-    tester,
-  ) async {
-    final s = await start(tester, NoRadioGateway());
-    unawaited(s.connection.connectSimulated(SimulationScenario.healthyDriving));
-    await settle(tester, steps: 40);
-    await openConnect(tester);
-    expect(find.text('Demo scanner connected'), findsOneWidget);
-    expect(
-      find.text('Head to the dashboard to see live data.'),
-      findsOneWidget,
-    );
+    // The next step is the scan: it closes this screen and starts reading.
+    expect(find.text('Done'), findsOneWidget);
+    await tester.tap(find.text('Scan for codes'));
+    for (var i = 0; i < 100 && !s.faults.hasResult; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(s.faults.hasResult, isTrue);
+    await settle(tester, steps: 6);
+    expect(find.text('Connect your OBD2 scanner'), findsNothing);
     s.live.stop();
-    unawaited(s.connection.disconnect());
+    await tester.runAsync(s.connection.disconnect);
     await settle(tester, steps: 10);
   });
 }

@@ -5,34 +5,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/presentation/developer/developer_screen.dart';
 import 'package:my_garage_hero_iq/presentation/home/home_shell.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
 
 import '../screenshots/screenshot_support.dart' show loadScreenshotFonts;
 import 'app_flow_test.dart' show boot, settle, shutdown;
 
-/// In an App Store build the scanner diagnostics are a support tool: how the
-/// connection stands and a log the person can choose to share. The team's
-/// tools – the milestone test, raw traffic, hardware inspection – and their
-/// internal wording ("not verified", "NOT passed") are only in builds made
-/// for the team.
+/// The connection log is a support tool: how the connection stands and a log
+/// the person can choose to share, with no internal wording.
 void main() {
   setUpAll(loadScreenshotFonts);
 
-  Future<AppServices> open(
-    WidgetTester tester, {
-    required bool developerTools,
-  }) async {
+  Future<AppServices> open(WidgetTester tester) async {
     final s = await boot(tester);
     await s.settings.completeOnboarding();
     await settle(tester, steps: 4);
     unawaited(s.connection.connectSimulated(SimulationScenario.checkEngine));
     await settle(tester, steps: 30);
     expect(s.connection.isReady, isTrue);
-    Navigator.of(tester.element(find.byType(HomeShell))).push(
-      MaterialPageRoute<void>(
-        builder: (_) => DeveloperScreen(developerTools: developerTools),
-      ),
-    );
+    Navigator.of(tester.element(find.byType(HomeShell)))
+        .push(MaterialPageRoute<void>(builder: (_) => const DeveloperScreen()));
     await settle(tester, steps: 10);
     return s;
   }
@@ -88,10 +80,11 @@ void main() {
     'Developer',
   ];
 
-  testWidgets('an App Store build: connection status and a log to share, '
-      'none of the team\'s tools or wording', (tester) async {
-    final s = await open(tester, developerTools: false);
-    expect(find.text('Scanner diagnostics'), findsOneWidget);
+  testWidgets('connection status and a log to share, no internal wording', (
+    tester,
+  ) async {
+    final s = await open(tester);
+    expect(find.text('Connection log'), findsOneWidget);
     expect(tabNames(tester), ['Status', 'Log']);
 
     final status = await readTab(tester);
@@ -114,27 +107,10 @@ void main() {
     await shutdown(tester, s);
   });
 
-  testWidgets('a build for the team keeps every tool', (tester) async {
-    final s = await open(tester, developerTools: true);
-    expect(tabNames(tester), [
-      'Status',
-      'Milestone',
-      'Traffic',
-      'Log',
-      'Hardware',
-    ]);
-    await openTab(tester, 'Hardware');
-    expect(find.text('IQ adapter not verified'), findsOneWidget);
-    expect(find.text('Share hardware report'), findsOneWidget);
-    await openTab(tester, 'Milestone');
-    expect(find.text('Run milestone test'), findsOneWidget);
-    await shutdown(tester, s);
-  });
-
   testWidgets('the support view fits at 200% text on a 320-point phone', (
     tester,
   ) async {
-    final s = await open(tester, developerTools: false);
+    final s = await open(tester);
     tester.view.physicalSize = const Size(640, 1136);
     tester.view.devicePixelRatio = 2;
     tester.platformDispatcher.textScaleFactorTestValue = 2;

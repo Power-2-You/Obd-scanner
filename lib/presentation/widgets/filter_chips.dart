@@ -123,7 +123,7 @@ class _Chip<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final r = BorderRadius.circular(Radii.chip);
-    final fg = selected ? BrandColors.charcoal : BrandColors.lightGrey;
+    final fg = selected ? AppColors.onAccent : AppColors.body;
     final count = option.count;
     final chip = AnimatedContainer(
       duration: Motion.of(context, Motion.quick),
@@ -131,13 +131,15 @@ class _Chip<T> extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 36),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
       decoration: BoxDecoration(
-        color: selected ? BrandColors.yellow : null,
-        gradient: selected ? null : Surfaces.raised,
+        color: selected ? AppColors.accent : AppColors.surface,
         borderRadius: r,
       ),
-      foregroundDecoration: selected
-          ? null
-          : _LitEdgeDecoration(borderRadius: r),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: r,
+        border: Border.all(
+          color: selected ? AppColors.accent : AppColors.hairline,
+        ),
+      ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -162,8 +164,8 @@ class _Chip<T> extends StatelessWidget {
                 fontWeight: FontWeight.w500,
                 fontFeatures: AppTheme.tabular,
                 color: selected
-                    ? BrandColors.charcoal.withValues(alpha: 0.72)
-                    : BrandColors.muted,
+                    ? AppColors.onAccent.withValues(alpha: 0.72)
+                    : AppColors.muted,
               ),
             ),
           ],
@@ -190,34 +192,5 @@ class _Chip<T> extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// The lit edge as a [Decoration], so it can ride on [AnimatedContainer].
-class _LitEdgeDecoration extends Decoration {
-  const _LitEdgeDecoration({required this.borderRadius});
-  final BorderRadius borderRadius;
-
-  @override
-  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
-      _LitEdgeBoxPainter(borderRadius);
-
-  @override
-  bool operator ==(Object other) =>
-      other is _LitEdgeDecoration && other.borderRadius == borderRadius;
-
-  @override
-  int get hashCode => borderRadius.hashCode;
-}
-
-class _LitEdgeBoxPainter extends BoxPainter {
-  _LitEdgeBoxPainter(this.borderRadius);
-  final BorderRadius borderRadius;
-
-  @override
-  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
-    final size = configuration.size;
-    if (size == null) return;
-    paintLitEdge(canvas, borderRadius.toRRect(offset & size), fade: 20);
   }
 }

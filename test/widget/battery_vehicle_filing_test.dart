@@ -49,13 +49,10 @@ void main() {
     expect(BatteryTestScreen.vehicleFor(vehicles, care), vehicles.active);
   });
 
-  test(
-    'nothing to tell by (the demo, or no VIN yet): the vehicle in use',
-    () async {
-      connection.plugInto(VinCar(null));
-      await answered();
-      expect(BatteryTestScreen.vehicleFor(vehicles, care), vehicles.active);
-      expect(BatteryTestScreen.vehicleFor(vehicles, null), vehicles.active);
-    },
-  );
+  test('nothing to tell by (no VIN yet): the vehicle in use', () async {
+    connection.plugInto(VinCar(null));
+    await answered();
+    expect(BatteryTestScreen.vehicleFor(vehicles, care), vehicles.active);
+    expect(BatteryTestScreen.vehicleFor(vehicles, null), vehicles.active);
+  });
 }

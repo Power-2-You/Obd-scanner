@@ -72,7 +72,7 @@ void main() {
         await h.backupOn();
         await h.customer.updateDetails(firstName: 'Tom', postcode: '4000');
         await h.customer.saveAnswer('main_use', ['commute']);
-        await h.customer.registerProduct(productName: 'IQ');
+        await h.customer.registerProduct(productName: 'Scanner');
         await h.customer.withdrawAllMarketing();
         await h.sync.syncNow();
         h.sync.requestKlaviyoSync();
@@ -115,7 +115,7 @@ void main() {
       await h.signIn();
       await h.customer.updateDetails(firstName: 'Tom', postcode: '4000');
       await h.customer.saveAnswer('main_use', ['commute']);
-      await h.customer.registerProduct(productName: 'IQ');
+      await h.customer.registerProduct(productName: 'Scanner');
     });
 
     test('the profile and products stay on the phone', () async {
@@ -419,7 +419,7 @@ void main() {
         state: AuState.vic,
       );
       await h.customer.saveAnswer('car_care', ['diy']);
-      final p = await h.customer.registerProduct(productName: 'IQ');
+      final p = await h.customer.registerProduct(productName: 'Scanner');
       await h.customer.setConsent(CommunicationKind.marketingEmail, true);
       await h.sync.syncNow();
 
@@ -491,7 +491,9 @@ void main() {
     });
 
     test('products are combined across phones and removals stick', () async {
-      final a = await h.customer.registerProduct(productName: 'Phone one IQ');
+      final a = await h.customer.registerProduct(
+        productName: 'Phone one scanner',
+      );
       await h.sync.syncNow();
 
       final second = await phone(sharedAuth: h.auth);
@@ -552,7 +554,7 @@ void main() {
       'clearing everything wipes the account copy instead of merging it back',
       () async {
         await h.customer.updateDetails(firstName: 'Tom');
-        await h.customer.registerProduct(productName: 'IQ');
+        await h.customer.registerProduct(productName: 'Scanner');
         await h.sync.syncNow();
         expect(cloud.customer, isNotNull);
 
@@ -758,7 +760,7 @@ void main() {
       await p.backupOn();
       await pause();
       await p.customer.updateDetails(firstName: 'Tom');
-      await p.customer.registerProduct(productName: 'IQ');
+      await p.customer.registerProduct(productName: 'Scanner');
       await pause();
       expect(cloud.customer!['first_name'], 'Tom');
       expect(cloud.ownedProducts, hasLength(1));
@@ -773,7 +775,7 @@ void main() {
         await p.customer.setConsent(CommunicationKind.personalisedOffers, true);
         await pause();
         final before = klaviyoCalls().length;
-        await p.customer.registerProduct(productName: 'IQ');
+        await p.customer.registerProduct(productName: 'Scanner');
         await pause();
         expect(klaviyoCalls().length, before + 1);
         expect(klaviyoCalls().last['mode'], 'full');
@@ -787,7 +789,7 @@ void main() {
         await p.signIn();
         await p.backupOn();
         await pause();
-        await p.customer.registerProduct(productName: 'IQ');
+        await p.customer.registerProduct(productName: 'Scanner');
         await pause();
         expect(cloud.ownedProducts, hasLength(1));
         expect(klaviyoCalls(), isEmpty);
@@ -797,7 +799,7 @@ void main() {
     test('a guest edit sets no timer and sends nothing', () async {
       final p = await fast();
       await p.customer.updateDetails(firstName: 'Tom');
-      await p.customer.registerProduct(productName: 'IQ');
+      await p.customer.registerProduct(productName: 'Scanner');
       await pause();
       expect(cloud.functionCalls, isEmpty);
       expect(cloud.customer, isNull);
@@ -827,7 +829,7 @@ void main() {
     test('map to the database column names', () {
       final p = OwnedProduct(
         id: 'p-0000001',
-        productName: 'IQ',
+        productName: 'Scanner',
         registeredAt: DateTime.utc(2026, 10, 1),
         purchaseDate: DateTime(2026, 9, 14),
         purchasedFrom: PurchaseSource.gift,

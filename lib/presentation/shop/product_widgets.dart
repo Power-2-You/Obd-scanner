@@ -6,6 +6,7 @@ import '../../shop/product.dart';
 import '../motion/motion.dart';
 import '../motion/reveal.dart';
 import '../motion/shimmer.dart';
+import '../widgets/brand.dart';
 import '../widgets/haptics.dart';
 
 final _money = NumberFormat.currency(symbol: r'$', decimalDigits: 2);
@@ -108,9 +109,7 @@ class ProductImage extends StatelessWidget {
                                 ),
                               ),
                             ),
-                      errorBuilder: (_, _, _) => const Center(
-                        child: Icon(Icons.wifi_off_rounded, color: _ink),
-                      ),
+                      errorBuilder: (_, _, _) => const _OfflinePhoto(),
                     ),
                   ),
                 ),
@@ -118,6 +117,37 @@ class ProductImage extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Stands in for a product photo that could not load (usually no
+/// connection on a first launch, when the Shop shows the products that came
+/// with the app): the brand mark and a plain reason, not an empty tile.
+class _OfflinePhoto extends StatelessWidget {
+  const _OfflinePhoto();
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const MghMark(size: 40),
+          const SizedBox(height: 8),
+          Text(
+            'Photo shows when you’re online',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: const Color(0xFF5C636B),
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              fontFamily: Theme.of(context).textTheme.bodySmall?.fontFamily,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Small, quiet label that sits on a photo tile or beside a price.
@@ -138,7 +168,7 @@ class _Tag extends StatelessWidget {
         label,
         maxLines: 1,
         style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: BrandColors.white, fontSize: 12, height: 1.25),
+            ?.copyWith(color: AppColors.ink, fontSize: 12, height: 1.25),
       ),
     ),
   );
@@ -154,7 +184,7 @@ class SaleBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Tag(
     'Save $percent%',
-    background: onLight ? BrandColors.charcoal : BrandColors.surfaceHigh,
+    background: onLight ? AppColors.ink : AppColors.surfaceHigh,
   );
 }
 
@@ -187,12 +217,12 @@ class PriceLine extends StatelessWidget {
             if (product.hasVariants)
               TextSpan(
                 text: 'From ',
-                style: TextStyle(color: BrandColors.muted, fontSize: small),
+                style: TextStyle(color: AppColors.muted, fontSize: small),
               ),
             TextSpan(
               text: price,
               style: TextStyle(
-                color: BrandColors.white,
+                color: AppColors.ink,
                 fontSize: large ? 28 : 15,
                 fontWeight: large ? FontWeight.w700 : FontWeight.w600,
                 letterSpacing: large ? -0.4 : 0,
@@ -204,10 +234,10 @@ class PriceLine extends StatelessWidget {
               TextSpan(
                 text: was,
                 style: TextStyle(
-                  color: BrandColors.muted,
+                  color: AppColors.muted,
                   fontSize: small,
                   decoration: TextDecoration.lineThrough,
-                  decorationColor: BrandColors.muted,
+                  decorationColor: AppColors.muted,
                   fontFeatures: AppTheme.tabular,
                 ),
               ),
@@ -316,7 +346,7 @@ class ProductCard extends StatelessWidget {
                   const Positioned(
                     left: 10,
                     top: 10,
-                    child: _Tag('Sold out', background: BrandColors.charcoal),
+                    child: _Tag('Sold out', background: AppColors.ink),
                   )
                 else if (off != null)
                   Positioned(left: 10, top: 10, child: SaleBadge(off)),
@@ -333,7 +363,7 @@ class ProductCard extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 fontSize: _titleSize,
                 height: _titleHeight,
-                color: BrandColors.lightGrey,
+                color: AppColors.body,
               ),
             ),
           ),

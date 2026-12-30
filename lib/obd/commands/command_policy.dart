@@ -1,9 +1,14 @@
 /// Allow-list of everything the app is permitted to send to a scanner.
 ///
 /// Enforced in [ElmChannel] for every command, so no screen or future feature
-/// can accidentally transmit something outside this list. In particular the
-/// following are impossible by construction:
-///  * Mode 04 – clear trouble codes / reset emission monitors
+/// can accidentally transmit something outside this list.
+///
+/// The one request that changes anything in the car is [clearCodesCommand]
+/// (mode 04 – clear trouble codes and reset the emission monitors).
+/// [isAllowed] refuses it like any other write; only
+/// [ElmChannel.sendClearCodes], which can send nothing else, gets it through.
+///
+/// The following are impossible by construction:
 ///  * Mode 08 – on-board actuator control
 ///  * UDS services (0x10, 0x11, 0x27, 0x2E, 0x2F, 0x31, 0x34-0x37, 0x3B …) –
 ///    session control, ECU reset, security access (immobiliser), coding,
@@ -41,6 +46,10 @@ class CommandPolicy {
   /// Mode 02 frame numbers that may be requested: only frame 0, the one
   /// OBD-II requires a vehicle to keep with an emission fault.
   static const Set<String> allowedFreezeFrames = {'00'};
+
+  /// Mode 04, exactly: clear trouble codes. Not in the allow-list; see the
+  /// class comment.
+  static const String clearCodesCommand = '04';
 
   static final RegExp _hex = RegExp(r'^[0-9A-F]+$');
 

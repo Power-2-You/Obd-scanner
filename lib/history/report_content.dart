@@ -239,13 +239,13 @@ class ReportContent {
     return [
       if (nickname.isNotEmpty && model.isNotEmpty) model,
       if (engine.isNotEmpty) engine,
-    ].join(' · ');
+    ].join(', ');
   }
 
   /// The scanner, as named by the connection.
   String get scannerLine =>
       '${report.scannerName}'
-      '${report.scannerFamily == null ? '' : ' · ${report.scannerFamily}'}';
+      '${report.scannerFamily == null ? '' : ' (${report.scannerFamily})'}';
 
   // ------------------------------------------------------------ readings
 

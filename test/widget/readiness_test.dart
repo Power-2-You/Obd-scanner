@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:my_garage_hero_iq/ai/current_monitor.dart';
+import 'package:my_garage_hero_iq/mechanic/current_monitor.dart';
 import 'package:my_garage_hero_iq/core/telemetry/diagnostic_log.dart';
 import 'package:my_garage_hero_iq/core/telemetry/telemetry.dart';
 import 'package:my_garage_hero_iq/core/theme/app_theme.dart';
@@ -13,8 +13,11 @@ import 'package:my_garage_hero_iq/presentation/faults/fault_widgets.dart';
 import 'package:my_garage_hero_iq/presentation/faults/faults_screen.dart';
 import 'package:my_garage_hero_iq/presentation/faults/freeze_frame_card.dart';
 import 'package:my_garage_hero_iq/presentation/faults/readiness_card.dart';
+import 'package:my_garage_hero_iq/presentation/faults/scan_check_screen.dart';
 import 'package:my_garage_hero_iq/presentation/faults/used_car_check.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
+
 import 'package:provider/provider.dart';
 
 import '../obd/simulator_data_test.dart' show ready;
@@ -67,6 +70,8 @@ Future<void> pumpPage(
   tester.view.physicalSize = const Size(1179, 2556);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
+  // Nothing pushed on the last page stays on top of this one.
+  await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(
     MultiProvider(
       providers: [
@@ -75,7 +80,7 @@ Future<void> pumpPage(
         ),
         ChangeNotifierProvider<FaultScanController>.value(value: faults),
       ],
-      child: MaterialApp(theme: AppTheme.dark(), home: page),
+      child: MaterialApp(theme: AppTheme.light(), home: page),
     ),
   );
   for (var i = 0; i < 15; i++) {
@@ -86,10 +91,17 @@ Future<void> pumpPage(
 Future<void> showFaults(WidgetTester tester, FaultScanController f) =>
     pumpPage(tester, f, const Scaffold(body: FaultsScreen()));
 
+/// One of the scan's extra checks, on its own page.
+Future<void> showCheck(
+  WidgetTester tester,
+  FaultScanController f,
+  ScanCheck check,
+) => pumpPage(tester, f, ScanCheckScreen(check));
+
 Future<void> showCard(WidgetTester tester, Widget card) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: AppTheme.dark(),
+      theme: AppTheme.light(),
       home: Scaffold(body: SingleChildScrollView(child: card)),
     ),
   );
@@ -214,7 +226,7 @@ void main() {
         sinceCleared: history(km: 1204, warmUps: 41),
         codes: 4,
       );
-      expect(check.askTheSeller.first, contains('fault codes listed above'));
+      expect(check.askTheSeller.first, contains('codes listed above'));
     });
   });
 
@@ -348,9 +360,19 @@ void main() {
     testWidgets('healthy car: no sign of recent clearing', (tester) async {
       final f = await scanned(tester, SimulationScenario.healthyDriving);
       await showFaults(tester, f);
+      // The rows carry the short answers.
+      expect(find.text('No sign of recent clearing'), findsOneWidget);
+      expect(find.text('All self-tests ready'), findsOneWidget);
+      expect(find.text('8,431 km driven'), findsOneWidget);
+      await tester.ensureVisible(find.text('Used-car check'));
+      await tester.tap(find.text('Used-car check'));
+      await tester.pumpAndSettle();
+      expect(find.text('Worth asking the seller'), findsNothing);
       expect(find.text('No sign of recent clearing'), findsOneWidget);
       expect(find.textContaining('8,431 km and 212 warm-ups'), findsOneWidget);
+      await showCheck(tester, f, ScanCheck.readiness);
       expect(find.text('All 7 self-tests ready'), findsOneWidget);
+      await showCheck(tester, f, ScanCheck.sinceCleared);
       expect(valueOf('Distance driven', '8,431 km'), findsOneWidget);
       expect(valueOf('Engine warm-ups', '212'), findsOneWidget);
       expect(valueOf('Engine running time', '304 h'), findsOneWidget);
@@ -365,11 +387,13 @@ void main() {
       await showFaults(tester, f);
       expect(find.text('4 codes found'), findsOneWidget);
       expect(find.text('Check-engine light on'), findsOneWidget);
+      await showCheck(tester, f, ScanCheck.usedCar);
       expect(find.text('No sign of recent clearing'), findsOneWidget);
       expect(
-        find.text('What’s been done about the fault codes listed above?'),
+        find.text('What’s been done about the codes listed above?'),
         findsOneWidget,
       );
+      await showCheck(tester, f, ScanCheck.sinceCleared);
       // Counters for the time the light has been on, as the car reports.
       expect(
         valueOf('Distance with the check-engine light on', '148 km'),
@@ -379,23 +403,21 @@ void main() {
         valueOf('Running time with the check-engine light on', '5 h 12 min'),
         findsOneWidget,
       );
+      await showFaults(tester, f);
       // Codes grouped by kind, each with its urgency.
       expect(find.text('Stored codes'), findsOneWidget);
       expect(find.text('Pending codes'), findsOneWidget);
       expect(find.text('Permanent codes'), findsNothing);
       expect(find.text('P0301'), findsOneWidget);
-      expect(find.textContaining('Most urgent'), findsOneWidget);
-      expect(
-        find.textContaining('Applies to P0301 and P0302.'),
-        findsOneWidget,
-      );
+      expect(find.text('Inspect promptly'), findsNWidgets(2));
+      expect(find.text('Check soon'), findsNWidgets(2));
     });
 
     testWidgets('recently cleared car: codes may have been cleared', (
       tester,
     ) async {
       final f = await scanned(tester, SimulationScenario.recentlyCleared);
-      await showFaults(tester, f);
+      await showCheck(tester, f, ScanCheck.usedCar);
       expect(find.text('Codes may have been cleared recently'), findsOneWidget);
       expect(find.text('No sign of recent clearing'), findsNothing);
       expect(
@@ -407,14 +429,17 @@ void main() {
       );
       expect(find.textContaining('isn’t proof of a problem'), findsOneWidget);
       expect(
-        find.text('When were the fault codes last cleared, and why?'),
+        find.text('When were the codes last cleared, and why?'),
         findsOneWidget,
       );
+      await showFaults(tester, f);
       // No stored or pending codes, but the car keeps a permanent one, so
-      // never "No fault codes" – and qualified by the unfinished tests.
-      expect(find.text('No fault codes'), findsNothing);
-      expect(find.text('No stored or pending codes'), findsOneWidget);
+      // never "No codes found" – and qualified by the unfinished tests.
+      expect(find.text('No codes found'), findsNothing);
+      expect(find.text('1 permanent code'), findsOneWidget);
       expect(find.textContaining('may not have shown up yet'), findsOneWidget);
+      expect(find.text('4 of 8 self-tests ready'), findsOneWidget);
+      await showCheck(tester, f, ScanCheck.readiness);
       expect(find.text('4 not ready yet'), findsOneWidget);
     });
 
@@ -422,7 +447,7 @@ void main() {
       tester,
     ) async {
       final f = await scanned(tester, SimulationScenario.turboDiesel);
-      await showFaults(tester, f);
+      await showCheck(tester, f, ScanCheck.readiness);
       expect(find.text('Compression ignition (diesel)'), findsOneWidget);
       expect(find.text('All 9 self-tests ready'), findsOneWidget);
       for (final name in [
@@ -439,6 +464,7 @@ void main() {
       expect(find.text('Catalytic converter'), findsNothing);
       expect(find.text('Evaporative system'), findsNothing);
       expect(find.textContaining('Not fitted'), findsNothing);
+      await showCheck(tester, f, ScanCheck.usedCar);
       expect(find.text('No sign of recent clearing'), findsOneWidget);
     });
 
@@ -446,7 +472,7 @@ void main() {
       tester,
     ) async {
       final f = await scanned(tester, SimulationScenario.legacyIso9141);
-      await showFaults(tester, f);
+      await showCheck(tester, f, ScanCheck.usedCar);
       expect(
         find.text('Can’t tell when the codes were last cleared'),
         findsOneWidget,
@@ -455,6 +481,7 @@ void main() {
         find.textContaining('which usually takes several drives'),
         findsOneWidget,
       );
+      await showCheck(tester, f, ScanCheck.sinceCleared);
       expect(find.textContaining('didn’t report how far'), findsOneWidget);
     });
   });
@@ -469,24 +496,30 @@ void main() {
       expect(f.monitor, isNull);
       expect(f.sinceCleared, isNull);
       await showFaults(tester, f);
+      // The light's state wasn't read, so it isn't shown either way.
+      expect(find.textContaining('Check-engine light o'), findsNothing);
+      expect(find.text('Not reported by this car'), findsOneWidget);
+      expect(find.textContaining(' km'), findsNothing);
 
+      await showCheck(tester, f, ScanCheck.readiness);
       expect(find.text('Not reported'), findsOneWidget);
       expect(find.text('Ready'), findsNothing);
       expect(find.text('Not ready'), findsNothing);
+      await showCheck(tester, f, ScanCheck.usedCar);
       expect(
         find.text('Can’t tell when the codes were last cleared'),
         findsOneWidget,
       );
       expect(find.text('No sign of recent clearing'), findsNothing);
       expect(find.text('Codes may have been cleared recently'), findsNothing);
-      expect(find.textContaining('didn’t report how far'), findsOneWidget);
       expect(
         find.textContaining('didn’t report its self-tests'),
         findsOneWidget,
       );
       expect(find.textContaining(' km'), findsNothing);
-      // The light's state wasn't read, so it isn't shown either way.
-      expect(find.textContaining('Check-engine light o'), findsNothing);
+      await showCheck(tester, f, ScanCheck.sinceCleared);
+      expect(find.textContaining('didn’t report how far'), findsOneWidget);
+      expect(find.textContaining(' km'), findsNothing);
     });
   });
 
@@ -496,7 +529,7 @@ void main() {
     ) async {
       final f = await scanned(tester, SimulationScenario.checkEngine);
       final code = f.allCodes.firstWhere((c) => c.code == 'P0301');
-      await pumpPage(tester, f, FaultDetailScreen(dtc: code, tabs: null));
+      await pumpPage(tester, f, FaultDetailScreen(dtc: code));
 
       expect(find.text('When it happened'), findsOneWidget);
       expect(
@@ -524,8 +557,8 @@ void main() {
       expect(find.text('How fast the engine was turning.'), findsOneWidget);
       // The time is when the app read it, not when the fault happened.
       expect(find.textContaining('Read from your car at'), findsOneWidget);
-      // The existing sections and the way to the AI mechanic remain.
-      expect(find.text('Confirmed from your vehicle'), findsOneWidget);
+      // The existing sections and the way to Diagnose remain.
+      expect(find.text('Technical details'), findsOneWidget);
       expect(find.text(FaultDetailScreen.askLabel('P0301')), findsOneWidget);
     });
 
@@ -534,12 +567,12 @@ void main() {
     ) async {
       final f = await scanned(tester, SimulationScenario.checkEngine);
       final code = f.allCodes.firstWhere((c) => c.code == 'P0420');
-      await pumpPage(tester, f, FaultDetailScreen(dtc: code, tabs: null));
+      await pumpPage(tester, f, FaultDetailScreen(dtc: code));
 
       expect(find.text('When it happened'), findsNothing);
       expect(find.text('Your car’s freeze frame'), findsOneWidget);
       expect(
-        find.textContaining('belongs to P0301 – so it may not describe P0420'),
+        find.textContaining('belongs to P0301, so it may not describe P0420'),
         findsOneWidget,
       );
     });
@@ -552,7 +585,6 @@ void main() {
         f,
         const FaultDetailScreen(
           dtc: DiagnosticTroubleCode(code: 'P0420', status: DtcStatus.stored),
-          tabs: null,
         ),
       );
       expect(find.text('When it happened'), findsNothing);
@@ -578,9 +610,9 @@ void main() {
           ),
         ),
       );
-      expect(valueOf('Long-term fuel trim', '+14.1 % · high'), findsOneWidget);
+      expect(valueOf('Long-term fuel trim', '+14.1 % (high)'), findsOneWidget);
       expect(
-        valueOf('Control module voltage', '11.5 V · very low'),
+        valueOf('Control module voltage', '11.5 V (very low)'),
         findsOneWidget,
       );
       expect(valueOf('Coolant temperature', '90 °C'), findsOneWidget);

@@ -138,7 +138,7 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 18, color: BrandColors.muted),
+            Icon(icon, size: 18, color: AppColors.muted),
             const SizedBox(width: Space.s),
           ],
           Flexible(
@@ -146,7 +146,7 @@ class SectionHeader extends StatelessWidget {
               title,
               // A wrapped title hugs its text, so the count stays beside it.
               textWidthBasis: TextWidthBasis.longestLine,
-              style: text.titleSmall?.copyWith(color: BrandColors.muted),
+              style: text.titleSmall?.copyWith(color: AppColors.muted),
             ),
           ),
           if (count != null) ...[
@@ -207,15 +207,13 @@ class _Count extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: const Color(0x14FFFFFF),
+        color: AppColors.hairline,
         borderRadius: BorderRadius.circular(Radii.pill),
       ),
       child: Text(
         '$count',
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: BrandColors.lightGrey,
-          fontFeatures: AppTheme.tabular,
-        ),
+        style: Theme.of(context).textTheme.labelSmall
+            ?.copyWith(color: AppColors.body, fontFeatures: AppTheme.tabular),
       ),
     );
   }

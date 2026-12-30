@@ -1,5 +1,6 @@
+import 'dart:ui';
+
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -25,9 +26,9 @@ class ReportShare {
     await SharePlus.instance.share(p);
   }
 
-  /// "Diagnostic report – Work ute", marked when simulated.
+  /// "Diagnostic report – Work ute".
   static String subjectFor(DiagnosticReport r) =>
-      'Diagnostic report${r.isSimulated ? ' (simulated)' : ''} – '
+      'Diagnostic report – '
       '${r.vehicleName}';
 
   /// A plain file name: "Diagnostic report - Work ute - 26 Oct 2026.pdf".
@@ -37,11 +38,7 @@ class ReportShare {
         .replaceAll(RegExp(r'\s+'), ' ')
         .trim();
     final date = DateFormat('d MMM yyyy').format(r.createdAt);
-    final parts = [
-      'Diagnostic report',
-      if (vehicle.isNotEmpty) vehicle,
-      '$date${r.isSimulated ? ' (simulated)' : ''}',
-    ];
+    final parts = ['Diagnostic report', if (vehicle.isNotEmpty) vehicle, date];
     return '${parts.join(' - ')}.pdf';
   }
 
@@ -56,7 +53,7 @@ class ReportShare {
   /// Builds the PDF and shares it as a file. A temporary copy exists only
   /// while the share sheet is open.
   static Future<void> pdf(DiagnosticReport r, {Rect? origin}) async {
-    final bytes = await ReportPdf.build(r, brand: await _brand());
+    final bytes = await ReportPdf.build(r);
     final name = fileNameFor(r);
     if (debugShare != null) {
       return _share(
@@ -79,22 +76,5 @@ class ReportShare {
         ),
       ),
     );
-  }
-
-  /// The logo for the masthead; the PDF spells the name out without it.
-  static Future<ReportPdfBrand?> _brand() async {
-    try {
-      final mark = await rootBundle.load('assets/brand/mgh_icon_gold.png');
-      final word = await rootBundle.load('assets/brand/mgh_wordmark_white.png');
-      return ReportPdfBrand(
-        mark: mark.buffer.asUint8List(mark.offsetInBytes, mark.lengthInBytes),
-        wordmark: word.buffer.asUint8List(
-          word.offsetInBytes,
-          word.lengthInBytes,
-        ),
-      );
-    } catch (_) {
-      return null;
-    }
   }
 }

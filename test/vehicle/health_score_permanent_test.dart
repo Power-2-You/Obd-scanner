@@ -2,7 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/dtc/dtc.dart';
 import 'package:my_garage_hero_iq/history/diagnostic_report.dart';
 import 'package:my_garage_hero_iq/history/report_builder.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_vehicle.dart';
+
 import 'package:my_garage_hero_iq/vehicle/health_score.dart';
 
 import '../history/report_rig.dart';
@@ -104,15 +106,12 @@ void main() {
     test('after a recent clear: how recent, and how many are left', () {
       final s = score(tests: 8, waiting: 4, km: 12.6);
       final f = factor(s, 'Self-tests')!;
-      expect(
-        f.detail,
-        'Codes cleared 12 km ago · 4 of 8 self-tests unfinished',
-      );
+      expect(f.detail, 'Codes cleared 12 km ago, 4 of 8 self-tests unfinished');
       expect(f.status, FactorStatus.info);
       expect(s.score, 100, reason: 'an unfinished test is not a fault');
       expect(
         factor(score(tests: 8, waiting: 4, km: 0.4), 'Self-tests')!.detail,
-        startsWith('Codes cleared less than 1 km ago · '),
+        startsWith('Codes cleared less than 1 km ago, '),
       );
     });
 
@@ -200,7 +199,7 @@ void main() {
       );
       expect(
         factor(h, 'Self-tests')!.detail,
-        'Codes cleared 12 km ago · 4 of 8 self-tests unfinished',
+        'Codes cleared 12 km ago, 4 of 8 self-tests unfinished',
       );
       sameScore(live, report);
       expect(saved, live);
@@ -265,7 +264,6 @@ void main() {
       final r = DiagnosticReport(
         id: 'r',
         createdAt: DateTime(2026, 10, 27),
-        dataOrigin: 'live',
         scannerName: 'IQ',
         faultScan: FaultScanState.unreadable,
         permanentAnswered: true,

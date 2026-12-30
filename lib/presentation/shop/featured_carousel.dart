@@ -102,8 +102,8 @@ class _FeaturedCarouselState extends State<FeaturedCarousel> {
                             height: 6,
                             decoration: BoxDecoration(
                               color: i == now
-                                  ? BrandColors.yellow
-                                  : BrandColors.surfaceHigh,
+                                  ? AppColors.accent
+                                  : AppColors.surfaceHigh,
                               borderRadius: BorderRadius.circular(99),
                             ),
                           ),
@@ -166,7 +166,7 @@ class _Slide extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(color: BrandColors.white, height: _titleHeight),
+                  ?.copyWith(color: AppColors.ink, height: _titleHeight),
             ),
             const SizedBox(height: Space.xs),
             PriceLine(product),

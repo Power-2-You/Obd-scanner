@@ -1,11 +1,11 @@
 {
-    "name": "My Garage Hero IQ",
-    "short_name": "Garage Hero IQ",
+    "name": "OBD2 Scanner",
+    "short_name": "OBD2 Scanner",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#17191C",
-    "theme_color": "#EBC565",
-    "description": "My Garage Hero IQ - vehicle diagnostics companion for the Boost N' Inflate IQ",
+    "background_color": "#F1F3F5",
+    "theme_color": "#F1F3F5",
+    "description": "Connect your OBD2 scanner to read, understand and clear fault codes and see live data.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

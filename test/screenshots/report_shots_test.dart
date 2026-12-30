@@ -3,16 +3,16 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_garage_hero_iq/app/app_services.dart';
 import 'package:my_garage_hero_iq/history/report_builder.dart';
 import 'package:my_garage_hero_iq/history/report_pdf.dart';
 import 'package:my_garage_hero_iq/obd/trip_computer.dart';
 import 'package:my_garage_hero_iq/presentation/report/report_screen.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
 
-import '../history/report_rig.dart' show richReport, sampleTrip;
+import '../support/simulator/simulated_transport.dart';
+
+import '../history/report_rig.dart' show sampleTrip;
 import '../widget/app_flow_test.dart' show boot, settle, shutdown;
 import 'screenshot_support.dart';
 
@@ -22,7 +22,7 @@ import 'screenshot_support.dart';
 void main() {
   setUpAll(loadScreenshotFonts);
 
-  /// Connects the demo scanner, scans for codes and drives for a while so
+  /// Connects the simulator, scans for codes and drives for a while so
   /// the trip and every reading have something to show.
   Future<AppServices> session(
     WidgetTester tester,
@@ -45,7 +45,7 @@ void main() {
       year: year,
       engine: engine,
       nickname: nickname,
-      vin: 'MGHDEM00000000099',
+      vin: 'JTFST22P800012345',
     );
     unawaited(s.connection.connectSimulated(scenario));
     await settle(tester, steps: 40);
@@ -57,7 +57,7 @@ void main() {
 
   /// Opens a draft report as the app does. The trip computer runs on wall
   /// time, which barely moves in a widget test, so a realistic trip is
-  /// passed in; everything else comes from the demo scanner.
+  /// passed in; everything else comes from the simulator.
   Future<void> openReport(
     WidgetTester tester,
     AppServices s, {
@@ -119,15 +119,7 @@ void main() {
     final screen = tester.state(find.byType(ReportScreen));
     final report = (screen.widget as ReportScreen).report;
     await tester.runAsync(() async {
-      Future<Uint8List> asset(String path) async =>
-          (await rootBundle.load(path)).buffer.asUint8List();
-      final bytes = await ReportPdf.build(
-        report,
-        brand: ReportPdfBrand(
-          mark: await asset('assets/brand/mgh_icon_gold.png'),
-          wordmark: await asset('assets/brand/mgh_wordmark_white.png'),
-        ),
-      );
+      final bytes = await ReportPdf.build(report);
       final dir = Directory('build/screenshots')..createSync(recursive: true);
       File('${dir.path}/$name.pdf').writeAsBytesSync(bytes);
       File('${dir.path}/$name.txt')
@@ -182,19 +174,6 @@ void main() {
     await expand(tester, 'Live readings');
     await captureAll(tester, 'report-turbo-diesel');
     await writeShares(tester, 'report-turbo-diesel');
-    await shutdown(tester, s);
-  }, skip: skipScreenshots);
-
-  testWidgets('saved report with an AI explanation', (tester) async {
-    final s = await boot(tester);
-    tester.view.physicalSize = const Size(1179, 2556);
-    tester.view.devicePixelRatio = 3;
-    await s.settings.completeOnboarding();
-    await settle(tester, steps: 4);
-    final ctx = tester.element(find.byType(Scaffold).first);
-    unawaited(ReportScreen.openSaved(ctx, richReport(withAi: true)));
-    await settle(tester, steps: 14);
-    await captureAll(tester, 'report-saved-ai');
     await shutdown(tester, s);
   }, skip: skipScreenshots);
 

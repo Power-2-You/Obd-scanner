@@ -7,10 +7,10 @@ import '../../history/report_content.dart';
 import '../../vehicle/health_score.dart';
 import '../widgets/design_system.dart';
 
-/// The top of a report: when it was made, the vehicle, and the health score
-/// with every factor behind it. The one emphasis card on the screen.
-class ReportSummaryCard extends StatelessWidget {
-  const ReportSummaryCard({
+/// The top of a report: the vehicle, what it is, and when the report was
+/// made. Plain text on the page, like the head of a printed report.
+class ReportHeader extends StatelessWidget {
+  const ReportHeader({
     super.key,
     required this.report,
     required this.vehicleTitle,
@@ -23,38 +23,50 @@ class ReportSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final c = ReportContent(report);
-    final health = report.health;
-    final subtitle = c.vehicleSubtitle;
-    return MghCard(
-      tone: CardTone.emphasis,
+    final style = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: AppColors.muted);
+    final subtitle = ReportContent(report).vehicleSubtitle;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          vehicleTitle,
+          if (subtitle.isNotEmpty) Text(subtitle, style: style),
           Text(
             ReportContent.longDateTime.format(report.createdAt),
-            style: text.labelMedium,
+            style: style,
           ),
-          const SizedBox(height: Space.xs),
-          vehicleTitle,
-          if (subtitle.isNotEmpty) ...[
-            const SizedBox(height: 2),
-            Text(subtitle, style: text.bodySmall),
-          ],
-          if (health != null) ...[
-            const SizedBox(height: Space.xl),
-            _HealthRow(health: health, basis: c.healthBasis!),
-            if (health.factors.isNotEmpty) ...[
-              const SizedBox(height: Space.l),
-              const Divider(height: 1, color: Color(0x14FFFFFF)),
-              const SizedBox(height: Space.m),
-              for (final f in health.factors)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3),
-                  child: _FactorLine(factor: f),
-                ),
-            ],
+        ],
+      ),
+    );
+  }
+}
+
+/// The health score with every factor behind it.
+class ReportHealthCard extends StatelessWidget {
+  const ReportHealthCard({super.key, required this.report});
+
+  /// Must have a health snapshot.
+  final DiagnosticReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final health = report.health!;
+    return MghCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _HealthRow(health: health, basis: ReportContent(report).healthBasis!),
+          if (health.factors.isNotEmpty) ...[
+            const SizedBox(height: Space.l),
+            const Divider(height: 1, color: AppColors.hairline),
+            const SizedBox(height: Space.m),
+            for (final f in health.factors)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: _FactorLine(factor: f),
+              ),
           ],
         ],
       ),
@@ -74,7 +86,7 @@ class _HealthRow extends StatelessWidget {
     final ring = ScoreRing(
       value: score?.toDouble(),
       size: 64,
-      color: score == null ? BrandColors.yellow : healthColor(health.level),
+      color: score == null ? AppColors.accent : healthColor(health.level),
       semanticLabel: score == null
           ? 'No health score'
           : 'Health score $score out of 100',
@@ -82,8 +94,6 @@ class _HealthRow extends StatelessWidget {
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Vehicle health', style: text.labelMedium),
-        const SizedBox(height: 2),
         Text(health.headline, style: text.titleLarge),
         const SizedBox(height: 2),
         Text(basis, style: text.bodySmall),
@@ -146,12 +156,12 @@ class _FactorLine extends StatelessWidget {
                   text: factor.label,
                   style: const TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: BrandColors.lightGrey,
+                    color: AppColors.body,
                   ),
                 ),
                 TextSpan(
                   text: '  ${factor.detail}',
-                  style: const TextStyle(color: BrandColors.muted),
+                  style: const TextStyle(color: AppColors.muted),
                 ),
               ],
             ),
@@ -184,18 +194,18 @@ class ReportKeyFacts extends StatelessWidget {
             : codes == 1
             ? 'Code'
             : 'Codes',
-        // Green only for a real all-clear, as on the Faults tab: not while
+        // Green only for a real all-clear, as on the Codes tab: not while
         // the light is on, the car's own report doesn't match the codes (or
         // changed after the scan), or it still keeps a permanent code.
         status: codes == null
             ? null
             : codes > 0
-            ? BrandColors.caution
+            ? AppColors.caution
             : report.faultScan == FaultScanState.complete &&
                   report.milOn != true &&
                   report.crossChecks.isEmpty &&
                   !(report.permanentKnown && report.permanentCodes.isNotEmpty)
-            ? BrandColors.success
+            ? AppColors.success
             : null,
       ),
       StatChip(
@@ -209,8 +219,8 @@ class ReportKeyFacts extends StatelessWidget {
             ? 'Check-engine light not reported'
             : 'Check-engine light',
         status: switch (report.milOn) {
-          true => BrandColors.caution,
-          false => BrandColors.success,
+          true => AppColors.caution,
+          false => AppColors.success,
           null => null,
         },
       ),
@@ -235,7 +245,7 @@ class ReportKeyFacts extends StatelessWidget {
               icon: Icons.fact_check_outlined,
               value: '${readiness.readyCount}/${readiness.fitted.length}',
               label: 'Self-tests ready',
-              status: readiness.allReady ? BrandColors.success : null,
+              status: readiness.allReady ? AppColors.success : null,
             ),
           ),
         StatChip(

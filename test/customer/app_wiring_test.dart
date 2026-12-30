@@ -49,7 +49,7 @@ void main() {
       () async {
         final s = await boot();
         await s.customer.updateDetails(firstName: 'Tom');
-        await s.customer.registerProduct(productName: 'IQ');
+        await s.customer.registerProduct(productName: 'Scanner');
         expect(
           (await s.lead.subscribe('tom@example.com', consent: true)).outcome,
           LeadOutcome.offline,
@@ -144,7 +144,7 @@ void main() {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
-    await tester.pumpWidget(MghApp(services: s, showSplash: false));
+    await tester.pumpWidget(MghApp(services: s));
     await tester.pump(const Duration(milliseconds: 500));
 
     final context = tester.element(find.byType(MaterialApp));

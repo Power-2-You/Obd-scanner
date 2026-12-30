@@ -13,8 +13,7 @@ import 'fakes.dart';
 DiagnosticReport report(String id, {DateTime? at}) => DiagnosticReport(
   id: id,
   createdAt: at ?? DateTime(2026, 5, 1),
-  dataOrigin: 'live',
-  scannerName: 'IQ',
+  scannerName: 'OBDII',
 );
 
 void main() {

@@ -29,9 +29,9 @@ class ChartPoint {
   String toString() => 'ChartPoint($time, $value)';
 }
 
-/// A reading over time, for a metric's detail page: a gold line with a soft
-/// fill, a faint grid with three values, the typical band shaded, the lowest
-/// and highest readings marked, and the latest reading lit.
+/// A reading over time, for a metric's detail page: a plain line,
+/// a faint grid with three values, the typical band shaded, the lowest
+/// and highest readings marked, and the latest reading as a dot.
 ///
 /// Honest by construction: samples are joined with straight lines (nothing is
 /// smoothed or filled in), gaps stay gaps, and the right edge is always
@@ -53,7 +53,7 @@ class LiveLineChart extends StatelessWidget {
     this.maxY,
     this.gapAfter,
     this.height = 200,
-    this.color = BrandColors.yellow,
+    this.color = AppColors.accent,
     this.showMinMax = true,
     this.emptyText = 'No readings yet',
   });
@@ -148,9 +148,9 @@ class LiveLineChart extends StatelessWidget {
               showMinMax: showMinMax,
               emptyText: emptyText,
               axisStyle: axis,
-              markerStyle: axis.copyWith(color: BrandColors.lightGrey),
+              markerStyle: axis.copyWith(color: AppColors.body),
               emptyStyle: (text.labelMedium ?? axis).copyWith(
-                color: BrandColors.muted,
+                color: AppColors.muted,
               ),
               // Axis labels follow the text size, within reason, so they
               // never crowd the plot.
@@ -402,7 +402,7 @@ class _ChartPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final d = data;
     final grid = Paint()
-      ..color = BrandColors.grid
+      ..color = AppColors.hairline
       ..strokeWidth = 1;
 
     // Axis labels decide the plot's insets.
@@ -458,7 +458,7 @@ class _ChartPainter extends CustomPainter {
       if (bottom > top) {
         canvas.drawRect(
           Rect.fromLTRB(plot.left, top, plot.right, bottom),
-          Paint()..color = const Color(0x0DFFFFFF),
+          Paint()..color = const Color(0x0F14171A),
         );
         final t = _text('Typical', axisStyle);
         if (bottom - top >= t.height + 4) {
@@ -494,12 +494,6 @@ class _ChartPainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round
       ..strokeCap = StrokeCap.round
       ..color = color;
-    final fill = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [color.withValues(alpha: 0.22), color.withValues(alpha: 0)],
-      ).createShader(plot);
     for (final seg in d.segments) {
       final pts = [for (final p in seg) Offset(x(p.time), y(p.value!))];
       if (pts.length == 1) {
@@ -510,11 +504,6 @@ class _ChartPainter extends CustomPainter {
       for (final p in pts.skip(1)) {
         line.lineTo(p.dx, p.dy);
       }
-      final area = Path.from(line)
-        ..lineTo(pts.last.dx, plot.bottom)
-        ..lineTo(pts.first.dx, plot.bottom)
-        ..close();
-      canvas.drawPath(area, fill);
       canvas.drawPath(line, stroke);
     }
     canvas.restore();
@@ -527,29 +516,21 @@ class _ChartPainter extends CustomPainter {
       _marker(canvas, plot, Offset(x(low.time), y(low.value!)), 'low', low);
     }
 
-    // The latest reading, lit.
+    // The latest reading.
     final latest = d.latest!;
     final lp = Offset(x(latest.time), y(latest.value!));
-    canvas.drawCircle(
-      lp,
-      10,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [color.withValues(alpha: 0.4), color.withValues(alpha: 0)],
-        ).createShader(Rect.fromCircle(center: lp, radius: 10)),
-    );
-    canvas.drawCircle(lp, 3.6, Paint()..color = BrandColors.yellowBright);
+    canvas.drawCircle(lp, 3.6, Paint()..color = AppColors.accent);
   }
 
   void _marker(Canvas canvas, Rect plot, Offset at, String name, ChartPoint p) {
-    canvas.drawCircle(at, 3.6, Paint()..color = BrandColors.cardBottom);
+    canvas.drawCircle(at, 3.6, Paint()..color = AppColors.surface);
     canvas.drawCircle(
       at,
       3.6,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5
-        ..color = BrandColors.lightGrey.withValues(alpha: 0.85),
+        ..color = AppColors.body.withValues(alpha: 0.85),
     );
     final t = _text(
       '$name ${formatReading(p.value!, data.decimals)}',
@@ -572,7 +553,7 @@ class _ChartPainter extends CustomPainter {
     );
     canvas.drawRRect(
       box,
-      Paint()..color = BrandColors.cardBottom.withValues(alpha: 0.9),
+      Paint()..color = AppColors.surface.withValues(alpha: 0.9),
     );
     t.paint(canvas, Offset(left + pad.left, top + pad.top));
   }

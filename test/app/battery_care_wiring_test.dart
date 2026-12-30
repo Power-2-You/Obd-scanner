@@ -27,12 +27,10 @@ BatteryTestResult result(
   String id, {
   String? vehicleId,
   int daysAgo = 3,
-  bool simulated = false,
   double charging = 14.1,
 }) => BatteryTestResult(
   id: id,
   testedAt: DateTime.now().subtract(Duration(days: daysAgo)),
-  simulated: simulated,
   vehicleId: vehicleId,
   resting: const RestingReading(
     volts: 12.6,
@@ -151,7 +149,7 @@ void main() {
       expect(find.textContaining('Last test ·'), findsNothing);
     });
 
-    testWidgets('date and headline, labelled when simulated, updating as '
+    testWidgets('date and headline, updating as '
         'results are saved – and a tap opens the battery test', (tester) async {
       final (s, ute, _) = await garage(tester);
       final older = result('older', vehicleId: ute, daysAgo: 30);
@@ -164,16 +162,9 @@ void main() {
         find.text('Last test · ${CareFormat.date(older.testedAt)}'),
         findsOneWidget,
       );
-      expect(find.text('Simulated'), findsNothing);
 
-      // A newer (demo) result arrives: the page follows without reopening.
-      final newer = result(
-        'newer',
-        vehicleId: ute,
-        daysAgo: 1,
-        simulated: true,
-        charging: 12.6,
-      );
+      // A newer result arrives: the page follows without reopening.
+      final newer = result('newer', vehicleId: ute, daysAgo: 1, charging: 12.6);
       await s.batteryTests.save(newer);
       await settle(tester, steps: 4);
       final headline = BatteryAssessment.summarise(newer).headline;
@@ -183,7 +174,6 @@ void main() {
         find.text('Last test · ${CareFormat.date(newer.testedAt)}'),
         findsOneWidget,
       );
-      expect(find.text('Simulated'), findsOneWidget);
 
       final semantics = tester.ensureSemantics();
       final row = find
@@ -197,7 +187,6 @@ void main() {
         isSemantics(isButton: true, hasTapAction: true),
       );
       expect(tester.getSemantics(row).label, contains(headline));
-      expect(tester.getSemantics(row).label, contains('Simulated'));
       semantics.dispose();
 
       await tester.tap(find.text(headline));
@@ -250,13 +239,13 @@ void main() {
 
     testWidgets('fits at 200% text on a 320-point phone', (tester) async {
       final (s, ute, _) = await garage(tester);
-      await s.batteryTests.save(result('a', vehicleId: ute, simulated: true));
+      await s.batteryTests.save(result('a', vehicleId: ute));
       tester.view.physicalSize = const Size(640, 1136);
       tester.view.devicePixelRatio = 2;
       tester.platformDispatcher.textScaleFactorTestValue = 2;
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await openVehicle(tester, ute);
-      await scrollTo(tester, find.text('Simulated'));
+      await scrollTo(tester, find.textContaining('Last test ·'));
       expect(tester.takeException(), isNull);
       final card = tester.getSize(
         find.descendant(
@@ -315,12 +304,10 @@ void main() {
 
     test('the opening paragraph says what lives on this phone', () {
       for (final cloud in [false, true]) {
-        for (final ai in [false, true]) {
-          final intro = PrivacyScreen.introFor(cloud: cloud, ai: ai);
-          expect(intro, contains('service history'));
-          expect(intro, contains('battery test results'));
-          expect(intro, contains('live on this phone'));
-        }
+        final intro = PrivacyScreen.introFor(cloud: cloud);
+        expect(intro, contains('service history'));
+        expect(intro, contains('battery test results'));
+        expect(intro, contains('live on this phone'));
       }
       expect(
         PrivacyScreen.onThisPhone(
@@ -353,7 +340,7 @@ void main() {
             ChangeNotifierProvider.value(value: s.history),
           ],
           child: MaterialApp(
-            theme: AppTheme.dark(),
+            theme: AppTheme.light(),
             home: const PrivacyScreen(),
           ),
         ),
@@ -391,18 +378,16 @@ void main() {
     });
   });
 
-  group('Garage wording in a build without the AI proxy', () {
-    testWidgets('the empty garage talks about the mechanic guide, not an AI', (
-      tester,
-    ) async {
+  group('Garage wording says what vehicles are for', () {
+    testWidgets('the empty garage says why to add a vehicle', (tester) async {
       final s = await boot(tester);
       await s.settings.completeOnboarding();
       await settle(tester, steps: 6);
       await openTab(tester, 'Garage');
       expect(
         find.text(
-          'Save its make, model and engine so reports and the mechanic '
-          'guide are about your car.',
+          'Keep its scan reports, service history and reminders in one '
+          'place.',
         ),
         findsOneWidget,
       );
@@ -413,7 +398,7 @@ void main() {
       final (_, ute, _) = await garage(tester);
       await openVehicle(tester, ute);
       expect(
-        find.text('Used for reports, battery tests and the mechanic guide.'),
+        find.text('Used for scans, reports and battery tests.'),
         findsOneWidget,
       );
       expect(find.textContaining('AI'), findsNothing);

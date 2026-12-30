@@ -54,15 +54,15 @@ void main() {
       expect(PollingBar.rateLabel(500, null), 'Every 0.5s');
       expect(
         PollingBar.rateLabel(500, 9),
-        'Every 0.5s · about every\u00a00.9s\u00a0here',
+        'Every 0.5s (about every\u00a00.9s\u00a0here)',
       );
       expect(
         PollingBar.rateLabel(1000, 20),
-        'Every 1s · about every\u00a02s\u00a0here',
+        'Every 1s (about every\u00a02s\u00a0here)',
       );
       expect(
         PollingBar.rateLabel(2000, 31),
-        'Every 2s · about every\u00a03.1s\u00a0here',
+        'Every 2s (about every\u00a03.1s\u00a0here)',
       );
     });
   });
@@ -104,7 +104,7 @@ void main() {
             ChangeNotifierProvider<TripComputer>.value(value: trip),
           ],
           child: MaterialApp(
-            theme: AppTheme.dark(),
+            theme: AppTheme.light(),
             home: MediaQuery(
               data: MediaQueryData(
                 size: Size(width, 800),
@@ -123,7 +123,7 @@ void main() {
       await tester.pump();
       expect(tester.takeException(), isNull);
       expect(
-        find.text('Every 0.5s · about every\u00a00.9s\u00a0here'),
+        find.text('Every 0.5s (about every\u00a00.9s\u00a0here)'),
         findsOneWidget,
       );
       expect(

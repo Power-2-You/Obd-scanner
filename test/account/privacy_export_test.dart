@@ -37,7 +37,7 @@ void main() {
       ChangeNotifierProvider.value(value: s.history),
     ],
     child: MaterialApp(
-      theme: AppTheme.dark(),
+      theme: AppTheme.light(),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context)
             .copyWith(textScaler: TextScaler.linear(textScale)),
@@ -96,7 +96,7 @@ void main() {
         p.fileNameOverrides!.single,
         matches(RegExp(r'^my-garage-hero-data-\d{4}-\d{2}-\d{2}\.json$')),
       );
-      expect(p.subject, 'My Garage Hero IQ – my data');
+      expect(p.subject, 'OBD2 scanner app – my data');
       expect(
         p.sharePositionOrigin,
         isNotNull,
@@ -212,12 +212,16 @@ void main() {
         expect(facts.map((f) => f.title), [
           'Your car and scanner',
           'The Shop',
-          'Scanner diagnostics',
+          'Connection log',
           'Removing your data',
         ]);
         final text = all(facts);
-        expect(text, contains('only reads from your car'));
-        expect(text, contains('never clears codes'));
+        expect(text, contains('reads your car’s codes and data'));
+        expect(
+          text,
+          contains('clears codes only when you ask it to and confirm'),
+        );
+        expect(text, contains('changes nothing else in your car'));
         expect(text, contains('load from the My Garage Hero website'));
         expect(text, contains('where its own privacy policy applies'));
         expect(text, contains('never sees your payment information'));
@@ -288,7 +292,7 @@ void main() {
     testWidgets('the whole page fits at 200% text on a 320-point phone', (
       tester,
     ) async {
-      await loadScreenshotFonts();
+      await tester.runAsync(loadScreenshotFonts);
       useView(tester, width: 320, height: 568);
       for (final cloud in [false, true]) {
         final s = await boot(cloud: cloud);

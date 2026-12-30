@@ -11,7 +11,9 @@ import 'package:my_garage_hero_iq/presentation/report/report_parts.dart';
 import 'package:my_garage_hero_iq/presentation/report/report_screen.dart';
 import 'package:my_garage_hero_iq/presentation/report/report_share.dart';
 import 'package:my_garage_hero_iq/storage/document_store.dart';
-import 'package:my_garage_hero_iq/transport/simulated/simulated_vehicle.dart';
+
+import '../support/simulator/simulated_transport.dart';
+
 import 'package:my_garage_hero_iq/vehicle/vehicle_repository.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -45,7 +47,7 @@ Future<AppServices> pumpReport(
         ChangeNotifierProvider<VehicleRepository>.value(value: s.vehicles),
       ],
       child: MaterialApp(
-        theme: AppTheme.dark(),
+        theme: AppTheme.light(),
         home: ReportScreen(report: report, saved: saved),
       ),
     ),
@@ -76,12 +78,11 @@ void main() {
 
   testWidgets('every part of the report has its section', (tester) async {
     await pumpReport(tester, richReport());
-    expect(find.text('Simulated data · not from a real vehicle'), findsOne);
     expect(find.text('Work ute'), findsOneWidget);
     expect(find.text('Needs attention'), findsOneWidget);
     for (final title in [
       'Fault codes',
-      'Freeze frame · P0301',
+      'Freeze frame for P0301',
       'Readiness monitors',
       'Since codes were last cleared',
       'Live readings',
@@ -110,8 +111,8 @@ void main() {
     expect(find.text('Not supported by vehicle'), findsOneWidget);
     expect(find.text('Out of date'), findsOneWidget);
 
-    await scrollTo(tester, find.text('Freeze frame · P0301'));
-    await tester.tap(find.text('Freeze frame · P0301'));
+    await scrollTo(tester, find.text('Freeze frame for P0301'));
+    await tester.tap(find.text('Freeze frame for P0301'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Saved by ECU 7E8'), findsNothing);
   });
@@ -144,8 +145,7 @@ void main() {
     await scrollTo(tester, find.text('Share as text'));
     await tester.tap(find.text('Share as text'));
     await tester.pump();
-    expect(shared!.subject, 'Diagnostic report (simulated) – Work ute');
-    expect(shared!.text, contains('*** SIMULATED DATA'));
+    expect(shared!.subject, 'Diagnostic report – Work ute');
     expect(shared!.text, contains('FREEZE FRAME (P0301)'));
     expect(shared!.text, contains('READINESS MONITORS (SELF-TESTS)'));
     expect(shared!.text, contains('TRIP SINCE CONNECTING'));
@@ -173,7 +173,7 @@ void main() {
     expect(String.fromCharCodes(bytes!.take(5)), '%PDF-');
     expect(
       shared!.fileNameOverrides!.single,
-      'Diagnostic report - Work ute - 26 Oct 2026 (simulated).pdf',
+      'Diagnostic report - Work ute - 26 Oct 2026.pdf',
     );
     expect(find.text('Share PDF'), findsOneWidget, reason: 'ready again');
   });
@@ -199,8 +199,7 @@ void main() {
       DiagnosticReport(
         id: 'pick-1',
         createdAt: DateTime(2026, 10, 26),
-        dataOrigin: 'live',
-        scannerName: 'IQ',
+        scannerName: 'OBDII',
       ),
       before: (s) async {
         await s.vehicles.add(
@@ -264,14 +263,12 @@ void main() {
     final report = tester
         .widget<ReportScreen>(find.byType(ReportScreen))
         .report;
-    expect(report.isSimulated, isTrue);
     expect(report.freezeFrame?.triggerCode, 'P0301');
     expect(report.readiness, isNotNull);
     expect(report.trip, isNotNull, reason: 'from the app-wide trip computer');
     expect(report.health?.score, isNotNull);
-    expect(find.text('Simulated data · not from a real vehicle'), findsOne);
-    await scrollTo(tester, find.text('Freeze frame · P0301'));
-    expect(find.text('Freeze frame · P0301'), findsOneWidget);
+    await scrollTo(tester, find.text('Freeze frame for P0301'));
+    expect(find.text('Freeze frame for P0301'), findsOneWidget);
     await shutdown(tester, s);
   });
 
@@ -283,7 +280,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       await pumpReport(
         tester,
-        richReport(withAi: true),
+        richReport(),
         size: const Size(640, 1136),
         ratio: 2,
       );

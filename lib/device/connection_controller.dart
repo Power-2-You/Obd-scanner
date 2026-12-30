@@ -11,8 +11,6 @@ import '../obd/elm327_session.dart';
 import '../transport/ble/ble_elm_transport.dart';
 import '../transport/ble/ble_gateway.dart';
 import '../transport/obd_transport.dart';
-import '../transport/simulated/simulated_transport.dart';
-import '../transport/simulated/simulated_vehicle.dart';
 import '../transport/wifi/wifi_elm_transport.dart';
 import 'bluetooth_status.dart';
 import 'discovered_device.dart';
@@ -85,20 +83,12 @@ final class WifiTarget extends ConnectTarget {
   int get hashCode => Object.hash(host, port);
 }
 
-/// The demo scanner with one simulated car.
-final class DemoTarget extends ConnectTarget {
-  const DemoTarget(this.scenario);
-  final SimulationScenario scenario;
-
+/// A link made elsewhere, opened again by [create].
+final class TransportTarget extends ConnectTarget {
+  const TransportTarget({required this.name, required this.create});
   @override
-  String get name => scenario.title;
-
-  @override
-  bool operator ==(Object other) =>
-      other is DemoTarget && other.scenario == scenario;
-
-  @override
-  int get hashCode => scenario.hashCode;
+  final String name;
+  final ObdTransport Function() create;
 }
 
 /// Orchestrates: connect transport → identify scanner (ATZ) → initialise
@@ -124,7 +114,6 @@ class ConnectionController extends ChangeNotifier {
   Elm327Session? session;
   AppException? error;
   DateTime? connectedAt;
-  SimulationScenario? scenario;
 
   /// The device that was last attempted (kept after failures for the
   /// developer screen – includes any discovered GATT table).
@@ -150,29 +139,44 @@ class ConnectionController extends ChangeNotifier {
     ConnectionPhase.disconnecting,
   }.contains(phase);
   bool get isLinked => transport?.state == LinkState.connected;
-  bool get isSimulated => transport?.kind == TransportKind.simulated;
   TransportDetails? get details => transport?.details ?? lastDetails;
   ElmChannel? get channel => session?.channel;
 
   String get statusLabel => switch (phase) {
     ConnectionPhase.idle => 'Not connected',
     ConnectionPhase.connecting => 'Connecting…',
-    ConnectionPhase.identifying => 'Identifying scanner…',
-    ConnectionPhase.initialising => 'Preparing scanner…',
-    ConnectionPhase.detectingVehicle => 'Talking to vehicle…',
-    ConnectionPhase.ready => isSimulated ? 'Demo connected' : 'Connected',
-    ConnectionPhase.noVehicle => 'Scanner ready · vehicle not responding',
-    ConnectionPhase.failed => 'Connection failed',
+    ConnectionPhase.identifying => 'Checking scanner…',
+    ConnectionPhase.initialising => 'Setting up scanner…',
+    ConnectionPhase.detectingVehicle => 'Talking to your car…',
+    ConnectionPhase.ready => 'Connected',
+    ConnectionPhase.noVehicle => 'Your car isn’t answering',
+    ConnectionPhase.failed => 'Couldn’t connect',
     ConnectionPhase.disconnecting => 'Disconnecting…',
+  };
+
+  /// How far along the connection is, 0 to 1: how much of the port graphic
+  /// is lit. Nothing is lit once an attempt has failed.
+  double get progress => switch (phase) {
+    ConnectionPhase.connecting => 0.25,
+    ConnectionPhase.identifying => 0.5,
+    ConnectionPhase.initialising => 0.63,
+    ConnectionPhase.detectingVehicle => 0.88,
+    ConnectionPhase.ready => 1,
+    ConnectionPhase.noVehicle => 0.75,
+    _ => 0,
   };
 
   // ------------------------------------------------------------ entry points
 
-  Future<void> connectSimulated(SimulationScenario s) {
-    scenario = s;
+  /// Connects over a link the caller makes, for tests.
+  @visibleForTesting
+  Future<void> connectTransport(TransportTarget target) =>
+      _connectTransport(target);
+
+  Future<void> _connectTransport(TransportTarget target) {
     discoveredByScan = false;
-    lastTarget = DemoTarget(s);
-    return _connect(SimulatedTransport(scenario: s));
+    lastTarget = target;
+    return _connect(target.create());
   }
 
   Future<void> connectBle(DiscoveredDevice device) => _connectBle(
@@ -188,7 +192,6 @@ class ConnectionController extends ChangeNotifier {
   );
 
   Future<void> connectWifi(String host, int port) {
-    scenario = null;
     discoveredByScan = false;
     lastTarget = WifiTarget(host: host, port: port);
     return _connect(WifiElmTransport(host: host, port: port, log: log));
@@ -200,7 +203,7 @@ class ConnectionController extends ChangeNotifier {
   /// the first attempt.
   Future<void> retryLast() => switch (lastTarget) {
     null => Future<void>.value(),
-    final DemoTarget t => connectSimulated(t.scenario),
+    final TransportTarget t => _connectTransport(t),
     final WifiTarget t => connectWifi(t.host, t.port),
     final BleTarget t => _connectBle(t, checkBluetooth: true),
   };
@@ -210,7 +213,6 @@ class ConnectionController extends ChangeNotifier {
     bool discovered = false,
     bool checkBluetooth = false,
   }) {
-    scenario = null;
     discoveredByScan = discovered;
     lastTarget = target;
     return _connect(
@@ -224,23 +226,6 @@ class ConnectionController extends ChangeNotifier {
     );
   }
 
-  /// Read-only GATT capture of an unknown device for verification.
-  Future<List<GattServiceInfo>> inspectDevice(DiscoveredDevice device) async {
-    final t = BleElmTransport(
-      gateway: gateway,
-      deviceId: device.id,
-      deviceName: device.name,
-      log: log,
-    );
-    try {
-      final services = await t.inspectOnly();
-      lastDetails = t.details;
-      return services;
-    } finally {
-      _notify();
-    }
-  }
-
   // --------------------------------------------------------------- pipeline
 
   Future<void> _connect(ObdTransport t, {bool checkBluetooth = false}) async {
@@ -250,10 +235,10 @@ class ConnectionController extends ChangeNotifier {
     transport = t;
     lastDetails = t.details;
     steps = [
-      ConnectionStep('Connect to scanner'),
-      ConnectionStep('Identify scanner'),
-      ConnectionStep('Initialise diagnostic session'),
-      ConnectionStep('Detect vehicle protocol'),
+      ConnectionStep('Connect to the scanner'),
+      ConnectionStep('Check it can read cars'),
+      ConnectionStep('Set up the scanner'),
+      ConnectionStep('Talk to your car'),
     ];
     telemetry.count('connect.attempt', {'kind': t.kind.name});
     log.info(LogCategory.connection, 'Connecting via ${t.kind.label}');
@@ -276,8 +261,8 @@ class ConnectionController extends ChangeNotifier {
       await _fail(
         const TransportException(
           TransportFailure.timeout,
-          'Connecting took too long. Make sure the IQ is switched on, plugged '
-          'in and close to your phone, then try again.',
+          'Connecting took too long. Make sure the scanner is plugged in, '
+          'the ignition is on and your phone is close, then try again.',
         ),
       );
     } on AppException catch (e) {
@@ -347,21 +332,19 @@ class ConnectionController extends ChangeNotifier {
           : '${s.warnings.length} warning(s)',
     );
 
-    // Remember only real scanners that proved they are ELM327-compatible.
+    // Remember only scanners that proved they are ELM327-compatible.
     // Best effort: failing to save the shortcut must not tear down a link
     // that has just been verified.
-    if (t.kind != TransportKind.simulated) {
-      try {
-        await settings.rememberDevice(
-          SavedDevice(
-            kind: t.kind,
-            id: t.details.deviceId,
-            name: t.details.deviceName,
-          ),
-        );
-      } catch (e) {
-        log.warn(LogCategory.connection, 'Could not remember the scanner: $e');
-      }
+    try {
+      await settings.rememberDevice(
+        SavedDevice(
+          kind: t.kind,
+          id: t.details.deviceId,
+          name: t.details.deviceName,
+        ),
+      );
+    } catch (e) {
+      log.warn(LogCategory.connection, 'Could not remember the scanner: $e');
     }
 
     await _detectVehicle(attempt);
@@ -446,7 +429,8 @@ class ConnectionController extends ChangeNotifier {
     telemetry.count('connect.dropped');
     error = const TransportException(
       TransportFailure.disconnected,
-      'The scanner disconnected. Check the IQ is still powered and in range.',
+      'The scanner disconnected. Check it is still plugged in and your '
+      'phone is close to it.',
     );
     phase = ConnectionPhase.failed;
     // Release everything the dead link held, or each reconnect would leave a
