@@ -308,11 +308,11 @@ ask per build. If asked: "Does your app use encryption?" → only exempt
 
 | Item | State | Notes |
 |---|---|---|
-| Bundle id | `au.com.mygaragehero.iq` | All three configurations. RunnerTests: `.RunnerTests`. |
+| Bundle id | `au.com.mygaragehero.garageheroiq` | All three configurations. RunnerTests: `.RunnerTests`. |
 | Devices | iPhone only (`TARGETED_DEVICE_FAMILY = 1`), portrait | iPhone apps also run on iPad in compatibility mode and App Review sometimes tests there; the layout keeps a phone width (max 560 pt), so it works. |
 | Minimum iOS | 15.0 | |
-| Version / build | `pubspec.yaml` `1.0.0+1` → `CFBundleShortVersionString` / `CFBundleVersion` | `AppConfig.appVersion` is hard-coded `1.0.0` (shown in Account): keep it in step. |
-| Signing | Automatic, team `W35D528NZV` | **OWNER:** confirm this is your team. |
+| Version / build | `pubspec.yaml` `1.0.0+2` → `CFBundleShortVersionString` / `CFBundleVersion` | `AppConfig.appVersion` is hard-coded `1.0.0` (shown in Account): keep it in step. |
+| Signing | Automatic, team `XU6H68K5H4` (My Garage Hero Pty Ltd) | The team the app is registered under in App Store Connect. |
 | Bluetooth purpose string | Names your OBD2 scanner: reads live data and fault codes, and clears codes when you ask | iOS shows it the first time the Connect screen opens. |
 | Local network purpose string | Only when the person chooses a Wi-Fi OBD2 scanner | The Wi-Fi option is real (`lib/transport/wifi`). |
 | Background modes | None | Correct: nothing runs in the background. |
@@ -428,11 +428,11 @@ does today; the app's Data & privacy screen says the same in short):
 1. **Hardware (blocker):** do the first real-car test (README › *Your first
    real-car test*), including clearing a code. It must pass before submitting.
 2. **Apple Developer Program (OWNER):** membership active; the bundle id
-   `au.com.mygaragehero.iq` registered (Xcode automatic signing can do it).
+   `au.com.mygaragehero.garageheroiq` registered (Xcode automatic signing can do it).
 3. **App Store Connect (OWNER):** My Apps › + › New App – platform iOS, name,
    primary language English (Australia), bundle id, SKU (e.g.
    `OBD2-SCANNER-IOS-001`), full access.
-4. **Versions:** `pubspec.yaml` `version: 1.0.0+1` and
+4. **Versions:** `pubspec.yaml` `version: 1.0.0+2` and
    `AppConfig.appVersion = '1.0.0'`. Each upload needs a new build number
    (`--build-number`).
 5. **Archive and upload** on a Mac with **Xcode 26 or later and the iOS 26
