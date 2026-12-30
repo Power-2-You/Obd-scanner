@@ -11,7 +11,7 @@
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
 
     <application
-        android:label="Garage Hero IQ"
+        android:label="OBD2 Scanner"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

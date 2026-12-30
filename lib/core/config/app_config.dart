@@ -47,7 +47,7 @@ class AppConfig {
 
   /// Added to every outbound link so website analytics can attribute traffic
   /// from the app.
-  static const String utmSource = 'garage_hero_iq_app';
+  static const String utmSource = 'obd2_scanner_app';
 
   static const String appVersion = '1.0.0';
 

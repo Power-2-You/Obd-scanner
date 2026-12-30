@@ -104,7 +104,7 @@ class DiagnosticLog extends ChangeNotifier {
   String exportText({String? header}) {
     final b = StringBuffer();
     if (header != null) b.writeln(header);
-    b.writeln('My Garage Hero IQ – diagnostic log (personal data redacted)');
+    b.writeln('OBD2 Scanner – diagnostic log (personal data redacted)');
     b.writeln('Exported ${_clock().toIso8601String()}');
     b.writeln('Entries: ${_entries.length}');
     b.writeln('-' * 60);
